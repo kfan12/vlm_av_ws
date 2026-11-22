@@ -7,7 +7,7 @@
 # nodes that must be alive, e.g. "av_features_cpp/acc_node").
 # Not executable on its own.
 
-STACK_PROCS='ign gazebo|gz sim|aeb_node|control_arbiter_node|lane_node|local_planner|mpc_tracker_v2|ekf_node|parameter_bridge|odom_compare|odom_noise|robot_state_publisher|trajectory_coordinator|constraint_from_maneuver|acc_node|lead_vehicle.py|ros2 topic pub|ros2 topic echo|ros2 launch|record_aeb_scenario'
+STACK_PROCS='ign gazebo|gz sim|aeb_node|control_arbiter_node|lane_node|local_planner|mpc_tracker_v2|ekf_node|parameter_bridge|odom_compare|odom_noise|robot_state_publisher|trajectory_coordinator|constraint_from_maneuver|acc_node|lead_vehicle.py|ros2 topic pub|ros2 topic echo|ros2 launch|record_aeb_scenario|overtake_manager'
 
 # av_cleanup - stop every stack, sim and helper process (TERM, then KILL)
 av_cleanup() {
@@ -17,26 +17,27 @@ av_cleanup() {
 }
 
 sim_sec() {
-    timeout 10 ros2 topic echo --once /clock rosgraph_msgs/msg/Clock --field clock 2>/dev/null \
+    timeout 10 ros2 topic echo --no-daemon --once /clock rosgraph_msgs/msg/Clock --field clock 2>/dev/null \
         | awk '/^sec:/{s=$2} /^nanosec:/{n=$2} END{if (s != "") printf "%.3f", s + n * 1e-9}'
 }
 
 # The software-GL sim can freeze right after start (/clock stuck, no odom or
 # depth) while every node keeps publishing on the frozen sim time - and then
 # nothing ever looks stale. Only record once sim time advances and odometry
-# and depth flow. Every echo names its message type, so it works even when
-# the ros2 daemon is stale (it then lists no topics).
+# and depth flow. Every echo names its message type and skips the ros2
+# daemon (--no-daemon): a stale daemon lists no topics, and one whose context
+# has shut down fails every CLI call that asks it ("!rclpy.ok()").
 stack_healthy() {
     local c1 c2 n
     c1=$(sim_sec); sleep 4; c2=$(sim_sec)
     [ -n "$c1" ] && [ -n "$c2" ] && awk -v a="$c1" -v b="$c2" 'BEGIN{exit !(b - a > 1.0)}' || {
         echo "sim time not advancing ($c1 -> $c2)"; return 1; }
-    timeout 10 ros2 topic echo --once /odom_truth nav_msgs/msg/Odometry --field header.stamp > /dev/null 2>&1 || {
+    timeout 10 ros2 topic echo --no-daemon --once /odom_truth nav_msgs/msg/Odometry --field header.stamp > /dev/null 2>&1 || {
         echo "no /odom_truth"; return 1; }
-    timeout 10 ros2 topic echo --once /camera/front/depth/image_raw sensor_msgs/msg/Image --field header.stamp \
+    timeout 10 ros2 topic echo --no-daemon --once /camera/front/depth/image_raw sensor_msgs/msg/Image --field header.stamp \
         > /dev/null 2>&1 || { echo "no depth image"; return 1; }
     if [ "${AEB_SENSOR:-depth}" = lidar ]; then
-        timeout 10 ros2 topic echo --once /lidar/front/points sensor_msgs/msg/PointCloud2 --field header.stamp \
+        timeout 10 ros2 topic echo --no-daemon --once /lidar/front/points sensor_msgs/msg/PointCloud2 --field header.stamp \
             > /dev/null 2>&1 || { echo "no lidar cloud"; return 1; }
     fi
     # checked last, after the waits above: a node that crashes on its first

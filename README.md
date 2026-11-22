@@ -1,7 +1,7 @@
 # vlm_av_ws
 
 A ROS2 (Humble) + Gazebo (Fortress) autonomous-driving simulation: a full-size sedan drives a generated urban road course with vision-based lane perception, a curvature-aware local planner and an OSQP model-predictive controller.
-On top of that core, four demo modes show different features: a vision-language model that reads road signs, automatic emergency braking (AEB) on the depth camera or on a front lidar, and lidar adaptive cruise control (ACC) behind a moving lead truck.
+On top of that core, five demo modes show different features: a vision-language model that reads road signs, automatic emergency braking (AEB) on the depth camera or on a front lidar, lidar adaptive cruise control (ACC) behind a moving lead truck, and overtaking a slower truck through the left lane.
 
 This project is a continuation of [kfan12/vlm_robot_public](https://github.com/kfan12/vlm_robot_public), rebuilt around a full-size sedan (Ackermann steering, RGB-D front camera) and a more realistic generated road world.
 
@@ -15,9 +15,11 @@ This project is a continuation of [kfan12/vlm_robot_public](https://github.com/k
 | [**aeb**](#aeb-emergency-braking-on-the-depth-camera) | emergency braking for a barrier in the lane, from the depth camera | `urban_course_roadblock` |
 | [**lidar**](#lidar-emergency-braking-on-the-front-lidar) | the same emergency braking from a front lidar | `urban_course_roadblock` |
 | [**acc**](#acc-adaptive-cruise-behind-a-lead-truck-in-development) | adaptive cruise control following a lead truck (in development) | `urban_course` |
+| [**overtake**](#overtake-passing-a-slow-truck-through-the-left-lane-in-development) | overtaking a slower truck through the left lane (in development) | `urban_straight` |
 
 The modes never run together; each is one command (see [Running the demos](#running-the-demos)).
-In all of them the car steers by lane following alone; the features only ever limit its speed or stop it.
+The car steers by lane following; the features only ever limit its speed or stop it.
+The one exception is overtake, which shifts the followed lane path into the left lane and back; it still never raises the speed.
 
 ### vlm: road signs set the speed
 
@@ -64,6 +66,24 @@ Left, Gazebo: the sedan following the truck toward the right turn; middle, the A
 
 ACC follows the truck through the turn without contact, but it is still being validated: its gap estimate sometimes reads a few metres short for a moment, and the car then slows down behind a truck it was following steadily.
 
+### overtake: passing a slow truck through the left lane (in development)
+
+On a long two-lane straight (both lanes in the same direction), a truck drives slower than the car's cruise speed in the right lane.
+ACC follows it first; once the truck is clearly slower, the gap is right and the left lane is free far enough ahead, the overtake node shifts the lane path the car follows into the left lane, passes the truck and shifts back once the car is well clear of it.
+ACC and AEB keep running underneath, and the overtake node adds its own speed limit during the manoeuvre.
+
+The overtake debug image (top right in each snapshot) shows the camera view with the path the car is steered along as a ribbon in the state's colour, the tracked truck's box (green while the lidar sees it, orange while it is only predicted) and the state in the banner; left, Gazebo; bottom right, RViz with the lidar cloud.
+
+| FOLLOW: behind the truck, waiting for the start conditions | PULL_OUT: shifting into the left lane |
+| --- | --- |
+| ![Overtake follow](docs/snapshots/Overtake_follow.png) | ![Overtake pull out](docs/snapshots/Overtake_pullout.png) |
+| **PASS: in the left lane, beside the truck** | **PULL_IN: back into the right lane ahead of the truck** |
+| ![Overtake pass](docs/snapshots/Overtake_pass.png) | ![Overtake pull in](docs/snapshots/Overtake_pullin.png) |
+
+Beside the car the truck is outside the front lidar's view, so the decision to pull back in rests on a prediction of where the truck is (`pred 11.0s` in the PULL_IN banner: 11 s since the lidar last saw it), with a margin for the truck speeding up meanwhile.
+If the truck speeds up during the manoeuvre the car aborts, drops back behind it and waits before trying again; an obstacle standing in the left lane keeps it from pulling out until the obstacle is behind it.
+All seven recorded scenarios (two truck speeds, a truck too fast to pass, a blocked left lane, a truck that speeds up late or early, a truck that stops) end without contact or emergency braking; the manoeuvre assumes a straight road, which is why it runs on its own world.
+
 ## How it works
 
 ### System architecture
@@ -75,8 +95,8 @@ Solid arrows run in every mode; dashed arrows only in the modes named on them.
 flowchart LR
     subgraph SIM["Gazebo simulation"]
         CAR["sedan<br/>camera, depth, odometry, IMU"]
-        LIDAR["front lidar<br/>(lidar, acc)"]
-        LEAD["lead truck<br/>(acc)"]
+        LIDAR["front lidar<br/>(lidar, acc, overtake)"]
+        LEAD["lead truck<br/>(acc, overtake)"]
     end
 
     subgraph PERC["Perception and planning"]
@@ -85,10 +105,11 @@ flowchart LR
         PLAN["local_planner<br/>path + speed profile"]
     end
 
-    subgraph FEAT["Speed features"]
+    subgraph FEAT["Features"]
         VLM["vlm_sign_node +<br/>sign_maneuver_node"]
         TGT["fixed target speed"]
         ACC["acc_node"]
+        OT["overtake_manager<br/>(overtake)"]
         COORD["trajectory_coordinator"]
     end
 
@@ -102,27 +123,31 @@ flowchart LR
     CAR -->|odometry, IMU| EKF
     EKF --> LANE
     EKF --> MPC
-    LANE -->|lane path| PLAN
+    LANE -.->|"lane path (vlm, aeb, lidar, acc)"| PLAN
+    LANE -.->|"lane path (overtake)"| OT
+    OT -.->|"shifted lane path (overtake)"| PLAN
+    LIDAR -.->|"cloud (overtake)"| OT
+    OT -.->|"overtake limit (overtake)"| COORD
     PLAN -->|"/plan/*"| MPC
 
     CAR -.->|"camera (vlm)"| VLM
     VLM -.->|"speed cap (vlm)"| MPC
-    TGT -.->|"target speed (aeb, lidar, acc)"| MPC
+    TGT -.->|"target speed (aeb, lidar, acc, overtake)"| MPC
 
-    PLAN -.->|"/plan/* (acc)"| COORD
-    TGT -.->|"cruise limit (acc)"| COORD
-    LIDAR -.->|"cloud (acc)"| ACC
+    PLAN -.->|"/plan/* (acc, overtake)"| COORD
+    TGT -.->|"cruise limit (acc, overtake)"| COORD
+    LIDAR -.->|"cloud (acc, overtake)"| ACC
     ACC -.->|"ACC limit"| COORD
-    COORD -.->|"authorized plan (acc)"| MPC
+    COORD -.->|"authorized plan (acc, overtake)"| MPC
 
     CAR -.->|"depth (aeb)"| AEB
-    LIDAR -.->|"cloud (lidar, acc)"| AEB
-    MPC -.->|"nominal command (aeb, lidar, acc)"| ARB
-    MPC -.->|"predicted path (aeb, lidar, acc)"| AEB
+    LIDAR -.->|"cloud (lidar, acc, overtake)"| AEB
+    MPC -.->|"nominal command (aeb, lidar, acc, overtake)"| ARB
+    MPC -.->|"predicted path (aeb, lidar, acc, overtake)"| AEB
     AEB -.->|"status + emergency command"| ARB
 
     MPC -.->|"/cmd_vel (vlm)"| CAR
-    ARB -.->|"/cmd_vel (aeb, lidar, acc)"| CAR
+    ARB -.->|"/cmd_vel (aeb, lidar, acc, overtake)"| CAR
 ```
 
 ### Who decides the speed and the command
@@ -133,8 +158,9 @@ Speed features only lower the planner's speed profile before the MPC; the arbite
 flowchart TD
     P["planner speed profile"] --> MIN{"take the lowest<br/>valid limit"}
     L1["sign cap (vlm) or<br/>fixed target speed"] --> MIN
-    L2["ACC limit (acc)"] --> MIN
-    MIN -->|"a required limit missing (acc)"| HOLD["hold at 0"]
+    L2["ACC limit (acc, overtake)"] --> MIN
+    L3["overtake limit (overtake)"] --> MIN
+    MIN -->|"a required limit missing (acc, overtake)"| HOLD["hold at 0"]
     MIN --> MPC["MPC tracks path + limited speed"]
     HOLD --> MPC
     MPC --> E{"manual e-stop?"}
@@ -186,6 +212,26 @@ flowchart LR
 
 No lead means no limit; a gap under 3 m means a limit of 0.
 
+### Overtake state machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> IDLE
+    IDLE --> FOLLOW: slower vehicle ahead
+    FOLLOW --> IDLE: vehicle lost or<br/>no longer slower
+    FOLLOW --> PULL_OUT: slower for 3 s, gap 6-15 m, lane steady,<br/>left lane and road free for the whole pass
+    PULL_OUT --> PASS: in the left lane
+    PASS --> PULL_IN: 5 m clear of the predicted truck front,<br/>right lane seen free ahead
+    PULL_IN --> IDLE: back in the right lane
+    PULL_OUT --> ABORT: vehicle sped up, left lane blocked<br/>or lane perception unsteady
+    PASS --> ABORT: the same before alongside,<br/>or the pass taking over 40 s
+    ABORT --> INHIBIT: dropped back and shifted back<br/>behind the measured truck
+    INHIBIT --> IDLE: 20 s later
+```
+
+The node owns the lane path the planner follows: outside a manoeuvre it passes the lane path through unchanged, during one it shifts it 3.5 m to the left and back, each shift a smooth (quintic) blend over 4.7 s of driving and at least 12 m.
+Its speed limit is a required one: if the node stops, the coordinator holds the car, in either lane.
+
 ## Running the demos
 
 Build once:
@@ -204,19 +250,20 @@ Each demo opens one `terminator` window (needs `terminator` and an X server; WSL
 ./scripts/start_course_demo.sh aeb      # depth AEB at the roadblock
 ./scripts/start_course_demo.sh lidar    # lidar AEB at the roadblock
 ./scripts/start_course_demo.sh acc      # lidar ACC behind a lead truck
+./scripts/start_course_demo.sh overtake # pass a slow truck through the left lane (long straight)
 ./scripts/start_course_demo.sh -h       # every mode, pane and option
 ```
 
 Close the window (or Ctrl-C in pane 2) to stop everything.
 
-| Pane | vlm | aeb / lidar | acc |
-| --- | --- | --- | --- |
-| 1 | VLM nodes | the fixed target speed | spawns and drives the lead truck, then the cruise speed |
-| 2 | the simulation stack | the simulation stack | the simulation stack |
-| 3 | sign and maneuver narrative | AEB state changes | ACC: gap, lead speed, speed limit, AEB state |
-| 4 | speed setpoint and raw sign reads | who controls the car, and its command | who controls the car, and its command |
-| 5 | topic rates | topic rates | topic rates |
-| 6 | shell with handy commands | shell with handy commands | shell with handy commands |
+| Pane | vlm | aeb / lidar | acc | overtake |
+| --- | --- | --- | --- | --- |
+| 1 | VLM nodes | the fixed target speed | spawns and drives the lead truck, then the cruise speed | same, a slower truck |
+| 2 | the simulation stack | the simulation stack | the simulation stack | the simulation stack |
+| 3 | sign and maneuver narrative | AEB state changes | ACC: gap, lead speed, speed limit, AEB state | overtake state, path offset, truck, free left lane, speed limit |
+| 4 | speed setpoint and raw sign reads | who controls the car, and its command | who controls the car, and its command | who controls the car, and its command |
+| 5 | topic rates | topic rates | topic rates | topic rates |
+| 6 | shell with handy commands | shell with handy commands | shell with handy commands | shell with handy commands |
 
 Common options (environment variables):
 
@@ -228,6 +275,7 @@ STACK_NOWAIT=1 ./scripts/start_course_demo.sh vlm                             # 
 DEMO_LEAD_PROFILE=0:2.0,20:2.0,21:0.0,30:0.0,32:2.0 ./scripts/start_course_demo.sh acc   # lead stops, then goes again
 DEMO_LEAD_S=40 ./scripts/start_course_demo.sh acc                             # lead starts further ahead
 DEMO_LEAD=0 ./scripts/start_course_demo.sh acc                                # no lead: the car just cruises
+DEMO_LEAD_PROFILE=0:2.5 ./scripts/start_course_demo.sh overtake               # truck too fast to pass: followed
 DEMO_GZ_GL=software ./scripts/start_course_demo.sh lidar                      # Gazebo rendering on the CPU
 DEMO_RVIZ=false ./scripts/start_course_demo.sh aeb                            # no RViz
 ```
@@ -245,6 +293,7 @@ ros2 launch robot_bringup av_stack.launch.py                                   #
 ros2 launch robot_bringup av_stack.launch.py aeb:=false                        # vlm (start the VLM nodes separately)
 ros2 launch robot_bringup av_stack.launch.py aeb_sensor:=lidar                 # lidar
 ros2 launch robot_bringup av_stack.launch.py aeb_sensor:=lidar acc:=true       # acc
+ros2 launch robot_bringup av_stack.launch.py aeb_sensor:=lidar acc:=true overtake:=true world:=urban_straight   # overtake
 ros2 topic pub -r 10 /maneuver/target_speed std_msgs/msg/Float64 '{data: 8.0}' # nothing moves without a target speed
 ```
 
@@ -256,6 +305,7 @@ Add `world:=...`, `rviz:=false` or `gz_gl:=gpu` as needed; the launch file's doc
 ./scripts/run_headless_lap.sh novlm my_lap 240 && ./scripts/analyze_av_lap.sh latest --plots   # one recorded lap
 ./scripts/run_aeb_scenario.sh inlane 2.0                     # one AEB scenario (depth); AEB_SENSOR=lidar for lidar
 ./scripts/run_acc_scenario.sh follow 3.0                     # one ACC scenario behind the lead truck
+./scripts/run_overtake_scenario.sh pass_1_0                  # one overtake scenario (a 1 m/s truck on urban_straight)
 ```
 
 Each writes its recording, metrics and plots under `data/`; the script headers list the available scenarios.
@@ -274,10 +324,11 @@ Each writes its recording, metrics and plots under `data/`; the script headers l
 | `vlm_planner_py` | VLM sign reading and sign-to-speed logic (runs in the torch venv) |
 | `av_safety_cpp` | AEB (`aeb_node`) |
 | `av_control_cpp` | control arbiter, the single publisher of `/cmd_vel` when AEB runs |
-| `av_planning_coordinator` | merges speed limits from several features into the plan (acc mode) |
+| `av_planning_coordinator` | merges speed limits from several features into the plan (acc and overtake modes) |
 | `av_features_cpp` | lidar adaptive cruise control (`acc_node`) |
-| `av_feature_msgs` | feature messages (`AebStatus`, `VelocityConstraint`) |
+| `av_overtake_cpp` | overtaking through the left lane (`overtake_manager`) and its camera view (`overtake_monitor`) |
+| `av_feature_msgs` | feature messages (`AebStatus`, `VelocityConstraint`, `OvertakeStatus`) |
 
 ## Roadmap
 
-Ongoing: finishing and validating ACC, further MPC, perception and VLM tuning, more speed features on the coordinator (stop line, traffic light), a more realistic lidar model, and more road-world variety.
+Ongoing: finishing and validating ACC and overtaking (on curved roads too), further MPC, perception and VLM tuning, more speed features on the coordinator (stop line, traffic light), a more realistic lidar model, and more road-world variety.

@@ -38,6 +38,13 @@
 #   3  ACC narrative: lead gap / lead speed / ACC cap, the binding constraint and
 #      the AEB state.
 #
+# DEMO_MODE=overtake panes: the acc panes, except:
+#   1  the lead is the slower truck (default profile 0:1.0).
+#   2  launches with acc:=true overtake:=true (overtake_manager owns
+#      local_planner's input path and adds a required speed cap).
+#   3  overtake narrative: state, path offset, truck gap / speed / seen or
+#      predicted, free left lane, overtake cap, the binding constraint.
+#
 # Every mode:
 #   5  health: topic rates for what that setup depends on.
 #   6  free shell with the handy commands printed.
@@ -46,17 +53,18 @@
 #   VLM_AV_WS      workspace root         (default ~/vlm_av_ws)
 #   VLM_VENV       torch venv             (default ~/venvs/vlm_robot)
 #   DEMO_RUNDIR    per-run scratch dir    (set by the launcher)
-#   DEMO_MODE      vlm|aeb|lidar|acc      (default vlm)
+#   DEMO_MODE      vlm|aeb|lidar|acc|overtake (default vlm)
 #   DEMO_WORLD     world / map name       (default urban_course)
 #   DEMO_RVIZ      true|false             (default true)
 #   DEMO_GZ_GL     gpu|software           (default gpu)
 #                  Gazebo OpenGL backend (gpu: WSLg d3d12, software: llvmpipe)
 #   DEMO_CURVE_SPLICE true|false          (default false) local_planner curve splice
-#   DEMO_SPEED     aeb/lidar/acc target speed (default 8.0, above the MPC cap)
-#   DEMO_LEAD      acc: 1 = spawn + drive a lead vehicle, 0 = none (default 1)
-#   DEMO_LEAD_S    acc: lead spawn arc length [m] (default 25)
-#   DEMO_LEAD_PROFILE acc: lead speed profile "t0:v0,t1:v1,..." (sim s since
-#                  its driver started : m/s; default 0:1.5)
+#   DEMO_SPEED     aeb/lidar/acc target speed (default 8.0, above the MPC cap;
+#                  overtake 3.0, the MPC cap)
+#   DEMO_LEAD      acc/overtake: 1 = spawn + drive a lead vehicle, 0 = none (default 1)
+#   DEMO_LEAD_S    acc/overtake: lead spawn arc length [m] (default 25)
+#   DEMO_LEAD_PROFILE acc/overtake: lead speed profile "t0:v0,t1:v1,..." (sim s
+#                  since its driver started : m/s; default 0:1.5, overtake 0:1.0)
 #   STACK_NOWAIT=1 vlm-mode pane 2 starts the stack without waiting for Qwen
 # ---------------------------------------------------------------------------
 # no `set -u`: the ROS 2 setup scripts reference unbound vars
@@ -67,10 +75,12 @@ RUNDIR="${DEMO_RUNDIR:-/tmp/vlm_course_demo}"
 MODE="${DEMO_MODE:-vlm}"
 WORLD="${DEMO_WORLD:-urban_course}"
 CURVE_SPLICE="${DEMO_CURVE_SPLICE:-false}"
-SPEED="${DEMO_SPEED:-8.0}"
+SPEED_DEFAULT=8.0; [ "${DEMO_MODE:-}" = overtake ] && SPEED_DEFAULT=3.0
+SPEED="${DEMO_SPEED:-$SPEED_DEFAULT}"
 LEAD="${DEMO_LEAD:-1}"
 LEAD_S="${DEMO_LEAD_S:-25}"
-LEAD_PROFILE="${DEMO_LEAD_PROFILE:-0:1.5}"
+LEAD_PROFILE_DEFAULT=0:1.5; [ "${DEMO_MODE:-}" = overtake ] && LEAD_PROFILE_DEFAULT=0:1.0
+LEAD_PROFILE="${DEMO_LEAD_PROFILE:-$LEAD_PROFILE_DEFAULT}"
 PARAMS="$WS/src/vlm_planner_py/config/sign_maneuver_params.yaml"
 WATCH="$WS/scripts/_course_demo_watch.py"
 VLM_LOG="$RUNDIR/vlm_sign.log"
@@ -80,11 +90,12 @@ mkdir -p "$RUNDIR"
 # What each mode runs: AEB + arbiter (every mode but vlm), AEB's obstacle
 # sensor, ACC. SAFE groups the panes the three AEB modes share.
 case "$MODE" in
-    vlm)   AEB=false; AEB_SENSOR=depth; ACC=false ;;
-    aeb)   AEB=true;  AEB_SENSOR=depth; ACC=false ;;
-    lidar) AEB=true;  AEB_SENSOR=lidar; ACC=false ;;
-    acc)   AEB=true;  AEB_SENSOR=lidar; ACC=true ;;
-    *)     echo "unknown DEMO_MODE '$MODE' (vlm|aeb|lidar|acc)"; exec bash ;;
+    vlm)   AEB=false; AEB_SENSOR=depth; ACC=false; OVERTAKE=false ;;
+    aeb)   AEB=true;  AEB_SENSOR=depth; ACC=false; OVERTAKE=false ;;
+    lidar) AEB=true;  AEB_SENSOR=lidar; ACC=false; OVERTAKE=false ;;
+    acc)   AEB=true;  AEB_SENSOR=lidar; ACC=true;  OVERTAKE=false ;;
+    overtake) AEB=true; AEB_SENSOR=lidar; ACC=true; OVERTAKE=true ;;
+    *)     echo "unknown DEMO_MODE '$MODE' (vlm|aeb|lidar|acc|overtake)"; exec bash ;;
 esac
 FAMILY=vlm; [ "$AEB" = true ] && FAMILY=safe
 
@@ -102,7 +113,7 @@ hold() {  # keep the pane open after the process exits so errors stay readable
     exec bash
 }
 
-watch_once() { timeout 5 ros2 topic echo --once "$1" 2>/dev/null | head -1; }
+watch_once() { timeout 5 ros2 topic echo --no-daemon --once "$1" 2>/dev/null | head -1; }
 
 case "$MODE:${1:-}" in
 
@@ -131,7 +142,7 @@ case "$MODE:${1:-}" in
       ros2 topic pub -r 10 /maneuver/target_speed std_msgs/msg/Float64 "{data: $SPEED}" > /dev/null
       hold 1 ;;
 
-  acc:1)
+  acc:1|overtake:1)
       # The lead's bridge and driver run in the background next to the speed
       # publisher; every way out of this pane stops all three (the lead model
       # itself goes with Gazebo, which pane 2 stops).
@@ -142,8 +153,8 @@ case "$MODE:${1:-}" in
       }
       trap 'stop_lead; exit 129' HUP
       trap 'stop_lead' INT TERM
-      echo "[1] ACC demo: waiting for the stack (trajectory_coordinator's /planning/binding_constraint)..."
-      until timeout 5 ros2 topic echo --once /planning/binding_constraint std_msgs/msg/String \
+      echo "[1] $MODE demo: waiting for the stack (trajectory_coordinator's /planning/binding_constraint)..."
+      until timeout 5 ros2 topic echo --no-daemon --once /planning/binding_constraint std_msgs/msg/String \
               > /dev/null 2>&1; do
           sleep 2
       done
@@ -174,8 +185,10 @@ case "$MODE:${1:-}" in
       stop_lead
       hold 1 ;;
 
-  vlm:2|aeb:2|lidar:2|acc:2)
-      if [ "$ACC" = true ]; then
+  vlm:2|aeb:2|lidar:2|acc:2|overtake:2)
+      if [ "$OVERTAKE" = true ]; then
+          echo "[2] AV stack: the acc stack + overtake_manager (owns local_planner's input path, adds a required speed cap)"
+      elif [ "$ACC" = true ]; then
           echo "[2] AV stack: gazebo + bridge + EKF + RViz + lane + planner + ACC + coordinator + MPC + aeb_node (lidar) + arbiter"
       elif [ "$AEB" = true ]; then
           echo "[2] AV stack: gazebo + bridge + EKF + RViz + lane + planner + MPC + aeb_node ($AEB_SENSOR) + arbiter"
@@ -210,7 +223,8 @@ case "$MODE:${1:-}" in
       }
       ros2 launch robot_bringup av_stack.launch.py \
           world:="$WORLD" rviz:="${DEMO_RVIZ:-true}" gz_gl:="$GZ_GL" \
-          curve_splice_enable:="$CURVE_SPLICE" aeb:="$AEB" aeb_sensor:="$AEB_SENSOR" acc:="$ACC" &
+          curve_splice_enable:="$CURVE_SPLICE" aeb:="$AEB" aeb_sensor:="$AEB_SENSOR" acc:="$ACC" \
+          overtake:="$OVERTAKE" &
       LAUNCH=$!
       stop_stack() { kill -TERM "$LAUNCH" 2>/dev/null; wait "$LAUNCH" 2>/dev/null; stop_gazebo; }
       trap 'stop_stack; exit 129' HUP
@@ -225,7 +239,7 @@ case "$MODE:${1:-}" in
       echo "[3] /vlm/sign_maneuver  (1 Hz)  maneuver / speed_cap / stop_dist / sign latch"
       sleep 8
       while true; do
-          timeout 5 ros2 topic echo --once --full-length /vlm/sign_maneuver 2>/dev/null \
+          timeout 5 ros2 topic echo --no-daemon --once --full-length /vlm/sign_maneuver 2>/dev/null \
               | sed -n '1,4p'
           echo '---'
           sleep 1
@@ -242,6 +256,12 @@ case "$MODE:${1:-}" in
       python3 "$WATCH" acc
       hold 3 ;;
 
+  overtake:3)
+      echo "[3] overtake: state, path offset, truck (seen | predicted), free left lane, cap, binding"
+      echo "    (>> = state, truck tracked or binding source changed; plus a 1 Hz heartbeat)"
+      python3 "$WATCH" overtake
+      hold 3 ;;
+
   vlm:4)
       echo "[4] /maneuver setpoint + raw /vlm/sign  (1 Hz)"
       sleep 8
@@ -253,17 +273,18 @@ case "$MODE:${1:-}" in
           sleep 1
       done ;;
 
-  aeb:4|lidar:4|acc:4)
+  aeb:4|lidar:4|acc:4|overtake:4)
       echo "[4] control_arbiter: who owns /cmd_vel  (>> = source change, plus a 1 Hz heartbeat)"
       python3 "$WATCH" ctrl
       hold 4 ;;
 
-  vlm:5|aeb:5|lidar:5|acc:5)
+  vlm:5|aeb:5|lidar:5|acc:5|overtake:5)
       case "$MODE" in
           vlm)   topics="/camera/front/image_raw /camera/front/depth/image_raw /lane/path_odom /vlm/sign" ;;
           aeb)   topics="/camera/front/image_raw /camera/front/depth/image_raw /lane/path_odom /safety/aeb_status /cmd_vel" ;;
           lidar) topics="/camera/front/image_raw /camera/front/depth/image_raw /lidar/front/points /lane/path_odom /safety/aeb_status /cmd_vel" ;;
           acc)   topics="/camera/front/depth/image_raw /lidar/front/points /lane/path_odom /feature/acc/state /planning/authorized/speed_profile /lead/odom_truth /cmd_vel" ;;
+          overtake) topics="/camera/front/depth/image_raw /lidar/front/points /lane/path_odom /overtake/path_odom /overtake/status /overtake/debug_image /planning/authorized/speed_profile /lead/odom_truth /cmd_vel" ;;
       esac
       echo "[5] health - topic rates"
       echo "    (lane_node ticks on /camera/front/depth/image_raw - watch it stall)"
@@ -276,7 +297,7 @@ case "$MODE:${1:-}" in
           echo '---'
       done ;;
 
-  vlm:6|aeb:6|lidar:6|acc:6)
+  vlm:6|aeb:6|lidar:6|acc:6|overtake:6)
       echo "[6] free terminal.  Handy checks:"
       echo "     ros2 topic hz /camera/front/depth/image_raw     # lane_node's tick source"
       echo "     ros2 topic info /cmd_vel -v                      # exactly one publisher: $([ "$FAMILY" = safe ] && echo control_arbiter || echo mpc_tracker_v2)"
@@ -295,13 +316,20 @@ case "$MODE:${1:-}" in
               echo "     python3 tools/avkit/lead_vehicle.py remove --world $WORLD   # take the lead away mid-run"
               echo "     pkill -f av_features_cpp/acc_node                # required-source fail-safe: binding turns to hold, the car stops"
           fi
+          if [ "$OVERTAKE" = true ]; then
+              echo "     ros2 topic echo /overtake/status                 # full overtake state (truck estimate, left lane, reason)"
+              echo "     ros2 topic info /overtake/path_odom -v           # local_planner drives on it; overtake_monitor only draws it"
+              echo "     scripts/spawn_aeb_obstacle.sh --s 55 --lateral 1.75 --name ot_left_box   # block the left lane: no pull-out"
+              echo "     pkill -f av_overtake_cpp/overtake_manager        # required constraint: binding turns to hold, the car stops"
+              echo "     RViz: overtake/debug_image (camera view: path ribbon, truck box, state banner), overtake/debug_markers (truck box, state label)"
+          fi
       else
           echo "     ros2 topic echo --full-length /vlm/sign          # raw Qwen labels"
           echo "     ros2 param set /vlm_sign vlm_query_enabled false  # pause Qwen live"
           echo "     add an Image display on /maneuver/debug_image in RViz for the annotated FPV"
       fi
-      echo "     ros2 launch robot_bringup av_stack.launch.py rviz:=false aeb:=$AEB aeb_sensor:=$AEB_SENSOR acc:=$ACC   # headless"
+      echo "     ros2 launch robot_bringup av_stack.launch.py rviz:=false aeb:=$AEB aeb_sensor:=$AEB_SENSOR acc:=$ACC overtake:=$OVERTAKE world:=$WORLD   # headless"
       exec bash ;;
 
-  *)  echo "usage: DEMO_MODE=vlm|aeb|lidar|acc _course_demo_pane.sh <1..6>   (got '$MODE:${1:-}')"; exec bash ;;
+  *)  echo "usage: DEMO_MODE=vlm|aeb|lidar|acc|overtake _course_demo_pane.sh <1..6>   (got '$MODE:${1:-}')"; exec bash ;;
 esac

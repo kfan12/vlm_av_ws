@@ -7,7 +7,7 @@ reports anything here that no longer matches."""
 H = 60
 C1, C2, C3, C4 = 215, 420, 680, 940
 
-# setups drawn; acc_ot is the acc setup with the planned nodes switched on
+# setups drawn; acc_ot is the acc setup with overtake:=true
 SETUPS = ['vlm', 'aeb', 'lidar', 'acc', 'acc_ot']
 
 NOTES = {
@@ -15,7 +15,7 @@ NOTES = {
     'aeb': '<b>aeb:</b> a script publishes a fixed target speed. aeb_node watches the depth image; control_arbiter is the only /cmd_vel publisher and lets AEB override the MPC.',
     'lidar': '<b>lidar:</b> the same as aeb, but aeb_node reads the front lidar (120 deg) instead of the depth image.',
     'acc': "<b>acc:</b> the lidar setup plus ACC. trajectory_coordinator clamps the planner's profile to the strictest speed cap (cruise, ACC) and the MPC follows that authorized plan. Features cap speed only; they never steer.",
-    'acc_ot': "<b>Overtake (planned):</b> overtake_manager takes over local_planner's input path through a launch remap and adds a required speed cap.",
+    'acc_ot': "<b>acc_ot:</b> the acc setup with overtake:=true. overtake_manager owns local_planner's input path through a launch remap: it passes the lane path through unchanged, or shifts it into the left lane to pass a slower vehicle, and adds a required speed cap.",
 }
 
 # node id = the code's node name (kb_index scan) or an external id below
@@ -27,7 +27,7 @@ NODES = {
     'ekf': dict(x=C1, y=630, w=160, h=50, t='ekf_node', s='robot_localization'),
     'vlm_sign_node': dict(x=C2, y=30, w=170, s='Qwen2.5-VL-3B sign reader'),
     'sign_maneuver_node': dict(x=C3, y=30, w=170, s='board latch, maneuver FSM'),
-    'overtake_manager': dict(x=C3, y=115, w=170, s='path owner, truck tracker', planned=True),
+    'overtake_manager': dict(x=C3, y=115, w=170, s='path owner, truck tracker'),
     'lane_node': dict(x=C2, y=200, w=170, s='HSV paint, ground plane'),
     'local_planner': dict(x=C3, y=200, w=170, s='curvature speed profile'),
     'mpc_tracker_v2': dict(x=C4, y=200, w=165, s='OSQP MPC tracker'),
@@ -40,7 +40,8 @@ NODES = {
 
 # nodes in the code that the drawing leaves out on purpose
 IGNORE = {'odom_compare', '_course_demo_watch', 'obstacle_probe', 'aeb_test_driver', 'record_aeb_scenario',
-          'record_av_lap', 'sensor_rates', 'pitch_check'}
+          'record_av_lap', 'sensor_rates', 'pitch_check',
+          'overtake_monitor'}  # a camera view, like the debug images the drawing leaves out
 
 # nodes the scan cannot see; topics as 'name type', with the setups they exist in
 EXTERNAL = {
@@ -56,14 +57,6 @@ EXTERNAL = {
     'target': dict(pkg='scripts / tools/avkit',
                    d='The lap and scenario scripts (and the demo pane) publish a fixed /maneuver/target_speed at 10 Hz. Nothing moves without it: the MPC holds at 0 by design.',
                    pub=[('/maneuver/target_speed std_msgs/Float64', ['aeb', 'lidar', 'acc', 'acc_ot'])], sub=[]),
-    'overtake_manager': dict(pkg='av_overtake_cpp (planned)',
-                             d='Planned, not built. Sits between lane_node and local_planner through a launch remap: passes the lane path through unchanged, or shifts it into the left lane to pass a slow truck. Its speed cap is a required coordinator input.',
-                             pub=[('/overtake/path_odom nav_msgs/Path', ['acc_ot']),
-                                  ('/feature/overtake/constraint av_feature_msgs/VelocityConstraint', ['acc_ot']),
-                                  ('/feature/overtake/status av_feature_msgs/OvertakeStatus', ['acc_ot'])],
-                             sub=[('/lane/path_odom nav_msgs/Path', ['acc_ot']),
-                                  ('/lidar/front/points sensor_msgs/PointCloud2', ['acc_ot']),
-                                  ('/odom_ekf nav_msgs/Odometry', ['acc_ot'])]),
 }
 
 # launch remaps per node and setup (the launch file decides them in code); build.py checks
@@ -74,7 +67,7 @@ REMAPS = [
     ('mpc_tracker_v2', '/plan/speed_profile', '/planning/authorized/speed_profile', ['acc', 'acc_ot']),
     ('aeb_node', 'nominal_cmd', '/control/mpc_cmd', ['aeb', 'lidar', 'acc', 'acc_ot']),
     ('constraint_from_maneuver_node', 'constraint', '/feature/cruise/constraint', ['acc', 'acc_ot']),
-    ('local_planner', '/lane/path_odom', '/overtake/path_odom', ['acc_ot']),  # planned
+    ('local_planner', '/lane/path_odom', '/overtake/path_odom', ['acc_ot']),
 ]
 
 # placeholders the source cannot resolve by itself: (node, expression) -> topics, from a config file
@@ -87,7 +80,7 @@ ONLY_IN = {
     ('aeb_node', '/camera/front/depth/image_raw'): ['aeb'],                   # obstacle_source:=depth
     ('aeb_node', '/lidar/front/points'): ['lidar', 'acc', 'acc_ot'],          # obstacle_source:=lidar
 }
-EXTRA_SUBS = {  # planned inputs of built nodes
+EXTRA_SUBS = {  # inputs from a setup's own config (acc_ot: coordinator_lidar_acc_overtake.yaml)
     'trajectory_coordinator_node': [('/feature/overtake/constraint av_feature_msgs/VelocityConstraint', ['acc_ot'])],
 }
 
@@ -145,4 +138,7 @@ ROUTES = {
     'overtake_manager>local_planner': dict(d='M765,175 L765,200', label=''),
     'gazebo>overtake_manager': dict(d='M170,280 L650,280 L650,165 L680,165', label=''),
     'overtake_manager>trajectory_coordinator_node': dict(d='M850,140 L872,140 L872,395 L850,395', lx=872, ly=290, label='overtake cap'),
+    'target>overtake_manager': dict(d='M375,155 L630,155 L630,128 L680,128', label=''),
+    # the lead driver's profile switch reads the follower's overtake state (scenario rows only)
+    'overtake_manager>lead_vehicle': dict(d='M700,175 L700,186 L395,186 L395,300 L375,300', label='', kind='fb'),
 }

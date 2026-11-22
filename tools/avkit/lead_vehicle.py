@@ -3,6 +3,8 @@
 
   python3 tools/avkit/lead_vehicle.py spawn --s 25            # right lane, course arc length
   python3 tools/avkit/lead_vehicle.py drive --profile 0:1.5 --ros-args -p use_sim_time:=true
+  python3 tools/avkit/lead_vehicle.py drive --profile 0:1.0 --switch-profile 0:1.0,2:1.6 \
+      --switch-on-state PASS --ros-args -p use_sim_time:=true   # speeds up once overtaken
   python3 tools/avkit/lead_vehicle.py remove
 
 spawn: a 6.0 x 2.1 x 3.0 m box truck (red cab, blue cargo box, three axles)
@@ -167,6 +169,9 @@ def drive(a):
     course, lane_width = load_course(world)
     lane = lane_line(course, lane_width)
     profile = parse_profile(a.profile)
+    switch = parse_profile(a.switch_profile) if a.switch_profile else None
+    if switch and not a.switch_on_state:
+        sys.exit('--switch-profile needs --switch-on-state')
 
     class Driver(Node):
         def __init__(self):
@@ -174,12 +179,21 @@ def drive(a):
             self.odom = None
             self.t0 = None
             self.i = 0   # nearest lane index, monotone along the course
+            self.switched_t = None   # when the follower's overtake state first matched
             self.pub = self.create_publisher(Twist, '/lead/cmd_vel', 10)
             self.create_subscription(Odometry, '/lead/odom_truth', self._odom, 10)
+            if switch:
+                from av_feature_msgs.msg import OvertakeStatus
+                self.create_subscription(OvertakeStatus, '/overtake/status', self._overtake, 10)
             self.create_timer(1.0 / a.rate, self.tick)
 
         def _odom(self, m):
             self.odom = m
+
+        def _overtake(self, m):
+            if self.switched_t is None and m.state_name == a.switch_on_state:
+                self.switched_t = self.get_clock().now().nanoseconds * 1e-9
+                self.get_logger().info(f'follower in {m.state_name}: switching to --switch-profile')
 
         def tick(self):
             if self.odom is None:
@@ -187,7 +201,10 @@ def drive(a):
             now = self.get_clock().now().nanoseconds * 1e-9
             if self.t0 is None:
                 self.t0 = now
-            v = profile_speed(profile, now - self.t0)
+            if self.switched_t is not None:
+                v = profile_speed(switch, now - self.switched_t)
+            else:
+                v = profile_speed(profile, now - self.t0)
             p = self.odom.pose.pose.position
             q = self.odom.pose.pose.orientation
             yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
@@ -229,6 +246,11 @@ def main():
     dp.add_argument('--lookahead', type=float, default=5.0)
     dp.add_argument('--rate', type=float, default=20.0)
     dp.add_argument('--world', default=None)
+    dp.add_argument('--switch-profile', default=None,
+                    help='second profile, started (its t = 0) when the follower\'s /overtake/status '
+                         'first reports --switch-on-state')
+    dp.add_argument('--switch-on-state', default=None,
+                    help='overtake state name that triggers --switch-profile, e.g. PASS or PULL_OUT')
     rp = sub.add_parser('remove')
     rp.add_argument('--world', default=None)
     a = ap.parse_args(rclpy.utilities.remove_ros_args(sys.argv)[1:])

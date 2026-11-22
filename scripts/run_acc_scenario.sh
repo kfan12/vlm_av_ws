@@ -74,7 +74,7 @@ if [ "$ROW" = cut_in ]; then
     echo "waiting for truth x >= 14"
     # unbuffered: piped, ros2's Python stdout is block-buffered and awk would
     # see the position seconds late
-    PYTHONUNBUFFERED=1 timeout 90 ros2 topic echo /odom_truth nav_msgs/msg/Odometry \
+    PYTHONUNBUFFERED=1 timeout 90 ros2 topic echo --no-daemon /odom_truth nav_msgs/msg/Odometry \
         --field pose.pose.position.x 2>/dev/null | awk '$1+0 >= 14 {exit}'
     start_lead || { echo "lead spawn failed"; av_cleanup; exit 1; }
 else

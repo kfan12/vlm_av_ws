@@ -6,6 +6,7 @@
 # ROWS_FILE has one run per line ('#' starts a comment):
 #   aeb ROW SPEED [depth|lidar]            -> run_aeb_scenario.sh (AEB_SENSOR)
 #   acc ROW [SET_SPEED]                    -> run_acc_scenario.sh
+#   overtake ROW [SET_SPEED]               -> run_overtake_scenario.sh
 #   lap MODE LABEL DUR WORLD [STACK_ARGS]  -> run_headless_lap.sh (rest of the line is STACK_ARGS)
 # Each run gets its own log; a run whose stack never came up healthy is repeated
 # once. A run with an INVALID RUN line is marked INVALID and never counted as a
@@ -38,6 +39,10 @@ parse() {
             [ $# -ge 1 ] || return 1
             NAME="acc_${1}_${2:-3.0}"; DATA_DIR=data/aeb_scenarios
             CMD=(./scripts/run_acc_scenario.sh "$1" ${2:+"$2"}) ;;
+        overtake)
+            [ $# -ge 1 ] || return 1
+            NAME="ot_${1}_${2:-3.0}"; DATA_DIR=data/aeb_scenarios
+            CMD=(./scripts/run_overtake_scenario.sh "$1" ${2:+"$2"}) ;;
         lap)
             [ $# -ge 4 ] || return 1
             local mode=$1 label=$2 dur=$3 world=$4; shift 4

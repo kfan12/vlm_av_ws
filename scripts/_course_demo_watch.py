@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""_course_demo_watch.py aeb|ctrl|acc - event-driven watchers for the aeb / lidar / acc demo panes.
+"""_course_demo_watch.py aeb|ctrl|acc|overtake - event-driven watchers for the aeb / lidar / acc /
+overtake demo panes.
 
 AEB transitions (WARNING -> BRAKING -> STOP_HOLD) can last well under a
 second, so a 1 Hz `ros2 topic echo --once` poll misses them. These print a
@@ -10,9 +11,12 @@ second, so a 1 Hz `ros2 topic echo --once` poll misses them. These print a
   acc   /feature/acc/state (lead gap, lead speed, ACC cap) + the coordinator's
         binding constraint + the AEB state; '>>' when the lead is found or
         lost, the binding constraint's source changes, or the AEB state changes
+  overtake  /overtake/status (state, path offset, truck gap / speed, seen or
+        predicted, free left lane, overtake cap) + the binding constraint;
+        '>>' when the state, the truck being tracked or the binding source changes
 
 System python (rclpy + the workspace's av_feature_msgs), started by
-_course_demo_pane.sh panes 3 and 4 (aeb, lidar, acc modes).
+_course_demo_pane.sh panes 3 and 4 (aeb, lidar, acc, overtake modes).
 """
 import math
 import sys
@@ -23,7 +27,7 @@ from rclpy.node import Node
 from geometry_msgs.msg import Twist
 from std_msgs.msg import Float64, Float64MultiArray, String
 
-from av_feature_msgs.msg import AebStatus
+from av_feature_msgs.msg import AebStatus, OvertakeStatus
 
 STATE_NAMES = {
     AebStatus.INACTIVE: 'INACTIVE', AebStatus.MONITORING: 'MONITORING',
@@ -51,6 +55,10 @@ class Watch(Node):
             self.create_subscription(String, '/planning/binding_constraint', self._binding_cb, 10)
             self.create_subscription(AebStatus, '/safety/aeb_status', self._aeb_state_cb, 10)
             self.create_subscription(Float64MultiArray, '/feature/acc/state', self._acc_cb, 10)
+        elif mode == 'overtake':
+            self.binding = 'none yet'
+            self.create_subscription(String, '/planning/binding_constraint', self._binding_cb, 10)
+            self.create_subscription(OvertakeStatus, '/overtake/status', self._overtake_cb, 10)
         else:
             self.cmd = Twist()
             self.target = float('nan')
@@ -90,6 +98,20 @@ class Watch(Node):
         self._emit((bool(has_lead), source, self.aeb_state),
                    f'{lead}  AEB={self.aeb_state:<10} binding={self.binding}')
 
+    def _overtake_cb(self, m):
+        if m.truck_tracked:
+            seen = 'seen' if m.truck_visible else f'pred {m.truck_blind_sec:3.1f}s'
+            truck = f'truck gap={m.truck_gap_m:6.1f} m v={m.truck_speed_mps:4.2f} {seen}'
+        else:
+            truck = 'no truck'
+        # outside the manoeuvre the cap is "no cap" (a huge number)
+        cap = f'{m.cap_mps:4.2f}' if math.isfinite(m.cap_mps) and m.cap_mps < 100 else 'none'
+        source = self.binding.split(':')[0]
+        self._emit((m.state_name, m.truck_tracked, source),
+                   f'{m.state_name:<8} off={m.offset_m:+5.2f}/{m.target_offset_m:+5.2f} m  '
+                   f'{truck:<34} left_free={_num(m.left_lane_free_m, 5, 1)} cap={cap:>5}  '
+                   f'binding={self.binding}  {m.reason}')
+
     def _cmd_cb(self, m):
         self.cmd = m
 
@@ -105,8 +127,8 @@ class Watch(Node):
 
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else ''
-    if mode not in ('aeb', 'ctrl', 'acc'):
-        sys.exit('usage: _course_demo_watch.py aeb|ctrl|acc')
+    if mode not in ('aeb', 'ctrl', 'acc', 'overtake'):
+        sys.exit('usage: _course_demo_watch.py aeb|ctrl|acc|overtake')
     rclpy.init()
     try:
         rclpy.spin(Watch(mode))

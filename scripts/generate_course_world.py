@@ -17,6 +17,8 @@ keep the model count low (grid world: 154 models -> 6.9 FPS, KB issue #5).
 
 Usage:
   python3 scripts/generate_course_world.py --seed 42 --out urban_course
+  # one 320 m straight, two lanes in one direction for overtaking runs
+  python3 scripts/generate_course_world.py --seed 42 --layout straight --out urban_straight
 Outputs:
   src/urban_gazebo/worlds/<out>.world.sdf
   maps/<out>.json
@@ -57,6 +59,12 @@ COURSE = [
     ("arc", 15.0, +math.pi / 2),      # left 90
     ("straight", 45.0),
 ]
+# --layout straight: one long straight, for manoeuvres that need room in both
+# lanes (overtaking a slower vehicle). Its length comes from --straight-length.
+STRAIGHT_LENGTH_M = 320.0
+# sign kind -> index of the COURSE segment whose start is the feature (signs
+# stand SIGN_LEAD_M before it); the stop sign is placed at the stop line
+URBAN_SIGNS = (("right", 1), ("winding", 3), ("left", 7))
 # sign kind -> arc-length where its FEATURE starts (filled in by walk_course)
 SIGN_LEAD_M = 18.0                    # board this far before the feature start
 STOP_LINE_FROM_END_M = 8.0            # stop line this far before the road ends
@@ -285,10 +293,21 @@ def main():
                          "lane center, -lane_width/2). Recorded in the map "
                          "json as 'road_block'. Off by default; with it off "
                          "the output is unchanged.")
+    ap.add_argument("--layout", choices=["urban", "straight"], default="urban",
+                    help="urban: the course above (turns, winding S, VLM "
+                         "signs); straight: one straight of --straight-length "
+                         "with only the stop line and its sign")
+    ap.add_argument("--straight-length", type=float, default=STRAIGHT_LENGTH_M,
+                    help="length of the --layout straight road (m)")
     args = ap.parse_args()
 
+    global COURSE
+    if args.layout == "straight":
+        if args.turn_radius_m is not None:
+            ap.error("--turn-radius-m only applies to --layout urban")
+        COURSE = [("straight", args.straight_length)]
+
     if args.turn_radius_m is not None:
-        global COURSE
         COURSE = [("arc", args.turn_radius_m, seg[2])
                   if seg[0] == "arc" and abs(seg[1] - 15.0) < 1e-6 else seg
                   for seg in COURSE]
@@ -357,12 +376,9 @@ def main():
 
     # ---------------- signs ---------------------------------------------------
     # feature starts: right turn = COURSE[1], winding = COURSE[3], left = COURSE[7]
-    sign_defs = [
-        ("right",   seg_starts[1] - SIGN_LEAD_M),
-        ("winding", seg_starts[3] - SIGN_LEAD_M),
-        ("left",    seg_starts[7] - SIGN_LEAD_M),
-        ("stop",    s_stop),
-    ]
+    feature_signs = URBAN_SIGNS if args.layout == "urban" else ()
+    sign_defs = [(kind, seg_starts[i] - SIGN_LEAD_M) for kind, i in feature_signs]
+    sign_defs.append(("stop", s_stop))
     signs_json = []
     for kind, s in sign_defs:
         x, y, h = pose_at(pts, s)

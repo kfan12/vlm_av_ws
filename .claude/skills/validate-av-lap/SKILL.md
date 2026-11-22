@@ -1,6 +1,6 @@
 ---
 name: validate-av-lap
-description: This skill should be used when the user asks to "record a lap", "analyze lap metrics", "check for a regression", "validate the AV stack", "measure cross-track error", "compare against a baseline", "run the AEB matrix", "validate ACC", or wants quantified (not just visual) evidence that a change to the vlm_av_ws driving stack did or did not break something. Last verified against the code 2026-11-16.
+description: This skill should be used when the user asks to "record a lap", "analyze lap metrics", "check for a regression", "validate the AV stack", "measure cross-track error", "compare against a baseline", "run the AEB matrix", "validate ACC", or wants quantified (not just visual) evidence that a change to the vlm_av_ws driving stack did or did not break something. Last verified against the code 2026-11-23.
 ---
 
 # Validating a change to the vlm_av_ws driving stack
@@ -19,7 +19,7 @@ Reproduce the problem end to end before fixing it, and rerun the same scenario a
 | Did ACC change? | `run_acc_scenario.sh follow|lead_brake|stop_go|curve|cut_in [SET_SPEED]`, plus a no-lead lap with `STACK_ARGS="aeb_sensor:=lidar acc:=true"` | `docs/reports/lidar_acc.md` (it reproduces the Accept table of `local/plans/lidar/l5_lidar_acc_coordinator.md`) |
 | Did a solver or weight change help? | `ros2 run av_behavior_cpp mpc_closed_loop_sim <lane.csv> v=3.0` first (`tools/avkit/export_lane_csv.py maps/<world>.json`), then a lap | the same sim on the previous code |
 
-Worlds: laps on `urban_course` (full) for the baselines, `urban_course_roadblock` for anything lidar that drives, except the approved exceptions (scenario rows and all ACC runs on `urban_course`); `run_headless_lap.sh` defaults to `urban_course`, so pass the world.
+Worlds: laps on `urban_course` (full) for the baselines, `urban_course_roadblock` for anything lidar that drives, except the approved exceptions (scenario rows and all ACC runs on `urban_course`, overtake rows and the forced-shift lap on `urban_straight`); `run_headless_lap.sh` defaults to `urban_course`, so pass the world.
 GL: software for everything that is compared with a baseline or a report.
 
 ## Commands

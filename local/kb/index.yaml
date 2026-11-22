@@ -6,7 +6,7 @@
 nodes:
   _course_demo_watch:
     package: scripts
-    description: event-driven demo pane watchers (AEB state, arbiter source, ACC state)
+    description: event-driven demo pane watchers (AEB state, arbiter source, ACC state, overtake state)
     source: scripts/_course_demo_watch.py
     publishes: []
     subscribes:
@@ -14,6 +14,7 @@ nodes:
     - /control/active_source String
     - /feature/acc/state Float64MultiArray
     - /maneuver/target_speed Float64
+    - /overtake/status OvertakeStatus
     - /planning/binding_constraint String
     - /safety/aeb_status AebStatus
     parameters: []
@@ -21,6 +22,7 @@ nodes:
     - aeb
     - lidar
     - acc
+    - acc_ot
     plans:
     - local/plans/day14.md
     - local/plans/lidar/l3_lidar_setup_demo.md
@@ -327,6 +329,7 @@ nodes:
     - /lead/cmd_vel Twist
     subscribes:
     - /lead/odom_truth Odometry
+    - /overtake/status OvertakeStatus
     parameters: []
     setups:
     - acc
@@ -558,6 +561,134 @@ nodes:
     - local/notes/map_sensor_fusion_localization_survey.md
     reports: []
     invariants: []
+  overtake_manager:
+    package: av_overtake_cpp
+    description: 'overtaking through the left lane: single owner of local_planner''s input path (passes the lane path
+      through, or shifts it left and back by a world-stable offset), lidar truck tracker with a blind-zone prediction,
+      state machine, required speed cap as a VelocityConstraint'
+    source: src/av_overtake_cpp/src/overtake_manager.cpp
+    publishes:
+    - /feature/overtake/constraint VelocityConstraint
+    - /overtake/debug_markers visualization_msgs/MarkerArray
+    - /overtake/path_odom nav_msgs/Path
+    - /overtake/status OvertakeStatus
+    subscribes:
+    - /lane/path_odom nav_msgs/Path
+    - /lidar/front/points sensor_msgs/PointCloud2
+    - /maneuver/target_speed std_msgs/Float64
+    - /odom_ekf nav_msgs/Odometry
+    parameters:
+    - abort_merge_gap_m
+    - abort_min_speed_mps
+    - abort_speed_advantage_mps
+    - bumper_x_m
+    - cluster_voxel_m
+    - constraint_validity_sec
+    - cruise_stale_sec
+    - ego_max_speed_mps
+    - follow_confirm_sec
+    - follow_range_m
+    - forced_shift_at_m
+    - forced_shift_hold_m
+    - front_view_offset_m
+    - inhibit_after_abort_sec
+    - input_stale_sec
+    - lane_join_max_m
+    - lane_jump_gate_m
+    - lane_memory_behind_m
+    - lane_width_m
+    - left_block_decel_mps2
+    - left_check_range_m
+    - left_clear_margin_m
+    - left_lane_max_offset_m
+    - left_lane_min_offset_m
+    - left_memory_m
+    - lidar_min_range_m
+    - lidar_x
+    - lidar_z
+    - map_origin_x
+    - map_origin_y
+    - map_origin_yaw
+    - map_path
+    - max_height_m
+    - max_lateral_m
+    - max_pass_sec
+    - max_range_m
+    - max_start_gap_m
+    - merge_gap_m
+    - merge_right_free_m
+    - min_height_m
+    - min_speed_advantage_mps
+    - min_start_gap_m
+    - minimum_object_points
+    - overlap_offset_m
+    - path_extension_m
+    - pullout_gap_gain_per_sec
+    - pullout_min_gap_m
+    - rear_visible_margin_m
+    - right_lane_half_width_m
+    - road_end_margin_m
+    - road_gate_margin_m
+    - shift_min_length_m
+    - shift_time_sec
+    - track_confirm_hits
+    - track_lost_sec
+    - tracker_alpha
+    - tracker_beta
+    - tracker_gate_m
+    - vehicle_accel_bound_mps2
+    - vehicle_length_prior_m
+    - vehicle_speed_gain_bound_mps
+    setups:
+    - acc_ot
+    plans:
+    - local/plans/overtake/o1_truck_overtake.md
+    - local/plans/overtake/README.md
+    notes:
+    - src/av_overtake_cpp/CLAUDE.md
+    - local/reports/Automatic truck overtaking.md
+    reports: []
+    invariants:
+    - features-only-cap-speed
+    - features-are-new-packages
+    - required-constraints-hold
+    - duplicated-extrinsics
+    - quaternion-yaw-inline
+  overtake_monitor:
+    package: av_overtake_cpp
+    description: 'the overtake''s camera view (a view only, its own process): front RGB with the lane centre, the path
+      handed to local_planner as an ego-wide ribbon in the state colour, the tracked vehicle''s box and a status banner'
+    source: src/av_overtake_cpp/src/overtake_monitor.cpp
+    publishes:
+    - /overtake/debug_image sensor_msgs/Image
+    subscribes:
+    - /camera/front/image_raw sensor_msgs/Image
+    - /lane/path_odom nav_msgs/Path
+    - /odom_ekf nav_msgs/Odometry
+    - /overtake/debug_markers visualization_msgs/MarkerArray
+    - /overtake/path_odom nav_msgs/Path
+    - /overtake/status OvertakeStatus
+    parameters:
+    - cam_pitch
+    - cam_x
+    - cam_z
+    - draw_range_m
+    - horizontal_fov
+    - image_height
+    - image_width
+    - ribbon_half_width_m
+    - stale_sec
+    setups:
+    - acc_ot
+    plans:
+    - local/plans/overtake/o1_truck_overtake.md
+    notes:
+    - src/av_overtake_cpp/CLAUDE.md
+    reports: []
+    invariants:
+    - duplicated-extrinsics
+    - no-cv-bridge
+    - quaternion-yaw-inline
   pitch_check:
     package: scripts
     description: one-off camera pitch check against the ground plane
@@ -590,6 +721,7 @@ nodes:
     - /maneuver/target_speed Float64
     - /odom_ekf Odometry
     - /odom_truth Odometry
+    - /overtake/status OvertakeStatus
     - /plan/path_odom Path
     - /planning/binding_constraint String
     - /safety/aeb_status AebStatus
@@ -620,6 +752,7 @@ nodes:
     - /mpc/v_ref_ramped Float64
     - /odom_ekf Odometry
     - /odom_truth Odometry
+    - /overtake/status OvertakeStatus
     - /plan/path_odom Path
     - /planning/binding_constraint String
     - /safety/aeb_status AebStatus
@@ -745,6 +878,7 @@ nodes:
     - features-only-cap-speed
 launch_remaps:
 - /cmd_vel -> /control/mpc_cmd
+- /lane/path_odom -> /overtake/path_odom
 - /plan/path_odom -> /planning/authorized/path
 - /plan/speed_profile -> /planning/authorized/speed_profile
 - constraint -> /feature/cruise/constraint

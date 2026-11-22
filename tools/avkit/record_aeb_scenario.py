@@ -20,6 +20,8 @@ Session dir: data/aeb_scenarios/<YYYYmmdd_HHMMSS>_<label>/
   acc_state.jsonl    /feature/acc/state {"t","gap","v_lead","cap","has_lead",
                      + the gate diagnostics "cand_*", "lead_flags", ... (acc_state_row)
   binding.jsonl      /planning/binding_constraint {"t","binding"}  coordinator's pick
+  overtake.jsonl     /overtake/status   {"t","state", offset, truck estimate, left_free, cap}
+                     (overtake_row; only with overtake:=true)
   clock.jsonl        {"t","wall"}  sim time vs wall clock, every ~0.5 s wall
   meta.json          label, world, map road_block pose, --obstacle records,
                      target speed, row counts
@@ -48,7 +50,7 @@ from datetime import datetime
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
-from av_feature_msgs.msg import AebStatus
+from av_feature_msgs.msg import AebStatus, OvertakeStatus
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry, Path
 from std_msgs.msg import Float64, Float64MultiArray, String
@@ -56,7 +58,7 @@ from std_msgs.msg import Float64, Float64MultiArray, String
 STATE_NAMES = ['INACTIVE', 'MONITORING', 'WARNING', 'BRAKING', 'STOP_HOLD', 'FAULT']
 STREAMS = ('aeb_status', 'aeb_cmd', 'mpc_cmd', 'cmd_vel', 'active_source', 'odom_truth',
            'odom_ekf', 'lane_path', 'plan_path', 'target_speed', 'clock',
-           'lead_truth', 'acc_state', 'binding')
+           'lead_truth', 'acc_state', 'binding', 'overtake')
 OBSTACLE_DIR = os.path.expanduser('~/vlm_av_ws/data/aeb_obstacles')
 
 
@@ -80,6 +82,16 @@ def acc_state_row(t, data):
     row = {'t': t}
     for k, v in zip(ACC_STATE_FIELDS, vals):
         row[k] = bool(v) if k == 'has_lead' else int(v) if k in ('cand_flags', 'n_tracks', 'lead_flags') else round(v, 3)
+    return row
+
+
+def overtake_row(t, m):
+    """One overtake row from overtake_manager's /overtake/status."""
+    row = {'t': t, 'state': m.state_name, 'reason': m.reason,
+           'truck_tracked': bool(m.truck_tracked), 'truck_visible': bool(m.truck_visible)}
+    for k in ('offset_m', 'target_offset_m', 'truck_rear_rel_m', 'truck_gap_m', 'truck_clear_m',
+              'truck_speed_mps', 'truck_length_m', 'truck_blind_sec', 'left_lane_free_m', 'cap_mps'):
+        row[k] = round(getattr(m, k), 3)
     return row
 
 
@@ -107,6 +119,8 @@ class AebScenarioRecorder(Node):
         self.create_subscription(Odometry, '/lead/odom_truth', self._odom_cb('lead_truth'), 20)
         self.create_subscription(Float64MultiArray, '/feature/acc/state', self._acc_cb, 10)
         self.create_subscription(String, '/planning/binding_constraint', self._binding_cb, 10)
+        self.create_subscription(OvertakeStatus, '/overtake/status',
+                                 lambda m: self._emit('overtake', overtake_row(self._t(), m)), 10)
 
     def _t(self):
         return round(self.get_clock().now().nanoseconds * 1e-9, 3)

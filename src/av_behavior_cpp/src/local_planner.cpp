@@ -96,7 +96,7 @@ private:
     double spacing_, splice_dist_, bridge_hold_s_, lane_stale_s_,
         spline_tail_extend_m_, a_lat_max_, a_comfort_, a_accel_,
         v_cap_, near_fill_max_m_, lane_memory_behind_m_, lane_memory_join_max_m_;
-    bool curve_splice_enable_ = true;
+    bool curve_splice_enable_ = false;
     double curve_kappa_min_, curve_entry_lead_m_, curve_exit_extend_m_,
         curve_end_hysteresis_m_, curve_offcourse_max_m_;
     Polyline course_lane_;

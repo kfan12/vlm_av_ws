@@ -1,0 +1,13 @@
+# overtake_monitor (/overtake/debug_image). The camera values mirror
+# sedan.urdf.xacro, as in aeb_params.yaml; scripts/check_param_sync.sh checks them.
+/**:
+  ros__parameters:
+    cam_x: 2.2
+    cam_z: 1.4
+    cam_pitch: 0.06
+    image_width: 424
+    image_height: 300
+    horizontal_fov: 1.9
+    ribbon_half_width_m: 1.0   # the path drawn as wide as the sedan
+    draw_range_m: 40.0
+    stale_sec: 0.5             # older inputs are not drawn; no status shows in the banner

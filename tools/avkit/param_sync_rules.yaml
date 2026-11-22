@@ -9,6 +9,8 @@ rules:
     owner: {file: src/sedan_description/urdf/sedan.urdf.xacro, regex: 'property name="cam_x" value="([0-9.]+)"'}
     copies:
       - {file: src/av_safety_cpp/config/aeb_params.yaml, regex: '^\s*cam_x:\s*([0-9.]+)'}
+      - {file: src/av_overtake_cpp/config/overtake_monitor_params.yaml, regex: '^\s*cam_x:\s*([0-9.]+)'}
+      - {file: src/av_overtake_cpp/src/overtake_monitor.cpp, regex: 'declare_parameter\("cam_x", ([0-9.]+)\)'}
       - {file: src/av_safety_cpp/src/aeb_node.cpp, regex: 'declare_parameter\("cam_x", ([0-9.]+)\)'}
       - {file: src/av_safety_cpp/src/obstacle_probe.cpp, regex: 'declare_parameter\("cam_x", ([0-9.]+)\)'}
       - {file: src/av_perception_cpp/src/lane_node.cpp, regex: 'declare_parameter\("cam_x", ([0-9.]+)\)'}
@@ -17,6 +19,8 @@ rules:
     owner: {file: src/sedan_description/urdf/sedan.urdf.xacro, regex: 'property name="cam_z" value="([0-9.]+)"'}
     copies:
       - {file: src/av_safety_cpp/config/aeb_params.yaml, regex: '^\s*cam_z:\s*([0-9.]+)'}
+      - {file: src/av_overtake_cpp/config/overtake_monitor_params.yaml, regex: '^\s*cam_z:\s*([0-9.]+)'}
+      - {file: src/av_overtake_cpp/src/overtake_monitor.cpp, regex: 'declare_parameter\("cam_z", ([0-9.]+)\)'}
       - {file: src/av_safety_cpp/src/aeb_node.cpp, regex: 'declare_parameter\("cam_z", ([0-9.]+)\)'}
       - {file: src/av_safety_cpp/src/obstacle_probe.cpp, regex: 'declare_parameter\("cam_z", ([0-9.]+)\)'}
       - {file: src/av_perception_cpp/src/lane_node.cpp, regex: 'declare_parameter\("cam_z", ([0-9.]+)\)'}
@@ -25,6 +29,8 @@ rules:
     owner: {file: src/sedan_description/urdf/sedan.urdf.xacro, regex: 'property name="cam_pitch" value="([0-9.]+)"'}
     copies:
       - {file: src/av_safety_cpp/config/aeb_params.yaml, regex: '^\s*cam_pitch:\s*([0-9.]+)'}
+      - {file: src/av_overtake_cpp/config/overtake_monitor_params.yaml, regex: '^\s*cam_pitch:\s*([0-9.]+)'}
+      - {file: src/av_overtake_cpp/src/overtake_monitor.cpp, regex: 'declare_parameter\("cam_pitch", ([0-9.]+)\)'}
       - {file: src/av_safety_cpp/src/aeb_node.cpp, regex: 'declare_parameter\("cam_pitch", ([0-9.]+)\)'}
       - {file: src/av_safety_cpp/src/obstacle_probe.cpp, regex: 'declare_parameter\("cam_pitch", ([0-9.]+)\)'}
       - {file: src/av_perception_cpp/src/lane_node.cpp, regex: 'declare_parameter\("cam_pitch", ([0-9.]+)\)'}
@@ -33,6 +39,8 @@ rules:
     owner: {file: src/sedan_description/urdf/sedan.urdf.xacro, regex: '<horizontal_fov>([0-9.]+)</horizontal_fov>'}
     copies:
       - {file: src/av_safety_cpp/config/aeb_params.yaml, regex: '^\s*horizontal_fov:\s*([0-9.]+)'}
+      - {file: src/av_overtake_cpp/config/overtake_monitor_params.yaml, regex: '^\s*horizontal_fov:\s*([0-9.]+)'}
+      - {file: src/av_overtake_cpp/src/overtake_monitor.cpp, regex: 'declare_parameter\("horizontal_fov", ([0-9.]+)\)'}
       - {file: src/av_safety_cpp/src/aeb_node.cpp, regex: 'declare_parameter\("horizontal_fov", ([0-9.]+)\)'}
       - {file: src/av_safety_cpp/src/obstacle_probe.cpp, regex: 'declare_parameter\("horizontal_fov", ([0-9.]+)\)'}
       - {file: src/av_perception_cpp/src/lane_node.cpp, regex: 'declare_parameter\("camera_hfov", ([0-9.]+)\)'}
@@ -41,6 +49,8 @@ rules:
     owner: {file: src/sedan_description/urdf/sedan.urdf.xacro, regex: '<width>([0-9]+)</width>'}
     copies:
       - {file: src/av_safety_cpp/config/aeb_params.yaml, regex: '^\s*image_width:\s*([0-9]+)'}
+      - {file: src/av_overtake_cpp/config/overtake_monitor_params.yaml, regex: '^\s*image_width:\s*([0-9]+)'}
+      - {file: src/av_overtake_cpp/src/overtake_monitor.cpp, regex: 'declare_parameter\("image_width", ([0-9]+)\)'}
       - {file: src/av_safety_cpp/src/aeb_node.cpp, regex: 'declare_parameter\("image_width", ([0-9]+)\)'}
       - {file: src/av_safety_cpp/src/obstacle_probe.cpp, regex: 'declare_parameter\("image_width", ([0-9]+)\)'}
       - {file: src/av_perception_cpp/src/lane_node.cpp, regex: 'declare_parameter\("camera_width", ([0-9]+)\)'}
@@ -48,6 +58,8 @@ rules:
     owner: {file: src/sedan_description/urdf/sedan.urdf.xacro, regex: '<height>([0-9]+)</height>'}
     copies:
       - {file: src/av_safety_cpp/config/aeb_params.yaml, regex: '^\s*image_height:\s*([0-9]+)'}
+      - {file: src/av_overtake_cpp/config/overtake_monitor_params.yaml, regex: '^\s*image_height:\s*([0-9]+)'}
+      - {file: src/av_overtake_cpp/src/overtake_monitor.cpp, regex: 'declare_parameter\("image_height", ([0-9]+)\)'}
       - {file: src/av_safety_cpp/src/aeb_node.cpp, regex: 'declare_parameter\("image_height", ([0-9]+)\)'}
       - {file: src/av_safety_cpp/src/obstacle_probe.cpp, regex: 'declare_parameter\("image_height", ([0-9]+)\)'}
       - {file: src/av_perception_cpp/src/lane_node.cpp, regex: 'declare_parameter\("camera_height", ([0-9]+)\)'}
@@ -60,6 +72,8 @@ rules:
       - {file: src/av_safety_cpp/src/obstacle_probe.cpp, regex: 'declare_parameter\("lidar_x", ([0-9.]+)\)'}
       - {file: src/av_features_cpp/src/acc_node.cpp, regex: 'declare_parameter\("lidar_x", ([0-9.]+)\)'}
       - {file: src/av_safety_cpp/include/av_safety_cpp/lidar_obstacle_extractor.hpp, regex: 'double mount_x = ([0-9.]+);'}
+      - {file: src/av_overtake_cpp/config/overtake_params.yaml, regex: '^\s*lidar_x:\s*([0-9.]+)'}
+      - {file: src/av_overtake_cpp/src/overtake_manager.cpp, regex: 'declare_parameter\("lidar_x", ([0-9.]+)\)'}
   - name: lidar_z
     owner: {file: src/sedan_description/urdf/sedan.urdf.xacro, regex: 'property name="lidar_z" value="([0-9.]+)"'}
     copies:
@@ -69,6 +83,8 @@ rules:
       - {file: src/av_safety_cpp/src/obstacle_probe.cpp, regex: 'declare_parameter\("lidar_z", ([0-9.]+)\)'}
       - {file: src/av_features_cpp/src/acc_node.cpp, regex: 'declare_parameter\("lidar_z", ([0-9.]+)\)'}
       - {file: src/av_safety_cpp/include/av_safety_cpp/lidar_obstacle_extractor.hpp, regex: 'double mount_z = ([0-9.]+);'}
+      - {file: src/av_overtake_cpp/config/overtake_params.yaml, regex: '^\s*lidar_z:\s*([0-9.]+)'}
+      - {file: src/av_overtake_cpp/src/overtake_manager.cpp, regex: 'declare_parameter\("lidar_z", ([0-9.]+)\)'}
   - name: vehicle_length
     owner: {file: src/sedan_description/urdf/sedan.urdf.xacro, regex: 'property name="ch_l" value="([0-9.]+)"'}
     copies:
@@ -83,7 +99,32 @@ rules:
       - {file: src/av_features_cpp/src/acc_node.cpp, regex: 'declare_parameter\("bumper_x_m", ([0-9.]+)\)'}
       - {file: tools/avkit/analyze_acc_run.py, regex: '^EGO_FRONT = ([0-9.]+)'}
       - {file: scripts/run_aeb_scenario.sh, regex: 's - 0\.3 - ([0-9.]+) - 2\.5 - v'}
+      - {file: src/av_overtake_cpp/config/overtake_params.yaml, regex: '^\s*bumper_x_m:\s*([0-9.]+)'}
+      - {file: src/av_overtake_cpp/src/overtake_manager.cpp, regex: 'declare_parameter\("bumper_x_m", ([0-9.]+)\)'}
+      - {file: tools/avkit/analyze_overtake_run.py, regex: '^EGO_FRONT = ([0-9.]+)'}
   - name: lead_length
     owner: {file: tools/avkit/lead_vehicle.py, regex: '^SIZE = \(([0-9.]+),'}
     copies:
       - {file: tools/avkit/analyze_acc_run.py, regex: '^LEAD_LENGTH = ([0-9.]+)'}
+      - {file: tools/avkit/analyze_overtake_run.py, regex: '^LEAD_LENGTH = ([0-9.]+)'}
+      - {file: src/av_overtake_cpp/config/overtake_params.yaml, regex: '^\s*vehicle_length_prior_m:\s*([0-9.]+)'}
+  - name: lead_width
+    owner: {file: tools/avkit/lead_vehicle.py, regex: '^SIZE = \([0-9.]+, ([0-9.]+),'}
+    copies:
+      - {file: tools/avkit/analyze_overtake_run.py, regex: '^LEAD_WIDTH = ([0-9.]+)'}
+  - name: vehicle_half_width
+    owner: {file: src/sedan_description/urdf/sedan.urdf.xacro, regex: 'property name="ch_w" value="([0-9.]+)"'}
+    scale: 0.5
+    copies:
+      - {file: tools/avkit/analyze_overtake_run.py, regex: '^EGO_HALF_W = ([0-9.]+)'}
+  - name: ego_max_speed
+    owner: {file: src/av_behavior_cpp/config/mpc_params.yaml, regex: '^\s*max_speed_mps:\s*([0-9.]+)'}
+    copies:
+      - {file: src/av_behavior_cpp/src/mpc_tracker_v2_node.cpp, regex: 'declare_parameter\("max_speed_mps", ([0-9.]+)\)'}
+      - {file: src/av_overtake_cpp/config/overtake_params.yaml, regex: '^\s*ego_max_speed_mps:\s*([0-9.]+)'}
+      - {file: src/av_overtake_cpp/src/overtake_manager.cpp, regex: 'declare_parameter\("ego_max_speed_mps", ([0-9.]+)\)'}
+  - name: lane_width
+    owner: {file: scripts/generate_course_world.py, regex: '"--lane-width", type=float, default=([0-9.]+)'}
+    copies:
+      - {file: src/av_overtake_cpp/config/overtake_params.yaml, regex: '^\s*lane_width_m:\s*([0-9.]+)'}
+      - {file: src/av_overtake_cpp/src/overtake_manager.cpp, regex: 'declare_parameter\("lane_width_m", ([0-9.]+)\)'}

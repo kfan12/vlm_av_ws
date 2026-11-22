@@ -1,0 +1,8 @@
+# trajectory_coordinator in the lidar setup with ACC and overtaking: cruise
+# target + ACC cap + overtake cap. All three are required - if any stops
+# publishing, the car is held.
+/**:
+  ros__parameters:
+    constraint_topics: ["/feature/cruise/constraint", "/feature/acc/constraint", "/feature/overtake/constraint"]
+    required_constraint_topics: ["/feature/cruise/constraint", "/feature/acc/constraint", "/feature/overtake/constraint"]
+    hold_without_constraints: true

@@ -1,0 +1,67 @@
+# overtake_manager. lidar_x / lidar_z mirror sedan.urdf.xacro (as in
+# aeb_params.yaml and acc_params.yaml), bumper_x_m is ch_l / 2, lane_width_m the
+# course generator's --lane-width; scripts/check_param_sync.sh checks them.
+/**:
+  ros__parameters:
+    lidar_x: 2.30
+    lidar_z: 0.60
+    bumper_x_m: 2.25
+    lane_width_m: 3.5
+    lidar_min_range_m: 0.3
+    max_range_m: 40.0             # the lidar sees a box to about 37 m
+    max_lateral_m: 8.0            # wide enough for the left lane from the right one
+    min_height_m: 0.3
+    max_height_m: 3.0
+    cluster_voxel_m: 0.5
+    minimum_object_points: 3
+    right_lane_half_width_m: 1.3  # vehicle points around the right-lane centre
+    left_lane_min_offset_m: 2.1   # left-lane band, measured from the right-lane centre
+    left_lane_max_offset_m: 4.9   # (the road's left edge is at 5.25)
+    path_extension_m: 50.0
+    road_gate_margin_m: 2.0       # vehicle points beyond lane_width_m + this from the map centreline are off the road
+                                  # (buildings stand 6-10 m past the road edge; EKF lateral drift is up to 1.4 m)
+
+    ego_max_speed_mps: 3.0        # mpc_tracker_v2 max_speed_mps: cruise = min(target speed, this)
+    min_speed_advantage_mps: 0.8  # overtake only a vehicle at least this much slower than cruise
+    abort_speed_advantage_mps: 0.4
+    follow_confirm_sec: 3.0
+    follow_range_m: 25.0
+    min_start_gap_m: 6.0          # ACC follows at 5 + 1.8 v: 6.8 m at 1 m/s, 7.7 m at 1.5 m/s
+    max_start_gap_m: 15.0
+    merge_gap_m: 5.0
+    abort_merge_gap_m: 3.0
+    merge_right_free_m: 5.0       # pull in only with the right lane seen free from the rear bumper to this far ahead
+    left_memory_m: 10.0           # a left-lane object seen this near the front is remembered once it is beside the ego (out of view)
+    left_clear_margin_m: 1.0      # ... until the ego rear bumper is this far past its far end
+    left_check_range_m: 30.0
+    road_end_margin_m: 25.0
+    max_pass_sec: 40.0
+    inhibit_after_abort_sec: 20.0
+    shift_time_sec: 4.7           # 3.5 m at <= 1 m/s^2 extra lateral acceleration
+    shift_min_length_m: 12.0
+    overlap_offset_m: 2.65        # 0.7 m between the ego's right side and the vehicle's left side
+    pullout_min_gap_m: 2.0
+    pullout_gap_gain_per_sec: 0.5
+    abort_min_speed_mps: 0.3
+    left_block_decel_mps2: 1.0
+
+    tracker_alpha: 0.4
+    tracker_beta: 0.1
+    tracker_gate_m: 2.5
+    vehicle_length_prior_m: 6.0
+    vehicle_accel_bound_mps2: 0.3     # unseen beside the ego, the vehicle is assumed to speed up
+    vehicle_speed_gain_bound_mps: 0.5 # at most this fast and by at most this much (merge margin)
+    rear_visible_margin_m: 0.5
+    front_view_offset_m: 2.5
+    track_lost_sec: 1.0
+    track_confirm_hits: 5         # clouds in a row before a new track counts (one miss drops a tentative one)
+
+    lane_join_max_m: 1.0
+    lane_jump_gate_m: 1.2
+    lane_memory_behind_m: 15.0
+    input_stale_sec: 0.5
+    constraint_validity_sec: 0.3  # 3 cloud periods
+    cruise_stale_sec: 1.0
+
+    forced_shift_at_m: -1.0       # test mode: >= 0 shifts out at this ego progress, no vehicle needed
+    forced_shift_hold_m: 20.0

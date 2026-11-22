@@ -1,0 +1,1072 @@
+<?xml version="1.0"?>
+<sdf version="1.7">
+  <world name="urban_straight">
+    <physics type="ode">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="libignition-gazebo-physics-system.so"
+            name="ignition::gazebo::systems::Physics"/>
+    <plugin filename="libignition-gazebo-user-commands-system.so"
+            name="ignition::gazebo::systems::UserCommands"/>
+    <plugin filename="libignition-gazebo-scene-broadcaster-system.so"
+            name="ignition::gazebo::systems::SceneBroadcaster"/>
+    <plugin filename="libignition-gazebo-sensors-system.so"
+            name="ignition::gazebo::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="libignition-gazebo-imu-system.so"
+            name="ignition::gazebo::systems::Imu"/>
+    <scene>
+      <ambient>0.4 0.4 0.4 1</ambient>
+      <background>0.55 0.7 0.9 1</background>
+      <shadows>false</shadows>
+    </scene>
+    <light type="directional" name="sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 30 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.3 0.2 -0.9</direction>
+    </light>
+
+    <model name="ground"><static>true</static>
+      <pose>160.0 0.0 0 0 0 0</pose>
+      <link name="l">
+        <collision name="c"><geometry><plane><normal>0 0 1</normal>
+          <size>380 60</size></plane></geometry></collision>
+        <visual name="v"><geometry><plane><normal>0 0 1</normal>
+          <size>380 60</size></plane></geometry>
+          <material><ambient>0.16 0.16 0.17 1</ambient><diffuse>0.16 0.16 0.17 1</diffuse></material>
+        </visual></link></model>
+    <model name="road"><static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="l">
+      <visual name="asfalt_0001">
+        <pose>5.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0002">
+        <pose>15.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0003">
+        <pose>25.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0004">
+        <pose>35.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0005">
+        <pose>45.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0006">
+        <pose>55.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0007">
+        <pose>65.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0008">
+        <pose>75.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0009">
+        <pose>85.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0010">
+        <pose>95.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0011">
+        <pose>105.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0012">
+        <pose>115.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0013">
+        <pose>125.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0014">
+        <pose>135.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0015">
+        <pose>145.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0016">
+        <pose>155.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0017">
+        <pose>165.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0018">
+        <pose>175.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0019">
+        <pose>185.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0020">
+        <pose>195.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0021">
+        <pose>205.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0022">
+        <pose>215.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0023">
+        <pose>225.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0024">
+        <pose>235.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0025">
+        <pose>245.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0026">
+        <pose>255.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0027">
+        <pose>265.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0028">
+        <pose>275.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0029">
+        <pose>285.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0030">
+        <pose>295.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0031">
+        <pose>305.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="asfalt_0032">
+        <pose>315.000 0.000 0.003 0 0 0.0000</pose>
+        <geometry><box><size>10.060 7.600 0.006</size></box></geometry>
+        <material><ambient>0.21 0.21 0.22 1</ambient><diffuse>0.21 0.21 0.22 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0001">
+        <pose>4.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0002">
+        <pose>12.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0003">
+        <pose>20.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0004">
+        <pose>28.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0005">
+        <pose>36.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0006">
+        <pose>44.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0007">
+        <pose>52.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0008">
+        <pose>60.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0009">
+        <pose>68.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0010">
+        <pose>76.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0011">
+        <pose>84.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0012">
+        <pose>92.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0013">
+        <pose>100.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0014">
+        <pose>108.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0015">
+        <pose>116.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0016">
+        <pose>124.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0017">
+        <pose>132.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0018">
+        <pose>140.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0019">
+        <pose>148.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0020">
+        <pose>156.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0021">
+        <pose>164.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0022">
+        <pose>172.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0023">
+        <pose>180.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0024">
+        <pose>188.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0025">
+        <pose>196.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0026">
+        <pose>204.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0027">
+        <pose>212.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0028">
+        <pose>220.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0029">
+        <pose>228.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0030">
+        <pose>236.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0031">
+        <pose>244.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0032">
+        <pose>252.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0033">
+        <pose>260.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0034">
+        <pose>268.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0035">
+        <pose>276.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0036">
+        <pose>284.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0037">
+        <pose>292.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0038">
+        <pose>300.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0039">
+        <pose>308.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_l_0040">
+        <pose>316.000 3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0001">
+        <pose>4.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0002">
+        <pose>12.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0003">
+        <pose>20.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0004">
+        <pose>28.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0005">
+        <pose>36.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0006">
+        <pose>44.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0007">
+        <pose>52.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0008">
+        <pose>60.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0009">
+        <pose>68.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0010">
+        <pose>76.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0011">
+        <pose>84.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0012">
+        <pose>92.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0013">
+        <pose>100.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0014">
+        <pose>108.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0015">
+        <pose>116.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0016">
+        <pose>124.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0017">
+        <pose>132.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0018">
+        <pose>140.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0019">
+        <pose>148.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0020">
+        <pose>156.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0021">
+        <pose>164.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0022">
+        <pose>172.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0023">
+        <pose>180.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0024">
+        <pose>188.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0025">
+        <pose>196.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0026">
+        <pose>204.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0027">
+        <pose>212.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0028">
+        <pose>220.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0029">
+        <pose>228.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0030">
+        <pose>236.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0031">
+        <pose>244.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0032">
+        <pose>252.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0033">
+        <pose>260.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0034">
+        <pose>268.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0035">
+        <pose>276.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0036">
+        <pose>284.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0037">
+        <pose>292.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0038">
+        <pose>300.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0039">
+        <pose>308.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="edge_r_0040">
+        <pose>316.000 -3.500 0.010 0 0 0.0000</pose>
+        <geometry><box><size>8.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0001">
+        <pose>2.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0002">
+        <pose>7.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0003">
+        <pose>13.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0004">
+        <pose>18.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0005">
+        <pose>24.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0006">
+        <pose>29.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0007">
+        <pose>35.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0008">
+        <pose>40.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0009">
+        <pose>46.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0010">
+        <pose>51.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0011">
+        <pose>57.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0012">
+        <pose>62.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0013">
+        <pose>68.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0014">
+        <pose>73.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0015">
+        <pose>79.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0016">
+        <pose>84.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0017">
+        <pose>90.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0018">
+        <pose>95.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0019">
+        <pose>101.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0020">
+        <pose>106.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0021">
+        <pose>112.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0022">
+        <pose>117.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0023">
+        <pose>123.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0024">
+        <pose>128.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0025">
+        <pose>134.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0026">
+        <pose>139.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0027">
+        <pose>145.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0028">
+        <pose>150.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0029">
+        <pose>156.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0030">
+        <pose>161.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0031">
+        <pose>167.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0032">
+        <pose>172.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0033">
+        <pose>178.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0034">
+        <pose>183.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0035">
+        <pose>189.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0036">
+        <pose>194.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0037">
+        <pose>200.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0038">
+        <pose>205.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0039">
+        <pose>211.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0040">
+        <pose>216.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0041">
+        <pose>222.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0042">
+        <pose>227.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0043">
+        <pose>233.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0044">
+        <pose>238.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0045">
+        <pose>244.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0046">
+        <pose>249.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0047">
+        <pose>255.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0048">
+        <pose>260.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0049">
+        <pose>266.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0050">
+        <pose>271.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0051">
+        <pose>277.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0052">
+        <pose>282.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0053">
+        <pose>288.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0054">
+        <pose>293.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0055">
+        <pose>299.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0056">
+        <pose>304.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0057">
+        <pose>310.250 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0058">
+        <pose>315.750 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>4.560 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="dash_c_0059">
+        <pose>319.500 0.000 0.010 0 0 0.0000</pose>
+        <geometry><box><size>1.060 0.250 0.010</size></box></geometry>
+        <material><ambient>0.85 0.75 0.1 1</ambient><diffuse>0.85 0.75 0.1 1</diffuse></material>
+      </visual>
+      <visual name="stop_line">
+        <pose>312.000 -1.750 0.010 0 0 0.0000</pose>
+        <geometry><box><size>0.400 3.500 0.010</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material>
+      </visual>
+      </link></model>
+    <include>
+      <name>sign_stop</name>
+      <uri>model://sign_stop_urban</uri>
+      <pose>312.000 -5.100 0 0 0 3.1416</pose>
+    </include>
+    <model name="bldg_01"><static>true</static>
+      <pose>203.222 -14.645 3.128 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>12.449 9.469 6.256</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>12.449 9.469 6.256</size></box></geometry>
+        <material><ambient>0.52 0.52 0.50 1</ambient><diffuse>0.52 0.52 0.50 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_02"><static>true</static>
+      <pose>31.951 16.189 3.547 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>8.191 8.562 7.094</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>8.191 8.562 7.094</size></box></geometry>
+        <material><ambient>0.47 0.47 0.44 1</ambient><diffuse>0.47 0.47 0.44 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_03"><static>true</static>
+      <pose>206.464 15.294 6.142 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>9.323 11.536 12.285</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>9.323 11.536 12.285</size></box></geometry>
+        <material><ambient>0.54 0.54 0.51 1</ambient><diffuse>0.54 0.54 0.51 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_04"><static>true</static>
+      <pose>136.010 16.743 4.015 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>8.933 13.743 8.029</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>8.933 13.743 8.029</size></box></geometry>
+        <material><ambient>0.30 0.31 0.33 1</ambient><diffuse>0.30 0.31 0.33 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_05"><static>true</static>
+      <pose>176.133 16.525 2.706 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>11.464 12.227 5.412</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>11.464 12.227 5.412</size></box></geometry>
+        <material><ambient>0.39 0.37 0.35 1</ambient><diffuse>0.39 0.37 0.35 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_06"><static>true</static>
+      <pose>270.148 -15.511 6.253 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>10.281 10.720 12.507</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>10.281 10.720 12.507</size></box></geometry>
+        <material><ambient>0.41 0.41 0.39 1</ambient><diffuse>0.41 0.41 0.39 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_07"><static>true</static>
+      <pose>87.763 -14.667 5.781 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>11.655 9.027 11.562</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>11.655 9.027 11.562</size></box></geometry>
+        <material><ambient>0.41 0.41 0.39 1</ambient><diffuse>0.41 0.41 0.39 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_08"><static>true</static>
+      <pose>14.951 15.967 6.609 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>10.407 8.397 13.218</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>10.407 8.397 13.218</size></box></geometry>
+        <material><ambient>0.52 0.49 0.46 1</ambient><diffuse>0.52 0.49 0.46 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_09"><static>true</static>
+      <pose>235.947 16.233 5.126 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>12.482 10.571 10.252</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>12.482 10.571 10.252</size></box></geometry>
+        <material><ambient>0.60 0.57 0.54 1</ambient><diffuse>0.60 0.57 0.54 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_10"><static>true</static>
+      <pose>162.953 -16.723 3.188 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>12.535 13.167 6.376</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>12.535 13.167 6.376</size></box></geometry>
+        <material><ambient>0.50 0.50 0.48 1</ambient><diffuse>0.50 0.50 0.48 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_11"><static>true</static>
+      <pose>297.154 -17.675 3.701 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>12.090 11.222 7.401</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>12.090 11.222 7.401</size></box></geometry>
+        <material><ambient>0.30 0.32 0.33 1</ambient><diffuse>0.30 0.32 0.33 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_12"><static>true</static>
+      <pose>54.029 -18.130 3.685 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>13.723 13.255 7.371</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>13.723 13.255 7.371</size></box></geometry>
+        <material><ambient>0.35 0.34 0.32 1</ambient><diffuse>0.35 0.34 0.32 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_13"><static>true</static>
+      <pose>274.861 16.519 3.395 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>13.050 11.046 6.790</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>13.050 11.046 6.790</size></box></geometry>
+        <material><ambient>0.35 0.35 0.33 1</ambient><diffuse>0.35 0.35 0.33 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_14"><static>true</static>
+      <pose>64.393 17.548 4.582 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>8.841 9.101 9.164</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>8.841 9.101 9.164</size></box></geometry>
+        <material><ambient>0.32 0.32 0.31 1</ambient><diffuse>0.32 0.32 0.31 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_15"><static>true</static>
+      <pose>130.170 -16.249 2.869 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>11.474 8.238 5.738</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>11.474 8.238 5.738</size></box></geometry>
+        <material><ambient>0.42 0.45 0.47 1</ambient><diffuse>0.42 0.45 0.47 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_16"><static>true</static>
+      <pose>314.521 -17.873 3.693 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>8.440 9.279 7.387</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>8.440 9.279 7.387</size></box></geometry>
+        <material><ambient>0.56 0.54 0.51 1</ambient><diffuse>0.56 0.54 0.51 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_17"><static>true</static>
+      <pose>304.736 18.403 5.558 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>10.107 11.056 11.116</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>10.107 11.056 11.116</size></box></geometry>
+        <material><ambient>0.40 0.38 0.36 1</ambient><diffuse>0.40 0.38 0.36 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_18"><static>true</static>
+      <pose>228.023 -15.031 5.489 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>10.185 8.420 10.978</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>10.185 8.420 10.978</size></box></geometry>
+        <material><ambient>0.39 0.37 0.35 1</ambient><diffuse>0.39 0.37 0.35 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_19"><static>true</static>
+      <pose>33.950 -14.272 3.396 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>12.037 9.348 6.792</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>12.037 9.348 6.792</size></box></geometry>
+        <material><ambient>0.34 0.35 0.37 1</ambient><diffuse>0.34 0.35 0.37 1</diffuse></material>
+      </visual></link></model>
+    <model name="bldg_20"><static>true</static>
+      <pose>81.644 16.162 5.320 0 0 0.0000</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>12.595 11.128 10.641</size></box></geometry></collision>
+        <visual name="v">
+        <geometry><box><size>12.595 11.128 10.641</size></box></geometry>
+        <material><ambient>0.29 0.31 0.32 1</ambient><diffuse>0.29 0.31 0.32 1</diffuse></material>
+      </visual></link></model>
+  </world>
+</sdf>

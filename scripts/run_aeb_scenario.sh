@@ -89,7 +89,7 @@ case "$ROW" in
         # unbuffered: piped, ros2's Python stdout is block-buffered and awk would
         # see the position seconds late; --world skips the spawn's world lookup
         # (an extra `ign service -l`), so the box appears close to the trigger
-        PYTHONUNBUFFERED=1 timeout 90 ros2 topic echo /odom_truth nav_msgs/msg/Odometry \
+        PYTHONUNBUFFERED=1 timeout 90 ros2 topic echo --no-daemon /odom_truth nav_msgs/msg/Odometry \
             --field pose.pose.position.x 2>/dev/null | awk -v x="$X" '$1+0 >= x {exit}'
         "$WS/scripts/spawn_aeb_obstacle.sh" --s "$S" $LAT --world urban_course ;;
     sensor_dropout)

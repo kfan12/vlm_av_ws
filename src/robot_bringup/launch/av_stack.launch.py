@@ -15,8 +15,8 @@ metres off the vehicle.
   ros2 launch robot_bringup av_stack.launch.py mpc_config:=/path/to/mpc_params_tuned.yaml
   # lane_node debug surfaces (defaults: debug_tap=false, the two debug_* true)
   ros2 launch robot_bringup av_stack.launch.py lane_debug_tap:=true lane_debug_markers:=false
-  # local_planner: turn off the map-derived road-curvature assist (default true)
-  ros2 launch robot_bringup av_stack.launch.py curve_splice_enable:=false
+  # local_planner: turn on the map-derived road-curvature assist (default false)
+  ros2 launch robot_bringup av_stack.launch.py curve_splice_enable:=true
   # Three setups, never more than one at once (start_course_demo.sh
   # vlm|aeb|lidar picks the matching arguments):
   #   vlm    aeb:=false - no aeb_node, no arbiter, the MPC publishes /cmd_vel
@@ -38,6 +38,10 @@ metres off the vehicle.
   # alone reads /planning/authorized/{path,speed_profile}, every other /plan/*
   # consumer is unchanged. A required constraint going quiet holds the car at 0.
   ros2 launch robot_bringup av_stack.launch.py aeb_sensor:=lidar acc:=true
+  # + overtaking through the left lane (the road read as two lanes in one
+  # direction): overtake_manager republishes lane_node's path for local_planner,
+  # shifted while it passes a slower vehicle, and adds a required speed constraint
+  ros2 launch robot_bringup av_stack.launch.py aeb_sensor:=lidar acc:=true overtake:=true
 """
 import json
 import os
@@ -68,12 +72,14 @@ AEB_ONLY_DISPLAYS = {'aeb/debug_image', 'aeb/debug_obstacles', 'aeb/debug_corrid
                      'control/active_source'}
 LIDAR_ONLY_DISPLAYS = {'lidar/points'}
 ACC_ONLY_DISPLAYS = {'acc/debug_markers'}
+OVERTAKE_ONLY_DISPLAYS = {'overtake/debug_markers', 'overtake/debug_image'}
 
 
-def _setup_rviz_config(base_cfg, setup, lidar, acc):
+def _setup_rviz_config(base_cfg, setup, lidar, acc, overtake):
     """setup: vlm | aeb | lidar. lidar: whether the sensor is rendered (an
     explicit lidar:=true in the aeb setup also shows the cloud). acc: whether
-    acc_node runs (lidar setup with acc:=true)."""
+    acc_node runs (lidar setup with acc:=true). overtake: whether
+    overtake_manager runs (acc with overtake:=true)."""
     with open(base_cfg) as f:
         cfg = yaml.safe_load(f)
     drop = set()
@@ -85,6 +91,8 @@ def _setup_rviz_config(base_cfg, setup, lidar, acc):
         drop |= LIDAR_ONLY_DISPLAYS
     if not acc:
         drop |= ACC_ONLY_DISPLAYS
+    if not overtake:
+        drop |= OVERTAKE_ONLY_DISPLAYS
     displays = cfg['Visualization Manager']['Displays']
     cfg['Visualization Manager']['Displays'] = [d for d in displays if d.get('Name') not in drop]
     out = os.path.join(tempfile.gettempdir(), f'av_stack_{setup}.rviz')
@@ -118,6 +126,10 @@ def setup(context):
     if not arbiter_config:
         pkg_control = get_package_share_directory('av_control_cpp')
         arbiter_config = os.path.join(pkg_control, 'config', 'control_arbiter_params.yaml')
+
+    # resolved below only when overtaking, so the other setups still launch
+    # without av_overtake_cpp built
+    overtake_config = context.launch_configurations['overtake_config']
 
     # Spawn pose = origin of the odom frame. Same read as urban_world.launch.py;
     # kept here too so the map_origin_* fan-out has a single owner.
@@ -182,6 +194,19 @@ def setup(context):
     # would otherwise pass, and ACC would run beside a depth AEB nobody tested
     if acc and aeb_sensor != 'lidar':
         raise RuntimeError('acc:=true needs the lidar setup (aeb_sensor:=lidar)')
+    # Overtaking: overtake_manager becomes the single owner of local_planner's
+    # input path (lane_node's path, shifted into the left lane while passing)
+    # and adds a required speed constraint, so it needs the coordinator (acc).
+    overtake = _bool_arg(context, 'overtake')
+    if overtake and not acc:
+        raise RuntimeError('overtake:=true needs acc:=true (its speed constraint goes '
+                           'through trajectory_coordinator)')
+    # the curve splice swaps the map's right-lane curve into the plan, which
+    # would pull a shifted path back into the right lane in a bend
+    if overtake and planner_opts['curve_splice_enable']:
+        raise RuntimeError('overtake:=true cannot run with curve_splice_enable:=true')
+    planner_remaps = [('/lane/path_odom', '/overtake/path_odom')] if overtake else []
+
     mpc_remaps = [('/cmd_vel', '/control/mpc_cmd')] if aeb else []
     acc_nodes = []
     if acc:
@@ -189,6 +214,9 @@ def setup(context):
                        ('/plan/speed_profile', '/planning/authorized/speed_profile')]
         pkg_coord = get_package_share_directory('av_planning_coordinator')
         pkg_feat = get_package_share_directory('av_features_cpp')
+        # with overtaking, its constraint is required too (a dead
+        # overtake_manager mid-pass must hold the car, not leave it unprotected)
+        coord_yaml = 'coordinator_lidar_acc_overtake.yaml' if overtake else 'coordinator_lidar_acc.yaml'
         acc_nodes = [
             Node(package='av_planning_coordinator', executable='constraint_from_maneuver_node',
                  name='cruise_constraint', output='screen',
@@ -198,9 +226,25 @@ def setup(context):
                  parameters=[os.path.join(pkg_feat, 'config', 'acc_params.yaml'), {'use_sim_time': True}]),
             Node(package='av_planning_coordinator', executable='trajectory_coordinator_node',
                  name='trajectory_coordinator', output='screen',
-                 parameters=[os.path.join(pkg_coord, 'config', 'coordinator_lidar_acc.yaml'),
+                 parameters=[os.path.join(pkg_coord, 'config', coord_yaml),
                              {'use_sim_time': True}]),
         ]
+        if overtake:
+            if not overtake_config:
+                overtake_config = os.path.join(get_package_share_directory('av_overtake_cpp'),
+                                               'config', 'overtake_params.yaml')
+            acc_nodes.append(
+                Node(package='av_overtake_cpp', executable='overtake_manager',
+                     name='overtake_manager', output='screen',
+                     # map_origin carries use_sim_time and the map for the road-end check
+                     parameters=[overtake_config, map_origin]))
+            # the overtake's own camera view, /overtake/debug_image (AEB's image stays AEB's)
+            acc_nodes.append(
+                Node(package='av_overtake_cpp', executable='overtake_monitor',
+                     name='overtake_monitor', output='screen',
+                     parameters=[os.path.join(get_package_share_directory('av_overtake_cpp'), 'config',
+                                              'overtake_monitor_params.yaml'),
+                                 {'use_sim_time': True}]))
     control_nodes = [
         Node(package='av_behavior_cpp', executable='mpc_tracker_v2',
              name='mpc_tracker_v2', output='screen',
@@ -220,7 +264,8 @@ def setup(context):
                 'world': world,
                 'rviz': LaunchConfiguration('rviz'),
                 'rviz_config': _setup_rviz_config(
-                    os.path.join(pkg_bringup, 'config', 'av_stack.rviz'), setup_name, lidar, acc),
+                    os.path.join(pkg_bringup, 'config', 'av_stack.rviz'), setup_name, lidar, acc,
+                    overtake),
                 'ekf': LaunchConfiguration('ekf'),
                 'gz_gl': LaunchConfiguration('gz_gl'),
                 # the computed value, not the raw arg: aeb_sensor:=lidar must
@@ -237,7 +282,8 @@ def setup(context):
                  parameters=[map_origin, lane_debug]),
             Node(package='av_behavior_cpp', executable='local_planner',
                  name='local_planner', output='screen',
-                 parameters=[map_origin, planner_opts]),
+                 parameters=[map_origin, planner_opts],
+                 remappings=planner_remaps),
             *control_nodes,
         ]),
     ]
@@ -288,5 +334,12 @@ def generate_launch_description():
                               choices=['true', 'false'],
                               description='lidar setup only: ACC + trajectory_coordinator in front of '
                                           'the MPC (needs aeb_sensor:=lidar)'),
+        DeclareLaunchArgument('overtake', default_value='false',
+                              choices=['true', 'false'],
+                              description='overtake slower vehicles through the left lane '
+                                          '(needs acc:=true; refuses curve_splice_enable:=true)'),
+        DeclareLaunchArgument('overtake_config', default_value='',
+                              description='overtake_manager params yaml; '
+                                          'empty = av_overtake_cpp/config/overtake_params.yaml'),
         OpaqueFunction(function=setup),
     ])

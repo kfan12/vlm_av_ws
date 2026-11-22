@@ -42,9 +42,9 @@ namespace av::overtake
 
     // Arc length of q along path, negative for a point before the first point
     // (project_point clamps those to s = 0).
-    inline double signed_s(const geom::Polyline &path, const Eigen::Vector2d &q)
+    // This form takes q's projection on path when the caller already has it.
+    inline double signed_s(const geom::Polyline &path, const Eigen::Vector2d &q, const geom::PathProjection &pr)
     {
-        const auto pr = geom::project_point(path, q);
         if (path.size() >= 2 && pr.seg == 0 && pr.s < 1e-6)
         {
             const Eigen::Vector2d d = (path[1] - path[0]).normalized();
@@ -53,19 +53,30 @@ namespace av::overtake
         return pr.s;
     }
 
+    inline double signed_s(const geom::Polyline &path, const Eigen::Vector2d &q)
+    {
+        return signed_s(path, q, geom::project_point(path, q));
+    }
+
     // Every point moved to its left by prof.at(s_world), where
     // s_world = s_ego_world + (s_i - s_ego_on_path).
+    // "Left" is taken from the chord over +-normal_half_base_m of arc length,
+    // not from the neighbouring points: the remembered lane joins successive
+    // lane_node frames, which during a pull-out sit 0.3-0.6 m apart sideways,
+    // and a 0.3 m seam over a 0.25 m segment turned the neighbour normal by
+    // 30-50 deg, throwing shifted points metres forward, back or to the side
+    // (a zigzag path with backward steps of up to 2.4 m, 2026-11-22).
     inline geom::Polyline offset_path(const geom::Polyline &path, const ShiftProfile &prof,
-                                      double s_ego_world, double s_ego_on_path)
+                                      double s_ego_world, double s_ego_on_path,
+                                      double normal_half_base_m = 1.5)
     {
         geom::Polyline out;
         out.reserve(path.size());
         const auto s = geom::arc_length(path);
         for (size_t i = 0; i < path.size(); ++i)
         {
-            const size_t j = std::min(i + 1, path.size() - 1);
-            const size_t k = j > 0 ? j - 1 : 0;
-            Eigen::Vector2d t = path[j] - path[k];
+            Eigen::Vector2d t = geom::point_at(path, s[i] + normal_half_base_m) -
+                                geom::point_at(path, s[i] - normal_half_base_m);
             const double n = t.norm();
             t = n < 1e-9 ? Eigen::Vector2d(1.0, 0.0) : Eigen::Vector2d(t / n);
             const Eigen::Vector2d left(-t.y(), t.x());

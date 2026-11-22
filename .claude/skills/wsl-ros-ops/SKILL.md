@@ -1,6 +1,6 @@
 ---
 name: wsl-ros-ops
-description: This skill should be used whenever a command must run inside WSL from this Windows-side Claude Code session (any ros2, colcon, gazebo, python3 or script under ~/vlm_av_ws), when editing scripts on the \\wsl.localhost share, when reading ROS topics in a pipe, or when a sim is left running; it holds the operating rules that failed repeatedly before. Last verified 2026-11-16.
+description: This skill should be used whenever a command must run inside WSL from this Windows-side Claude Code session (any ros2, colcon, gazebo, python3 or script under ~/vlm_av_ws), when editing scripts on the \\wsl.localhost share, when reading ROS topics in a pipe, or when a sim is left running; it holds the operating rules that failed repeatedly before. Last verified 2026-11-23.
 ---
 
 # Driving the WSL workspace from Windows
@@ -24,7 +24,7 @@ ROS, colcon and Gazebo only work inside WSL; files are read and written through 
 - Use `python3 tools/avkit/ros_probe.py`: `field TOPIC FIELD --for 10` prints one flushed `t value` line per message and ends by itself, `rate TOPIC... --for 10` gives rate and worst gap, `graph --for 30` the nodes with their publishers and subscribers (the CLI's `ros2 node list` sees only part of the graph here).
 - If `ros2 topic echo` must be used in a pipe, it is block-buffered: `PYTHONUNBUFFERED=1 timeout -s INT 20 ros2 topic echo /topic msg/Type --field x | awk ...`.
   A plain `timeout` sends TERM and the buffered output is lost; Ctrl-C on a pipeline kills the consumer before it prints.
-- `--once` with an explicit message type works even when the ros2 daemon is stale.
+- A scripted `ros2 topic echo` gets `--no-daemon` and an explicit message type: a stale daemon lists no topics, and a daemon whose context has shut down fails every call into it with `xmlrpc.client.Fault ... !rclpy.ok()` (seen 2026-11-22; `ros2 daemon stop; ros2 daemon start` clears it for interactive use).
 - Every echo and hz in a script gets a `timeout`.
 
 ## Editing files

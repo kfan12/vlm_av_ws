@@ -1,6 +1,6 @@
 ---
 name: run-av-stack
-description: This skill should be used when the user asks to "run the demo", "launch the stack", "start the simulation", "build and run the AV stack", "run the sim", "launch av_stack", "see it drive", "start the acc demo", or wants to build, launch, or debug the vlm_av_ws Gazebo/ROS 2 driving stack in any of its four setups (vlm, aeb, lidar, acc). Last verified against the code 2026-11-16.
+description: This skill should be used when the user asks to "run the demo", "launch the stack", "start the simulation", "build and run the AV stack", "run the sim", "launch av_stack", "see it drive", "start the acc demo", or wants to build, launch, or debug the vlm_av_ws Gazebo/ROS 2 driving stack in any of its four setups (vlm, aeb, lidar, acc). Last verified against the code 2026-11-23.
 ---
 
 # Running the vlm_av_ws AV stack
@@ -33,14 +33,15 @@ Four setups, never more than one at once; which one is the first question to set
 **Demo window** (terminator, needs an X server; WSLg provides one):
 
 ```bash
-./scripts/start_course_demo.sh vlm|aeb|lidar|acc
+./scripts/start_course_demo.sh vlm|aeb|lidar|acc|overtake
 ./scripts/start_course_demo.sh -h            # every pane, env var and default
 ```
 
-Defaults: vlm and acc on the full `urban_course`, aeb and lidar on `urban_course_roadblock`; every mode renders with gpu GL (`DEMO_GZ_GL=software` for the CPU).
-Env vars: `DEMO_WORLD`, `DEMO_SPEED`, `DEMO_GZ_GL=gpu|software`, `DEMO_RVIZ=false`, `STACK_NOWAIT=1` (vlm), `DEMO_LEAD=0`, `DEMO_LEAD_S`, `DEMO_LEAD_PROFILE` (acc).
+Defaults: vlm and acc on the full `urban_course`, aeb and lidar on `urban_course_roadblock`, overtake on `urban_straight`; every mode renders with gpu GL (`DEMO_GZ_GL=software` for the CPU).
+Env vars: `DEMO_WORLD`, `DEMO_SPEED`, `DEMO_GZ_GL=gpu|software`, `DEMO_RVIZ=false`, `STACK_NOWAIT=1` (vlm), `DEMO_LEAD=0`, `DEMO_LEAD_S`, `DEMO_LEAD_PROFILE` (acc, overtake).
 In the vlm setup the car does not move until pane 1 prints "VLM ready" (2-3 min cold load); not a hang.
 In the acc setup pane 1 waits for the stack, spawns and drives the lead truck, then publishes the cruise target.
+The overtake mode is the acc setup with `overtake:=true`: a 1.0 m/s truck (`DEMO_LEAD_PROFILE`), cruise 3.0 m/s, and pane 3 narrates `/overtake/status`.
 Teardown: close the window or Ctrl-C in pane 2; pane 2 stops the launch and any `ign gazebo server|gui` left behind.
 
 **Stack only**:
