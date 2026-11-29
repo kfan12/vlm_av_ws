@@ -1,6 +1,6 @@
 ---
 name: explain-av-code
-description: This skill should be used when the user asks to "explain this code", "explain how X works", "walk me through <file/node/function>", "why is it implemented this way", "what does this parameter do", "how does lane_node / local_planner / the MPC / AEB / the lidar / ACC / the coordinator / the VLM sign chain work", or otherwise wants to understand an implementation in the vlm_av_ws stack, including the design reasoning and theory from the project's notes and plans. Last verified against the code 2026-11-23.
+description: This skill should be used when the user asks to "explain this code", "explain how X works", "walk me through <file/node/function>", "why is it implemented this way", "what does this parameter do", "how does lane_node / local_planner / the MPC / AEB / the lidar / ACC / the coordinator / the VLM sign chain work", or otherwise wants to understand an implementation in the vlm_av_ws stack, including the design reasoning and theory from the project's notes and plans. Last verified against the code 2026-11-29.
 ---
 
 # Explaining vlm_av_ws code with the knowledge base

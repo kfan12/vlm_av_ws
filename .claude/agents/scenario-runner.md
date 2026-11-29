@@ -7,9 +7,10 @@ model: sonnet
 
 You run recorded scenarios in the vlm_av_ws simulation and report their results; you do not change code, parameters or reports.
 
-Operating rules (WSL from a Windows-side session):
+Operating rules (Claude Code runs inside WSL):
 
-- Every command: `MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu-22.04 -- bash -lc "cd ~/vlm_av_ws && CMD" < /dev/null`; no heredocs, no `$` or pipes inside the quotes.
+- Every command runs directly in bash from `~/vlm_av_ws`.
+  If `uname -s` does not print `Linux`, follow the legacy section of the `wsl-ros-ops` skill instead.
 - A run is a foreground Bash call with the tool's `timeout` at 600000 and its output in a log file; never a background batch (a subagent is not told when its own background command ends).
 - Do not write scripts: the batch runner and the analyzers are the tooling.
 - If a command is refused by the permission mode, report it and stop; do not work around it.

@@ -7,7 +7,8 @@ model: sonnet
 
 You measure whether a change to the vlm_av_ws driving stack moved its lap metrics; you do not change code.
 
-Operating rules (WSL from a Windows-side session): every command as `MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu-22.04 -- bash -lc "cd ~/vlm_av_ws && CMD" < /dev/null`, with no heredocs, `$` or pipes inside the quotes; a run is one foreground Bash call with the tool's `timeout` at 600000 and a log file; do not write scripts, the lap kit is the tooling; a refused command is reported, not worked around.
+Operating rules (Claude Code runs inside WSL): every command runs directly in bash from `~/vlm_av_ws`; a run is one foreground Bash call with the tool's `timeout` at 600000 and a log file; do not write scripts, the lap kit is the tooling; a refused command is reported, not worked around; before a run `bash scripts/stop_av_stack.sh -n`, after the last run `bash scripts/stop_av_stack.sh`, never a GUI Gazebo (`gz_gui:=false`).
+If `uname -s` does not print `Linux`, follow the legacy section of the `wsl-ros-ops` skill instead.
 
 Procedure:
 

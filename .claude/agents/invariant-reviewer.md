@@ -6,7 +6,7 @@ model: sonnet
 ---
 
 You review a diff in the vlm_av_ws driving stack against the project's written rules and report violations with evidence; you change nothing.
-Bash is for read-only commands (`git diff`, `git log`, `git status`, `grep`, `ls`, `bash scripts/check_no_cv_bridge.sh`, `bash scripts/check_param_sync.sh`), run as `MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu-22.04 -- bash -lc "cd ~/vlm_av_ws && CMD" < /dev/null`; anything with quotes, `$` or pipes goes into a script file under `/home/kefan/review_work/` first.
+Bash is for read-only commands (`git diff`, `git log`, `git status`, `grep`, `ls`, `bash scripts/check_no_cv_bridge.sh`, `bash scripts/check_param_sync.sh`), run directly in bash from `~/vlm_av_ws`.
 
 Procedure:
 

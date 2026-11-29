@@ -46,7 +46,8 @@ TEXT_EXT = ('.cpp', '.hpp', '.h', '.py', '.sh', '.yaml', '.yml', '.md', '.xacro'
             '.launch', '.sdf', '.json', '.rviz', '.cmake', '.msg', '.ps1')
 CODE_PREFIXES = ('src/', 'scripts/', 'tools/')
 KB_DIRS = ('local/notes', 'local/kb', 'local/plans', 'local/reports', 'local/research_notes', 'docs/reports')
-SIM_PROCS = 'ign gazebo|parameter_bridge|lead_vehicle.py|ros2 launch|record_a'
+# overridable so the hook tests see only their own fake process, not a simulator that happens to run
+SIM_PROCS = os.environ.get('VLM_AV_SIM_PROCS', 'ign gazebo|parameter_bridge|lead_vehicle.py|ros2 launch|record_a')
 
 
 def to_wsl(path):
@@ -279,13 +280,16 @@ def guard_bash(data):
     if re.search(r'ros2 topic echo[^|\n]*\|', cmd) and 'PYTHONUNBUFFERED' not in cmd:
         refuse('a piped `ros2 topic echo` is block-buffered: prefix PYTHONUNBUFFERED=1 and use `timeout -s INT N`, '
                'or use `python3 tools/avkit/ros_probe.py field TOPIC FIELD --for N`')
-    if 'wsl.exe' in cmd and '<<' in cmd:
+    # the next three rules guard the Windows-to-WSL bridge only: inside WSL (CLAUDE_HOST=linux)
+    # a command that merely mentions wsl.exe (a heredoc writing a note, a grep) is not a bridge call
+    windows_host = os.environ.get('CLAUDE_HOST') != 'linux'
+    if windows_host and 'wsl.exe' in cmd and '<<' in cmd:
         refuse('a heredoc through wsl.exe gets mangled: write a script file under /home/kefan/<step>_work/ and run that (wsl-ros-ops skill)')
-    if 'wsl.exe' in cmd and re.search(r'bash\s+-l?c\s', cmd) and re.search(r'\$\(|\$[A-Za-z_{]', cmd):
+    if windows_host and 'wsl.exe' in cmd and re.search(r'bash\s+-l?c\s', cmd) and re.search(r'\$\(|\$[A-Za-z_{]', cmd):
         refuse('$VAR / $(...) in a command that also runs `wsl.exe -- bash -c "..."` is expanded or mangled before WSL '
                'sees it (this rule cannot tell a Windows-side substitution from one meant for WSL): put the whole '
                'command in a script file and run `wsl.exe -d Ubuntu-22.04 -- bash /home/kefan/<step>_work/x.sh`')
-    if (data.get('tool_name') == 'Bash' and 'MSYS_NO_PATHCONV' not in cmd
+    if (windows_host and data.get('tool_name') == 'Bash' and 'MSYS_NO_PATHCONV' not in cmd
             and re.search(r'wsl\.exe\b[^|;&<>\n]*\s/[A-Za-z]', cmd)):
         refuse('Git Bash rewrites a /posix/path argument of wsl.exe into C:/Program Files/Git/...: '
                'prefix the command with MSYS_NO_PATHCONV=1')
@@ -327,6 +331,19 @@ WSL_RULES = [
     '  - leftovers: bash scripts/stop_av_stack.sh; never start a GUI Gazebo unattended (gz_gui:=false); do not commit, the user does',
 ]
 
+# the same rules for a session that runs inside WSL (the hook wiring sets CLAUDE_HOST=linux)
+LINUX_RULES = [
+    'Operating rules (Linux session inside WSL; wsl-ros-ops skill; a subagent gets them from here):',
+    '  - commands run directly in bash from ~/vlm_av_ws; multi-line work may use a heredoc or a script under /home/kefan/<step>_work/',
+    '  - every script sources /opt/ros/humble/setup.bash and install/setup.bash; PYTHONNOUSERSITE=1 for cv2; CYCLONEDDS_URI unset',
+    '  - long runs: one foreground call per run with a log file (a subagent), or run_in_background (main session); look at the plot, not only the metric',
+    '  - leftovers: bash scripts/stop_av_stack.sh; never start a GUI Gazebo unattended (gz_gui:=false); do not commit, the user does',
+]
+
+
+def host_rules():
+    return LINUX_RULES if os.environ.get('CLAUDE_HOST') == 'linux' else WSL_RULES
+
 
 def session_start(data):
     sid = data.get('session_id', 'nosession')
@@ -351,7 +368,7 @@ def session_start(data):
     out.append('leftover sim processes: ' + ('none' if not procs else
                                              '\n  ' + '\n  '.join(f'{p} {c}' for p, c in procs.items())))
     out.append('rules: CLAUDE.md (root + per directory), skills in .claude/skills.')
-    out += WSL_RULES
+    out += host_rules()
     pending = unsynced_commits()
     if pending:
         out.append(pending)

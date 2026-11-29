@@ -107,7 +107,7 @@ if [ -f local/harness/evals/results.jsonl ]; then
     behind=$(git rev-list --count "$last"..HEAD -- .claude 2>/dev/null || echo "?")
     dirty=$(git status --porcelain -- .claude | wc -l)
     echo "INFO  evals last ran at $last: $behind commit(s) and $dirty uncommitted file(s) under .claude/ since then"
-    echo "      (powershell -File local/harness/run_evals.ps1 from Windows; about 50 short sessions for three trials)"
+    echo "      (bash local/harness/run_evals.sh --trials 3; about 50 short sessions for three trials)"
 else
     echo "INFO  no eval result recorded yet (local/harness/evals/results.jsonl)"
 fi

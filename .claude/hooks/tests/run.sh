@@ -9,6 +9,8 @@ VERBOSE=${1:-}
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 export VLM_AV_WS="$T/ws" VLM_AV_HOOK_TMP="$T/tmp"
+# only the fake simulator process below counts, so a real simulator running meanwhile does not break the cases
+export VLM_AV_SIM_PROCS="hooktest_sim_$$"
 mkdir -p "$VLM_AV_WS" "$VLM_AV_HOOK_TMP"
 EM=$(printf '\xe2\x80\x94')
 pass=0; fail=0
@@ -121,6 +123,24 @@ Co-Authored-By: Someone <a@b.c>"')" guard-bash 'co-author'
 case_ 'read-only git is silent'                         0 "$(bash_ Bash 'git log --oneline -5 && git status --short && git diff --stat')" guard-bash '^$'
 case_ 'git show of a commit named push-fix is silent'   0 "$(bash_ Bash 'git log --grep=commit --oneline')" guard-bash '^$'
 
+# ---------------------------------------------------------------- the Linux route (Claude Code inside WSL)
+L="$VLM_AV_WS"   # how a path arrives from a session inside WSL
+CLAUDE_HOST=linux case_ 'linux: generated page denied'      2 "$(edit Edit "$L/local/kb/architecture.html" new_string 'x')" guard-edit 'generated page'
+CLAUDE_HOST=linux case_ 'linux: aeb_node.cpp asks'          0 "$(edit Edit "$L/src/av_safety_cpp/src/aeb_node.cpp" new_string 'x')" guard-edit '"permissionDecision": "ask"'
+CLAUDE_HOST=linux case_ 'linux: relative path is resolved'  2 "$(edit Edit "local/kb/source_guide.html" new_string 'x')" guard-edit 'generated page'
+printf '# new note\n\nline %s here\n' "$EM" > local/notes/linux_new.md
+CLAUDE_HOST=linux case_ 'linux: em dash in a new note'      2 "$(edit Write "$L/local/notes/linux_new.md" content "line $EM here")" post-edit 'em dash'
+rm local/notes/linux_new.md
+CLAUDE_HOST=linux case_ 'linux: plain bash -c with $( )'    0 "$(bash_ Bash 'bash -c "echo $(date)"')" guard-bash '^$'
+CLAUDE_HOST=linux case_ 'linux: heredoc allowed'            0 "$(bash_ Bash 'python3 - <<EOF
+print(1)
+EOF')" guard-bash '^$'
+CLAUDE_HOST=linux case_ 'linux: heredoc that mentions wsl.exe allowed' 0 "$(bash_ Bash 'cat >> notes.md <<EOF
+the wsl.exe route stays as a fallback
+EOF')" guard-bash '^$'
+CLAUDE_HOST=linux case_ 'linux: grep for wsl.exe /path allowed' 0 "$(bash_ Bash 'grep -rn wsl.exe /home/kefan/vlm_av_ws/.claude')" guard-bash '^$'
+CLAUDE_HOST=linux case_ 'linux: headless rendering refused' 2 "$(bash_ Bash 'ign gazebo --headless-rendering x.sdf')" guard-bash 'headless'
+
 # ---------------------------------------------------------------- session-start
 git add -A; git commit -qm 'tests so far'
 out=$(echo '{"session_id":"s1","source":"startup"}' | python3 "$HOOK" session-start)
@@ -128,6 +148,9 @@ check 'session start prints the overtake row'           grep -q 'O1 truck overta
 check 'session start prints the first track row'        grep -q 'L0 spike' <<<"$out"
 check 'session start does not print a later table'      bash -c '! grep -q "not | status" <<<"$1"' _ "$out"
 check 'session start prints the WSL rules'              grep -q 'MSYS_NO_PATHCONV=1' <<<"$out"
+out_l=$(echo '{"session_id":"sl","source":"startup"}' | CLAUDE_HOST=linux python3 "$HOOK" session-start)
+check 'linux session start prints the Linux rules'      grep -q 'Linux session inside WSL' <<<"$out_l"
+check 'linux session start has no MSYS_NO_PATHCONV'     bash -c '! grep -q "MSYS_NO_PATHCONV" <<<"$1"' _ "$out_l"
 check 'session stamp written'                           test -s "$VLM_AV_HOOK_TMP/claude_session_s1.json"
 check 'first run starts the sync marker at HEAD'        test "$(cat .git/kb_synced_head)" = "$(git rev-parse HEAD)"
 before=$(cat "$VLM_AV_HOOK_TMP/claude_session_s1.json")
@@ -194,14 +217,14 @@ git checkout -q src/pkg/src/a.cpp
 
 # leftover simulator processes
 stamp p1 '10 minutes ago'
-( exec -a 'ign gazebo server -r test.sdf' sleep 30 ) &
+( exec -a "$VLM_AV_SIM_PROCS ign gazebo server" sleep 30 ) &
 SIM=$!; sleep 0.3
 case_ 'a simulator started in this session is reported' 2 '{"session_id":"p1"}' stop-check 'stop_av_stack.sh'
 case_ 'reported once for the same processes'            0 '{"session_id":"p1"}' stop-check
 stamp p2 '10 minutes ago'
 case_ 'not reported while a background task runs'       0 '{"session_id":"p2","background_tasks":[{"id":"x"}]}' stop-check
 case_ 'subagent stop reports it too'                    2 '{"session_id":"p2"}' subagent-stop 'subagent-stop'
-printf '{"start": 0, "pids": ["%s"]}' "$(pgrep -f 'ign gazebo server -r test.sdf' | head -1)" > "$VLM_AV_HOOK_TMP/claude_session_p3.json"
+printf '{"start": 0, "pids": ["%s"]}' "$(pgrep -f "$VLM_AV_SIM_PROCS" | head -1)" > "$VLM_AV_HOOK_TMP/claude_session_p3.json"
 case_ 'a process that predates the session is ignored'  0 '{"session_id":"p3"}' subagent-stop
 kill $SIM 2>/dev/null; wait $SIM 2>/dev/null
 
@@ -212,6 +235,10 @@ check 'settings.json registers every entry point'       python3 -c "
 import json,sys
 s=open('$REAL_WS/.claude/settings.json').read(); json.loads(s)
 sys.exit(0 if all(e in s for e in ('post-edit','guard-edit','guard-bash','session-start','stop-check','subagent-stop')) else 1)"
+check 'settings.json gives every hook a Linux route'    python3 -c "
+import json,sys
+cmds=[h['command'] for gs in json.load(open('$REAL_WS/.claude/settings.json'))['hooks'].values() for g in gs for h in g['hooks']]
+sys.exit(0 if cmds and all(c.startswith('case \"\$(uname -s)\" in Linux)') and 'CLAUDE_HOST=linux' in c for c in cmds) else 1)"
 
 echo "$pass passed, $fail failed"
 [ "$fail" = 0 ]

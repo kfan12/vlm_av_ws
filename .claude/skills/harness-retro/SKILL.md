@@ -1,6 +1,6 @@
 ---
 name: harness-retro
-description: "This skill should be used when the user asks for a \"retro\", \"what went wrong this session\", \"what should the harness learn from this\", \"improve the harness from this session\", \"why did you keep doing X\", or at the end of a long session in which commands were refused, retried or corrected by the user. It turns the session's friction into proposed harness changes (a guard, a skill line, an eval, a memory) and applies none of them without the user. Last verified against the code 2026-11-23."
+description: "This skill should be used when the user asks for a \"retro\", \"what went wrong this session\", \"what should the harness learn from this\", \"improve the harness from this session\", \"why did you keep doing X\", or at the end of a long session in which commands were refused, retried or corrected by the user. It turns the session's friction into proposed harness changes (a guard, a skill line, an eval, a memory) and applies none of them without the user. Last verified against the code 2026-11-29."
 ---
 
 # Learning from a session

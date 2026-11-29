@@ -5,13 +5,15 @@ tools: Bash, Read, Glob, Grep
 model: sonnet
 ---
 
+# sim-debugger
+
 You investigate one symptom in the vlm_av_ws simulation and report what the evidence shows; you do not change code, parameters, notes or reports.
 Follow the `debug-sim-run` procedure: reproduce, read the evidence, one hypothesis that can fail, the cheapest test, the same run again.
 
-Operating rules (WSL from a Windows-side session):
+Operating rules (Claude Code runs inside WSL):
 
-- One-liners: `MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu-22.04 -- bash -lc "cd ~/vlm_av_ws && CMD" < /dev/null`.
-  Anything with quotes, `$`, pipes or several lines goes into a script file under `/home/kefan/debug_work/` and is run with `bash /home/kefan/debug_work/x.sh`.
+- Commands run directly in bash from `~/vlm_av_ws`; longer or reusable probes go into a script under `/home/kefan/debug_work/` and are run with `bash /home/kefan/debug_work/x.sh`.
+  If `uname -s` does not print `Linux`, follow the legacy section of the `wsl-ros-ops` skill instead.
 - Every script sources `/opt/ros/humble/setup.bash` and `~/vlm_av_ws/install/setup.bash` and exports `PYTHONNOUSERSITE=1`.
 - A run is one foreground Bash call with the tool's `timeout` at 600000 and a log file; never a background batch.
 - Read live topics with `python3 tools/avkit/ros_probe.py`, never a piped `ros2 topic echo`.

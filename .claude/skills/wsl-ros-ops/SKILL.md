@@ -1,23 +1,20 @@
 ---
 name: wsl-ros-ops
-description: This skill should be used whenever a command must run inside WSL from this Windows-side Claude Code session (any ros2, colcon, gazebo, python3 or script under ~/vlm_av_ws), when editing scripts on the \\wsl.localhost share, when reading ROS topics in a pipe, or when a sim is left running; it holds the operating rules that failed repeatedly before. Last verified 2026-11-23.
+description: This skill should be used whenever Claude runs ros2, colcon, Gazebo, python3 or a script under ~/vlm_av_ws, reads ROS topics in a pipe, launches or stops the simulator, or finds a sim left running; it holds the operating rules that failed repeatedly before. Claude Code runs inside WSL; the last section covers a legacy Windows-side session. Last verified 2026-11-29.
 ---
 
-# Driving the WSL workspace from Windows
+# Operating the WSL workspace
 
-The workspace is `/home/kefan/vlm_av_ws` in WSL (`\\wsl.localhost\Ubuntu-22.04\home\kefan\vlm_av_ws` from Windows).
-ROS, colcon and Gazebo only work inside WSL; files are read and written through the UNC path.
+The workspace is `/home/kefan/vlm_av_ws` in WSL (Ubuntu 22.04).
+Claude Code runs inside WSL since 2026-11-29 (VS Code WSL window or a WSL terminal), so ROS, colcon and Gazebo are on the same side as Claude.
+If `uname -s` does not print `Linux`, this is a Windows-side session: follow the last section.
 
 ## Running commands
 
-- **One-liners:** `MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu-22.04 -- bash -lc "cd ~/vlm_av_ws && <command>" < /dev/null`.
-  `MSYS_NO_PATHCONV=1` stops Git Bash rewriting `/home/...` arguments; `< /dev/null` stops anything that reads stdin from hanging.
-- **Anything with quotes, `$`, pipes, loops or more than one line:** write a script file under `/home/kefan/<step>_work/` (through the UNC path with the Write tool) and run `MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu-22.04 -- bash /home/kefan/<step>_work/x.sh < /dev/null`.
-  Inline heredocs and `$(...)` through `wsl.exe -- bash -lc '...'` get mangled silently; the `guard-bash` hook refuses them, and it refuses a Git Bash `wsl.exe` call with a `/posix/path` argument and no `MSYS_NO_PATHCONV=1` (the path would become `C:/Program Files/Git/...`).
-- **Python edits to repo files** go the same way: a patch script in the work directory, run from WSL, never a `python3 - <<EOF` inline.
+- Commands run directly in bash from `~/vlm_av_ws`; quotes, `$`, pipes, loops and heredocs work as usual.
+- Longer or reusable work goes into a script under `/home/kefan/<step>_work/`, so it can be rerun and read later.
 - **Long runs** (a lap, a matrix, a scenario): `run_in_background: true`, then wait for the completion notification; do not poll or sleep.
   Write the run's output to a log file and read that file at the end.
-- **PowerShell** is for Windows-side things only (listing the memory directory, `Start-Process` when a WSL process must outlive the call).
 
 ## Reading ROS topics
 
@@ -29,10 +26,10 @@ ROS, colcon and Gazebo only work inside WSL; files are read and written through 
 
 ## Editing files
 
-- The Edit and Write tools drop the executable bit on this share: the `post-edit` hook restores the mode git records and sets it on a new file that starts with a shebang, and the Stop hook does the same for files written through a shell; check `git diff --summary` for `mode change` before a commit anyway.
+- The `post-edit` hook restores the file mode git records and sets the executable bit on a new file that starts with a shebang; the Stop hook does the same for files written through a shell.
+  Check `git diff --summary` for `mode change` before a commit anyway.
 - Some paths are guarded (`.claude/hooks/protected_paths.yaml`): generated pages, baseline and recorded sessions are refused; the driving chain, `aeb_node.cpp` and the hand-build targets ask the user first.
-- Writing under `/home/kefan/...` works; `mkdir` under `//wsl.localhost/.../tmp` does not; symlinks under `install/` give I/O errors through the UNC path.
-- Read PNGs (plots, debug frames) with the Read tool at the UNC path and look at them; a metric can pass while the plot shows the problem.
+- Read PNGs (plots, debug frames) with the Read tool and look at them; a metric can pass while the plot shows the problem.
 
 ## Processes
 
@@ -50,6 +47,18 @@ ROS, colcon and Gazebo only work inside WSL; files are read and written through 
 - `source /opt/ros/humble/setup.bash && source ~/vlm_av_ws/install/setup.bash` in every script; `export PYTHONNOUSERSITE=1` for system Python that imports `cv2`.
 - `CYCLONEDDS_URI` stays unset; a shell with a different value cannot see the stack.
 - The WSL wall clock can step by about a second; sim time (`/clock`) is what recordings use.
+
+## Windows-side session (legacy)
+
+Only for a Claude Code session running on Windows that reaches the workspace through `\\wsl.localhost\Ubuntu-22.04\home\kefan\vlm_av_ws`; kept until the Windows route is removed.
+
+- **One-liners:** `MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu-22.04 -- bash -lc "cd ~/vlm_av_ws && <command>" < /dev/null`.
+  `MSYS_NO_PATHCONV=1` stops Git Bash rewriting `/home/...` arguments; `< /dev/null` stops anything that reads stdin from hanging.
+- **Anything with quotes, `$`, pipes, loops or more than one line,** and any Python edit to a repo file: a script file under `/home/kefan/<step>_work/` (written through the UNC path), run with `MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu-22.04 -- bash /home/kefan/<step>_work/x.sh < /dev/null`.
+  Inline heredocs and `$(...)` through `wsl.exe -- bash -lc '...'` get mangled silently; the `guard-bash` hook refuses them, and it refuses a Git Bash `wsl.exe` call with a `/posix/path` argument and no `MSYS_NO_PATHCONV=1` (the path would become `C:/Program Files/Git/...`).
+- **PowerShell** is for Windows-side things only (listing the memory directory, `Start-Process` when a WSL process must outlive the call).
+- The Edit and Write tools drop the executable bit on the share; the hooks above restore it.
+- `mkdir` under `//wsl.localhost/.../tmp` does not work; symlinks under `install/` give I/O errors through the UNC path.
 
 ## How to check this skill is still right
 

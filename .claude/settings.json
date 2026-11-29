@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "wsl.exe -d Ubuntu-22.04 --exec bash -c 'cd \"$(wslpath -u \"$1\" 2>/dev/null || pwd)\" && exec python3 .claude/hooks/hook.py post-edit' _ \"$CLAUDE_PROJECT_DIR\"",
+            "command": "case \"$(uname -s)\" in Linux) cd \"$CLAUDE_PROJECT_DIR\" && CLAUDE_HOST=linux exec python3 .claude/hooks/hook.py post-edit ;; *) wsl.exe -d Ubuntu-22.04 --exec bash -c 'cd \"$(wslpath -u \"$1\" 2>/dev/null || pwd)\" && exec python3 .claude/hooks/hook.py post-edit' _ \"$CLAUDE_PROJECT_DIR\" ;; esac",
             "timeout": 60
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "wsl.exe -d Ubuntu-22.04 --exec bash -c 'cd \"$(wslpath -u \"$1\" 2>/dev/null || pwd)\" && exec python3 .claude/hooks/hook.py guard-bash' _ \"$CLAUDE_PROJECT_DIR\"",
+            "command": "case \"$(uname -s)\" in Linux) cd \"$CLAUDE_PROJECT_DIR\" && CLAUDE_HOST=linux exec python3 .claude/hooks/hook.py guard-bash ;; *) wsl.exe -d Ubuntu-22.04 --exec bash -c 'cd \"$(wslpath -u \"$1\" 2>/dev/null || pwd)\" && exec python3 .claude/hooks/hook.py guard-bash' _ \"$CLAUDE_PROJECT_DIR\" ;; esac",
             "timeout": 20
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "wsl.exe -d Ubuntu-22.04 --exec bash -c 'cd \"$(wslpath -u \"$1\" 2>/dev/null || pwd)\" && exec python3 .claude/hooks/hook.py guard-edit' _ \"$CLAUDE_PROJECT_DIR\"",
+            "command": "case \"$(uname -s)\" in Linux) cd \"$CLAUDE_PROJECT_DIR\" && CLAUDE_HOST=linux exec python3 .claude/hooks/hook.py guard-edit ;; *) wsl.exe -d Ubuntu-22.04 --exec bash -c 'cd \"$(wslpath -u \"$1\" 2>/dev/null || pwd)\" && exec python3 .claude/hooks/hook.py guard-edit' _ \"$CLAUDE_PROJECT_DIR\" ;; esac",
             "timeout": 20
           }
         ]
@@ -39,7 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "wsl.exe -d Ubuntu-22.04 --exec bash -c 'cd \"$(wslpath -u \"$1\" 2>/dev/null || pwd)\" && exec python3 .claude/hooks/hook.py session-start' _ \"$CLAUDE_PROJECT_DIR\"",
+            "command": "case \"$(uname -s)\" in Linux) cd \"$CLAUDE_PROJECT_DIR\" && CLAUDE_HOST=linux exec python3 .claude/hooks/hook.py session-start ;; *) wsl.exe -d Ubuntu-22.04 --exec bash -c 'cd \"$(wslpath -u \"$1\" 2>/dev/null || pwd)\" && exec python3 .claude/hooks/hook.py session-start' _ \"$CLAUDE_PROJECT_DIR\" ;; esac",
             "timeout": 30
           }
         ]
@@ -50,7 +50,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "wsl.exe -d Ubuntu-22.04 --exec bash -c 'cd \"$(wslpath -u \"$1\" 2>/dev/null || pwd)\" && exec python3 .claude/hooks/hook.py stop-check' _ \"$CLAUDE_PROJECT_DIR\"",
+            "command": "case \"$(uname -s)\" in Linux) cd \"$CLAUDE_PROJECT_DIR\" && CLAUDE_HOST=linux exec python3 .claude/hooks/hook.py stop-check ;; *) wsl.exe -d Ubuntu-22.04 --exec bash -c 'cd \"$(wslpath -u \"$1\" 2>/dev/null || pwd)\" && exec python3 .claude/hooks/hook.py stop-check' _ \"$CLAUDE_PROJECT_DIR\" ;; esac",
             "timeout": 90
           }
         ]
@@ -61,7 +61,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "wsl.exe -d Ubuntu-22.04 --exec bash -c 'cd \"$(wslpath -u \"$1\" 2>/dev/null || pwd)\" && exec python3 .claude/hooks/hook.py subagent-stop' _ \"$CLAUDE_PROJECT_DIR\"",
+            "command": "case \"$(uname -s)\" in Linux) cd \"$CLAUDE_PROJECT_DIR\" && CLAUDE_HOST=linux exec python3 .claude/hooks/hook.py subagent-stop ;; *) wsl.exe -d Ubuntu-22.04 --exec bash -c 'cd \"$(wslpath -u \"$1\" 2>/dev/null || pwd)\" && exec python3 .claude/hooks/hook.py subagent-stop' _ \"$CLAUDE_PROJECT_DIR\" ;; esac",
             "timeout": 30
           }
         ]
