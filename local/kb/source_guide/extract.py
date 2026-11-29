@@ -1,4 +1,4 @@
-"""extract_kb.py - per node: its source files (CMake sources + project headers it includes),
+"""extract.py - per node: its source files (CMake sources + project headers it includes),
 each file's header comment, and every function/method with line, signature and the comment above it."""
 import ast
 import json
@@ -13,22 +13,10 @@ WS = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 os.chdir(WS)
 
 NODES = {
-    # node: (package, [entry sources])
-    'lane_node': ('av_perception_cpp', ['src/av_perception_cpp/src/lane_node.cpp']),
-    'local_planner': ('av_behavior_cpp', ['src/av_behavior_cpp/src/local_planner.cpp']),
-    'mpc_tracker_v2': ('av_behavior_cpp', None),
-    'aeb_node': ('av_safety_cpp', ['src/av_safety_cpp/src/aeb_node.cpp']),
-    'control_arbiter_node': ('av_control_cpp', ['src/av_control_cpp/src/control_arbiter_node.cpp']),
-    'acc_node': ('av_features_cpp', ['src/av_features_cpp/src/acc_node.cpp']),
-    'trajectory_coordinator_node': ('av_planning_coordinator', ['src/av_planning_coordinator/src/trajectory_coordinator_node.cpp']),
-    'constraint_from_maneuver_node': ('av_planning_coordinator', ['src/av_planning_coordinator/src/constraint_from_maneuver_node.cpp']),
-    'odom_noise': ('robot_bringup', ['src/robot_bringup/src/odom_noise.cpp']),
-    'odom_compare': ('robot_bringup', ['src/robot_bringup/src/odom_compare.cpp']),
-    'vlm_sign_node': ('vlm_planner_py', ['src/vlm_planner_py/vlm_planner_py/vlm_sign_node.py']),
-    'sign_maneuver_node': ('vlm_planner_py', ['src/vlm_planner_py/vlm_planner_py/sign_maneuver_node.py']),
-    'lead_vehicle': ('tools/avkit', ['tools/avkit/lead_vehicle.py']),
-    'mpc_closed_loop_sim': ('av_behavior_cpp', None),
-    'obstacle_probe': ('av_safety_cpp', ['src/av_safety_cpp/src/obstacle_probe.cpp']),
+    # Only what the node scan (kb_index.scan(), below) cannot find: programs with no ROS node.
+    # Every node the scan finds joins automatically; do not list it here as well.
+    # node: (package, [entry sources]); None = the add_executable() sources of that name
+    'mpc_closed_loop_sim': ('av_behavior_cpp', None),  # offline MPC simulator, plain main()
 }
 
 
@@ -82,17 +70,6 @@ def py_closure(entries):
     return order
 
 
-def comment_above(lines, i):
-    out = []
-    j = i - 1
-    while j >= 0 and lines[j].strip().startswith(('//', '*', '/*')):
-        s = lines[j].strip()
-        s = re.sub(r'^(///?|/\*+|\*+/?)\s?', '', s).rstrip('*/ ').strip()
-        out.insert(0, s)
-        j -= 1
-    return ' '.join(x for x in out if x)
-
-
 def file_header(lines, py=False):
     out = []
     if py:
@@ -109,41 +86,6 @@ def file_header(lines, py=False):
         else:
             break
     return ' '.join(x for x in out if x)
-
-
-KW = {'if', 'for', 'while', 'switch', 'return', 'catch', 'sizeof', 'else', 'do', 'delete', 'new', 'throw'}
-FUNC = re.compile(r'^\s*(?:template\s*<[^>]*>\s*)?((?:[\w:<>,\*&~\[\]]+\s+)*?)([~\w]+(?:::[~\w]+)*)\s*\(([^;{}]*)\)\s*((?:const|override|noexcept|final|\s)*)(?::[^{;]*)?\{?\s*(//.*)?$')
-
-
-def cpp_functions(path):
-    lines = open(path).read().split('\n')
-    out = []
-    cls_stack = []
-    depth = 0
-    for i, ln in enumerate(lines):
-        code = re.sub(r'//.*', '', ln)
-        s = code.strip()
-        mcls = re.match(r'^\s*(class|struct)\s+(\w+)[^;]*$', code)
-        if mcls and not s.endswith(';'):
-            out.append({'kind': mcls.group(1), 'name': mcls.group(2), 'line': i + 1, 'sig': s.rstrip('{ ').strip(), 'doc': comment_above(lines, i)})
-        m = FUNC.match(code)
-        if m and m.group(2).split('::')[-1] not in KW and not s.endswith(';') and not s.startswith(('#', 'return', 'else', '}')):
-            # the body must open on this line or the next non-empty one
-            nxt = s.endswith('{') or s.endswith(')') or s.endswith('const') or s.endswith('override')
-            k = i + 1
-            while k < len(lines) and not lines[k].strip():
-                k += 1
-            opens = s.endswith('{') or (k < len(lines) and (lines[k].strip().startswith('{') or lines[k].strip().startswith(':')))
-            ret = m.group(1).strip()
-            name = m.group(2)
-            if opens and nxt and (ret or '::' in name or name[0].isupper() or name.startswith('~')):
-                if ret in ('', 'else') and not ('::' in name or name[0].isupper() or name.startswith('~')):
-                    continue
-                if ret.split() and ret.split()[-1] in KW:
-                    continue
-                sig = (ret + ' ' + name + '(' + ' '.join(m.group(3).split()) + ')').strip()
-                out.append({'kind': 'fn', 'name': name, 'line': i + 1, 'sig': sig, 'doc': comment_above(lines, i)})
-    return out
 
 
 def py_functions(path):

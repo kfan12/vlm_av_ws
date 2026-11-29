@@ -2,11 +2,13 @@
 # and examples. One per line.
 metrics.json
 acc_metrics.json
+overtake_metrics.json
 meta.json
 report.md
 lap.png
 timeline.png
 acc.png
+overtake.png
 rec.log
 stack.log
 clock.jsonl

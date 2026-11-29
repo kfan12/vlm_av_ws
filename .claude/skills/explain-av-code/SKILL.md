@@ -10,9 +10,29 @@ The knowledge base under `local/` says why: design intent, rejected alternatives
 A good explanation joins the two and says where they disagree.
 `local/` is gitignored and may lag the code; the code is the source of truth for behaviour, the knowledge base for intent.
 
-## Step 1: read the code first
+## Step 1: orient with the generated source guide, then read the code
 
-Read the file(s) in full, plus what the explanation needs: headers, `CMakeLists.txt`/`package.xml`, the launch block and YAML that set its parameters, and the topics it publishes and subscribes.
+Two pages under `local/kb/` are generated from the code: `source_guide.html` (per node, one cycle step by step and every function) and `architecture.html` (the topics between nodes per setup).
+They are written for a person to browse; do not read the HTML.
+Read the data they are built from instead, which is smaller and exact.
+Rebuild the map first: the Stop hook regenerates it only at the end of a Claude turn, so code edited by hand since then (the usual case right after a hand-built task) is not in it yet.
+
+```bash
+bash local/kb/source_guide/build.sh   # rebuild the map first: re-extracts extracted.json from the code, under a second, no simulator
+# which files make up a node (its source plus the headers it includes)
+python3 -c "import json,sys; print('\n'.join(json.load(open('local/kb/source_guide/extracted.json'))['nodes'][sys.argv[1]]['files']))" <node>
+# every function of one file: name, start and end line, signature
+python3 -c "import json,sys; [print(i['line'], i.get('end'), i['kind'], i['name']) for i in json.load(open('local/kb/source_guide/extracted.json'))['files'][sys.argv[1]]['items']]" <src/.../file.cpp>
+# the written role, setups, trigger and cycle (flow) of the node, and per-function descriptions
+grep -n -A 20 "^    '<node>': {" local/kb/source_guide/descriptions.py
+grep -n "'<file basename>::" local/kb/source_guide/descriptions.py
+```
+
+Use this as a map: which files to open, which functions run in which order, where each one starts.
+Then read the file(s) in full, plus what the explanation needs: headers, `CMakeLists.txt`/`package.xml`, the launch block and YAML that set its parameters, and the topics it publishes and subscribes.
+The code decides; the map only tells you where to look.
+The build exits 1 when it reports a gap (a function without a description, a cycle step that no longer resolves, a node without a write-up); `extracted.json` is still current then, so carry on and list the gaps with the flags at the end of the explanation.
+Take line references for the answer from the file itself, since a file edited after the rebuild moves them.
 The directory's own `CLAUDE.md` lists the invariants that code participates in.
 
 ## Step 2: find the matching knowledge-base material
@@ -30,9 +50,6 @@ A missing row is a gap to fix in the index, not a reason to keep a list here.
 
 `local/plans/README.md` has the day index and ground rules; `local/plans/lidar/README.md` the lidar track's conventions; `local/kb/decisions.md` the user decisions that explain choices the code cannot.
 
-For orientation before reading a node, two generated pages (rebuilt from the code by the Stop hook): `local/kb/source_guide.html` gives each node's cycle step by step and every function with its line range (the text is in `local/kb/source_guide/descriptions.py`), and `local/kb/architecture.html` the topics between nodes per setup.
-Their descriptions are a summary; the code still decides.
-
 Large or non-Markdown sources, extract only the relevant part:
 
 - `local/plans/av_minimal_stack_daily_plan.html` (about 370 KB): `grep -n '<summary><code>src/<path></code>'`, then read to the closing `</details>`; entity-escaped.
@@ -46,12 +63,19 @@ Plans carry dated "Revised" markers where the code deliberately differs; the not
 Say every difference explicitly ("the plan sets X to 0.5, the code uses 0.8") and never present a plan's rationale as applying to code that no longer does what the plan describes.
 Check `src/` for what exists before describing a planned part as built.
 
+Treat `descriptions.py` the same way: it is hand-written and can describe code that has since changed, while the function list and line ranges regenerate.
+If the node's `flow` or a function's description no longer matches what the code does, say so and flag it at the end.
+`bash local/kb/source_guide/build.sh` lists the functions without a description and the flow steps that no longer resolve (it rewrites the generated page, nothing else).
+
 ## Step 4: write the explanation
 
 Pitch it at the question; a one-line "what does this do" gets a short answer.
 For a full walkthrough:
 
-1. **Role in the stack**: where it sits (the diagram in `README.md` or `CLAUDE.md`), what it consumes and produces, which setups run it (`index.yaml` `setups`).
+1. **Role in the stack**: where it sits, what it consumes and produces, which setups run it (`index.yaml` `setups`).
+   The per-setup wiring is in `kb_index.py --show <node>` (topics from the code scan) and `local/kb/architecture/layout.py`: `REMAPS` (the launch remaps per setup, for example the MPC's `/cmd_vel` going to `/control/mpc_cmd` behind the arbiter), `ONLY_IN` (topics a parameter selects per setup) and `NOTES` (one line per setup).
+   `layout.py` is hand-kept, so confirm a remap in `src/robot_bringup/launch/av_stack.launch.py` before stating it.
+   Point the user to `local/kb/architecture.html` and `local/kb/source_guide.html` when a picture or a browsable function list helps.
 2. **How it works**: execution order (callbacks, timers, main loop) with clickable references (`[aeb_node.cpp:120](src/av_safety_cpp/src/aeb_node.cpp#L120)`), small snippets only where they carry the point.
 3. **Why it is built this way**: the reasoning from plans, notes and decisions, with the source cited; include the theory when it is what makes the code make sense.
 4. **Invariants and pitfalls**: the directory `CLAUDE.md` rules it participates in, and recorded pitfalls.

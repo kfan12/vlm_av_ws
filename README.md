@@ -80,9 +80,8 @@ The overtake debug image (top right in each snapshot) shows the camera view with
 | **PASS: in the left lane, beside the truck** | **PULL_IN: back into the right lane ahead of the truck** |
 | ![Overtake pass](docs/snapshots/Overtake_pass.png) | ![Overtake pull in](docs/snapshots/Overtake_pullin.png) |
 
-Beside the car the truck is outside the front lidar's view, so the decision to pull back in rests on a prediction of where the truck is (`pred 11.0s` in the PULL_IN banner: 11 s since the lidar last saw it), with a margin for the truck speeding up meanwhile.
-If the truck speeds up during the manoeuvre the car aborts, drops back behind it and waits before trying again; an obstacle standing in the left lane keeps it from pulling out until the obstacle is behind it.
-All seven recorded scenarios (two truck speeds, a truck too fast to pass, a blocked left lane, a truck that speeds up late or early, a truck that stops) end without contact or emergency braking; the manoeuvre assumes a straight road, which is why it runs on its own world.
+Beside the car the truck is outside the front lidar's view, so the decision to pull back in rests on a prediction of where the truck is, with a margin for the truck speeding up meanwhile.
+If the truck speeds up during the manoeuvre the car aborts, drops back behind it and waits before trying again; an obstacle standing in the left lane keeps it from pulling out until the obstacle is behind it. The manoeuvre assumes a straight road, which is why it runs on its own world.
 
 ## How it works
 

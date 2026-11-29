@@ -1,4 +1,4 @@
-"""build_guide.py - merge the extracted functions with the hand-written explanations and write
+"""build.py - merge the extracted functions with the hand-written explanations and write
 the source guide page (local/kb/source_guide.html and a publishable copy)."""
 import json
 import os
@@ -12,6 +12,11 @@ import descriptions as K
 
 src = json.load(open(os.path.join(HERE, 'extracted.json')))
 EM = chr(0x2014)
+
+# nodes in GROUPS order (ungrouped last, by name), not in the order extract.py found them: the page's
+# search lists hits in this order and links a shared header to the first node that includes it
+_rank = {n: i for i, n in enumerate(n for _, names in K.GROUPS for n in names)}
+src['nodes'] = dict(sorted(src['nodes'].items(), key=lambda kv: (_rank.get(kv[0], len(_rank)), kv[0])))
 
 
 def clean(t, n=420):

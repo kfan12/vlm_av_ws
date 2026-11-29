@@ -16,7 +16,7 @@ need_grep() { local pat=$1; shift; grep -qE -- "$pat" "$@" 2>/dev/null || bad "'
 # skill_says PATTERN: the skill text itself still carries a claim this check depends on
 skill_says() { grep -qE -- "$1" "$SKILL_MD" || bad "the skill no longer mentions '$1' (update check.sh with the skill)"; }
 # case_labels FILE: the labels of the first `case "$ROW" in` block, one per line
-case_labels() { awk '/^case "\$ROW" in/{n++} n==1 && /^esac/{exit} n==1' "$1" | grep -oE '^\s+[a-z_|]+\)' | tr -d ' )' | tr '|' '\n' | sort; }
+case_labels() { awk '/^case "\$ROW" in/{n++} n==1 && /^esac/{exit} n==1' "$1" | grep -oE '^\s+[a-z0-9_|]+\)' | tr -d ' )' | tr '|' '\n' | sort; }
 # same_set NAME "expected words" "actual words"
 same_set() {
     local a b
