@@ -19,6 +19,8 @@ export PYTHONNOUSERSITE=1
 source /opt/ros/humble/setup.bash
 source "$WS/install/setup.bash"
 cd "$WS" || exit 1
+source "$WS/scripts/_av_stack_common.sh"   # sim_lock; the probe keeps its own process list below
+sim_lock
 
 STACK_PROCS='ign gazebo|gz sim|aeb_node|control_arbiter_node|lane_node|local_planner|mpc_tracker_v2|ekf_node|parameter_bridge|odom_compare|odom_noise|robot_state_publisher|obstacle_probe|ros2 launch'
 cleanup() { pkill -f "$STACK_PROCS" 2>/dev/null; sleep 3; pkill -9 -f "$STACK_PROCS" 2>/dev/null; }

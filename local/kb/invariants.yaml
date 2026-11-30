@@ -193,6 +193,21 @@ invariants:
     owner: CLAUDE.md
     anchor: "never more than one at once"
     enforced_by: ["script: scripts/_av_stack_common.sh av_cleanup before every launch", "launch: av_stack.launch.py refuses inconsistent arguments"]
+  single-simulator:
+    statement: one simulator run at a time; scenario-runner and regression-checker never run together, and every script that starts a simulator takes the simulator lock first
+    owner: scripts/CLAUDE.md
+    anchor: "One simulator at a time"
+    restated_in:
+      - {file: scripts/_av_stack_common.sh, anchor: "sim_lock()"}
+      - {file: scripts/run_scenario_batch.sh, anchor: "\nsim_lock"}
+      - {file: scripts/run_headless_lap.sh, anchor: "\nsim_lock"}
+      - {file: scripts/run_aeb_scenario.sh, anchor: "\nsim_lock"}
+      - {file: scripts/run_acc_scenario.sh, anchor: "\nsim_lock"}
+      - {file: scripts/run_overtake_scenario.sh, anchor: "\nsim_lock"}
+      - {file: scripts/probe_obstacle_range.sh, anchor: "\nsim_lock"}
+      - {file: .claude/agents/scenario-runner.md, anchor: "Never run at the same time as regression-checker"}
+      - {file: .claude/agents/regression-checker.md, anchor: "Never run at the same time as scenario-runner"}
+    enforced_by: ["script: scripts/_av_stack_common.sh sim_lock exits 75 while another run holds the lock", "hook: guard-bash refuses a simulator start while the lock is held or Gazebo runs", "test: .claude/hooks/tests/run.sh"]
   generated-files:
     statement: generated pages, baseline sessions and recorded sessions are never edited by hand
     owner: .claude/hooks/protected_paths.yaml

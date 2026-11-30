@@ -1,6 +1,6 @@
 ---
 name: debug-sim-run
-description: "This skill should be used when the user asks to \"debug this run\", \"why did the car stop / weave / brake / lose the lead\", \"find the root cause\", \"investigate the short gap\", \"why did this scenario fail\", \"it worked yesterday\", or reports any wrong behaviour of the driving stack in the simulator. It is the evidence-first debugging procedure: reproduce as a recorded run, read the recording, one hypothesis, one change, the same run again. Args: a session or a symptom. Last verified against the code 2026-11-29."
+description: "This skill should be used when the user asks to \"debug this run\", \"why did the car stop / weave / brake / lose the lead\", \"find the root cause\", \"investigate the short gap\", \"why did this scenario fail\", \"it worked yesterday\", or reports any wrong behaviour of the driving stack in the simulator. It is the evidence-first debugging procedure: reproduce as a recorded run, read the recording, one hypothesis, one change, the same run again. Args: a session or a symptom. Last verified against the code 2026-11-30."
 ---
 
 # Debugging a simulator run

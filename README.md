@@ -328,6 +328,25 @@ Each writes its recording, metrics and plots under `data/`; the script headers l
 | `av_overtake_cpp` | overtaking through the left lane (`overtake_manager`) and its camera view (`overtake_monitor`) |
 | `av_feature_msgs` | feature messages (`AebStatus`, `VelocityConstraint`, `OvertakeStatus`) |
 
+## Knowledge base
+
+Two generated HTML pages under `local/kb/` describe the code as it is now; open either in a browser.
+
+[`local/kb/architecture.html`](local/kb/architecture.html) is an interactive schematic of the nodes and topics.
+Pick a setup (vlm, aeb, lidar, acc) to see which nodes run and how sensor data, paths, speed caps and commands flow between them; click a node for its topics.
+
+![Architecture page](docs/snapshots/architecture.png)
+
+[`local/kb/source_guide.html`](local/kb/source_guide.html) walks through each node: what one cycle does step by step, the source files it is built from, and every function with its line range and a short description, with a search over all functions.
+
+![Source guide page](docs/snapshots/source_guide.png)
+
+Both pages are built from a scan of the code, not written by hand.
+The architecture page combines that scan with the node index (`local/kb/index.yaml`) and a layout file (`local/kb/architecture/layout.py`); the source guide adds the written function descriptions (`local/kb/source_guide/descriptions.py`).
+A Claude Code Stop hook (`.claude/hooks/hook.py`) rebuilds a page whenever any of its sources is newer than the page, so the pages follow the code without a manual step.
+When a build finds a gap, such as a topic edge with no route, a node with no position or a function with no description, the hook reports it so it gets filled in.
+To rebuild by hand: `python3 local/kb/architecture/build.py` and `bash local/kb/source_guide/build.sh`.
+
 ## Roadmap
 
 Ongoing: finishing and validating ACC and overtaking (on curved roads too), further MPC, perception and VLM tuning, more speed features on the coordinator (stop line, traffic light), a more realistic lidar model, and more road-world variety.

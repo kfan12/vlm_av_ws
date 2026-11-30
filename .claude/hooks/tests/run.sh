@@ -11,6 +11,8 @@ trap 'rm -rf "$T"' EXIT
 export VLM_AV_WS="$T/ws" VLM_AV_HOOK_TMP="$T/tmp"
 # only the fake simulator process below counts, so a real simulator running meanwhile does not break the cases
 export VLM_AV_SIM_PROCS="hooktest_sim_$$"
+# the same for the simulator lock and the Gazebo process the guard looks for
+export VLM_AV_SIM_LOCK="$T/sim.lock" VLM_AV_GZ_PROCS="hooktest_gz_$$ (sim|gazebo)"
 mkdir -p "$VLM_AV_WS" "$VLM_AV_HOOK_TMP"
 EM=$(printf '\xe2\x80\x94')
 pass=0; fail=0
@@ -122,6 +124,57 @@ case_ 'commit with a co-author trailer refused'         2 "$(bash_ Bash 'git com
 Co-Authored-By: Someone <a@b.c>"')" guard-bash 'co-author'
 case_ 'read-only git is silent'                         0 "$(bash_ Bash 'git log --oneline -5 && git status --short && git diff --stat')" guard-bash '^$'
 case_ 'git show of a commit named push-fix is silent'   0 "$(bash_ Bash 'git log --grep=commit --oneline')" guard-bash '^$'
+
+# ---------------------------------------------------------------- guard-bash: one simulator at a time
+case_ 'no simulator: a batch may start'                 0 "$(bash_ Bash 'scripts/run_scenario_batch.sh rows.txt > batch.log 2>&1')" guard-bash '^$'
+( exec 9>"$VLM_AV_SIM_LOCK"; flock 9; exec sleep 30 ) & HOLD=$!   # exec: the lock dies with $HOLD
+for _ in $(seq 1 50); do flock -n "$VLM_AV_SIM_LOCK" true 2>/dev/null || break; sleep 0.1; done
+echo "$HOLD" > "$VLM_AV_SIM_LOCK.pid"
+case_ 'lock held: a second batch is refused'            2 "$(bash_ Bash 'scripts/run_scenario_batch.sh rows.txt > batch.log 2>&1')" guard-bash "SIM BUSY: another simulator run holds .* \\(pid $HOLD\\)"
+case_ 'lock held: a direct gz sim is refused'           2 "$(bash_ Bash 'gz sim -r world.sdf')" guard-bash 'SIM BUSY'
+case_ 'lock held: ign gazebo is refused'                2 "$(bash_ Bash 'nohup ign gazebo -s -r world.sdf &')" guard-bash 'SIM BUSY'
+case_ 'lock held: a direct runner is refused'           2 "$(bash_ Bash 'AEB_SENSOR=lidar timeout -s INT 600 ./scripts/run_aeb_scenario.sh inlane 3.0')" guard-bash 'SIM BUSY'
+case_ 'lock held: a launch inside bash -c is refused'   2 "$(bash_ Bash 'bash -lc "ros2 launch robot_bringup av_stack.launch.py rviz:=false"')" guard-bash 'SIM BUSY'
+case_ 'lock held: a dry run is allowed'                 0 "$(bash_ Bash 'scripts/run_scenario_batch.sh --dry-run rows.txt')" guard-bash '^$'
+case_ 'lock held: naming gz sim in a grep is allowed'   0 "$(bash_ Bash "grep -n 'gz sim' scripts/*.sh; pgrep -af 'ign gazebo|gz sim'")" guard-bash '^$'
+case_ 'lock held: gz sim inside python -c JSON allowed' 0 "$(bash_ Bash "python3 -c 'import json; print(json.dumps({\"command\": \"gz sim -r w.sdf\"}))' | python3 hook.py guard-bash")" guard-bash '^$'
+case_ 'lock held: a quoted runner path is refused'      2 "$(bash_ Bash '"$WS/scripts/run_scenario_batch.sh" rows.txt')" guard-bash 'SIM BUSY'
+case_ 'lock held: listing leftovers is allowed'         0 "$(bash_ Bash 'bash scripts/stop_av_stack.sh -n')" guard-bash '^$'
+echo 999999 > "$VLM_AV_SIM_LOCK.pid"
+case_ 'lock held by a leftover of an ended run'         2 "$(bash_ Bash 'gz sim -r world.sdf')" guard-bash 'SIM BUSY: a leftover of an ended run \(pid 999999\)'
+kill $HOLD 2>/dev/null; wait $HOLD 2>/dev/null
+( exec -a "hooktest_gz_$$ gazebo -s -r world.sdf" sleep 30 ) & GZ=$!; sleep 0.3
+case_ 'gazebo running, no lock: av_stack launch refused' 2 "$(bash_ Bash 'ros2 launch robot_bringup av_stack.launch.py aeb:=false')" guard-bash 'SIM BUSY: a simulator is running'
+kill $GZ 2>/dev/null; wait $GZ 2>/dev/null
+case_ 'all gone: the batch may start again'             0 "$(bash_ Bash 'scripts/run_scenario_batch.sh rows.txt')" guard-bash '^$'
+
+# the lock itself (sim_lock in the real scripts/_av_stack_common.sh)
+COMMON="$REAL_WS/scripts/_av_stack_common.sh"
+bash -c 'source "$1"; sim_lock; exec sleep 30' _ "$COMMON" & HOLD=$!
+for _ in $(seq 1 50); do [ "$(cat "$VLM_AV_SIM_LOCK.pid" 2>/dev/null)" = "$HOLD" ] && break; sleep 0.1; done
+check 'sim_lock writes the holder pid'                  test "$(cat "$VLM_AV_SIM_LOCK.pid")" = "$HOLD"
+out=$(bash -c 'source "$1"; sim_lock; echo started' _ "$COMMON" 2>&1); rc=$?
+check 'sim_lock: a second run exits 75'                 test "$rc" = 75
+check 'sim_lock: it says SIM BUSY with the holder pid'  grep -q "SIM BUSY: another simulator run holds .* (pid $HOLD)" <<<"$out"
+check 'sim_lock: the second run started nothing'        bash -c '! grep -q started <<<"$1"' _ "$out"
+kill $HOLD 2>/dev/null; wait $HOLD 2>/dev/null
+bash -c 'source "$1"; sim_lock; sleep 30 & echo $! > "$2"' _ "$COMMON" "$T/orphan.pid"
+out=$(bash -c 'source "$1"; sim_lock' _ "$COMMON" 2>&1); rc=$?
+check 'sim_lock: a leftover child keeps the lock (75)'  test "$rc" = 75
+check 'sim_lock: it names the ended run'                grep -q 'SIM BUSY: a leftover of an ended run' <<<"$out"
+kill "$(cat "$T/orphan.pid")" 2>/dev/null; sleep 0.2
+out=$(bash -c 'source "$1"; sim_lock; bash -c "source \"\$1\"; sim_lock && echo nested-ok" _ "$1"' _ "$COMMON" 2>&1); rc=$?
+check 'sim_lock: a runner inside the batch keeps its lock' test "$rc" = 0 -a "$out" = nested-ok
+out=$(bash -c 'source "$1"; sim_lock && echo free-ok' _ "$COMMON" 2>&1)
+check 'sim_lock: free again once the holder exits'      test "$out" = free-ok
+lock_first() {  # every simulator script calls sim_lock before its first cleanup or launch
+    local f
+    for f in run_scenario_batch run_headless_lap run_aeb_scenario run_acc_scenario run_overtake_scenario probe_obstacle_range; do
+        awk '/^sim_lock( |$)/ {print "ok"; exit} /^[[:space:]]*(av_cleanup|cleanup|av_launch|"\$\{CMD\[@\]\}"|ros2 launch)( |$)/ {exit}' \
+            "$REAL_WS/scripts/$f.sh" | grep -q ok || { echo "$f.sh: no sim_lock before its first cleanup"; return 1; }
+    done
+}
+check 'every simulator script locks before its cleanup' lock_first
 
 # ---------------------------------------------------------------- the Linux route (Claude Code inside WSL)
 L="$VLM_AV_WS"   # how a path arrives from a session inside WSL

@@ -14,7 +14,10 @@
 # and written to the batch directory, with the stamp to pass to
 # compare_aeb_sessions.py --since.
 # Logs: log/scenario_batch/<stamp>/NN_<name>.log and summary.md
-# Exit status: 0 when every run is OK, 1 otherwise.
+# Holds the one-simulator lock (sim_lock in _av_stack_common.sh) for the whole
+# batch; --dry-run does not take it.
+# Exit status: 0 when every run is OK, 1 otherwise, 75 when another simulator
+# run holds the lock (nothing was started).
 # ---------------------------------------------------------------------------
 DRY=0
 [ "$1" = --dry-run ] && { DRY=1; shift; }
@@ -66,6 +69,8 @@ if [ "$DRY" = 1 ]; then
     exit 0
 fi
 
+source "$WS/scripts/_av_stack_common.sh"
+sim_lock
 mkdir -p "$OUT"
 SUMMARY="$OUT/summary.md"
 { echo "| # | Run | Status | Session | Log |"; echo "| --- | --- | --- | --- | --- |"; } > "$SUMMARY"

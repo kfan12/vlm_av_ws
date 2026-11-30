@@ -73,7 +73,11 @@ if [ -z "$PARAM_SYNC_FIXED_WS" ]; then
     must fail "one copy of lidar_x moved"                  param_sync
     restore src/av_features_cpp/config/acc_params.yaml
 fi
-# 9. the text rules, through the hook's sweep of a file written by a shell
+# 9. a runner stops taking the simulator lock (two runs would kill each other's stack)
+sed -i '/^sim_lock$/d' scripts/run_scenario_batch.sh
+must fail "the batch runner lost its sim_lock call"        python3 .claude/hooks/invariants.py --check
+restore scripts/run_scenario_batch.sh
+# 10. the text rules, through the hook's sweep of a file written by a shell
 git init -q . && git add -A > /dev/null 2>&1 && git -c user.email=t@t -c user.name=t commit -qm base
 mkdir -p "$T/tmp"; printf '{"start": 0, "pids": []}' > "$T/tmp/claude_session_seed.json"
 printf '#!/bin/bash\n# see the %s plan\n' "$EM" > scripts/seeded.sh

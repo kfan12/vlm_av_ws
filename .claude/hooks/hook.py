@@ -5,8 +5,8 @@
                                  cv_bridge check, duplicated-parameter check, frontmatter
   python3 hook.py guard-edit     PreToolUse on Edit|Write|MultiEdit: protected paths
                                  (protected_paths.yaml: deny or ask, each with its reason)
-  python3 hook.py guard-bash     PreToolUse on Bash|PowerShell: refuse known-bad commands,
-                                 ask before git commands that write history
+  python3 hook.py guard-bash     PreToolUse on Bash|PowerShell: refuse known-bad commands and a
+                                 second simulator run, ask before git commands that write history
   python3 hook.py session-start  SessionStart: working tree, status tables, leftover processes,
                                  the WSL operating rules, the code commits since the last
                                  knowledge-base sync; writes the session stamp
@@ -270,6 +270,67 @@ def guard_edit(data):
             ask('guard-edit', msg)
 
 
+# one simulator at a time: the lock every runner takes (sim_lock in scripts/_av_stack_common.sh)
+# and the Gazebo process itself (Fortress runs `ign gazebo`; `gz sim` is the newer name).
+# Both overridable so the hook tests see only their own lock and their own fake process.
+SIM_LOCK = os.environ.get('VLM_AV_SIM_LOCK', '/tmp/vlm_av_sim.lock')
+GZ_PROCS = os.environ.get('VLM_AV_GZ_PROCS', r'(^|/)(ign gazebo|gz sim)( |$)')
+# a command that starts a simulator, at command position (start of the line, or after ; & | ( $( `),
+# behind optional env assignments and wrappers, so a grep or a note that names one is never matched
+_CMD_POS = (r'(?:^|[;&|(`\n]|\$\()\s*'
+            r'(?:(?:[A-Za-z_]\w*=\S*|env|timeout|nohup|exec|bash|sh|setsid|stdbuf|time|-\S+|\d+[smh]?|[A-Z]{2,})\s+)*')
+_PATH = r'(?:[\w.~${}/-]*/)?'   # an optional directory in front of the program, never other text
+SIM_START = re.compile(_CMD_POS + _PATH + r'(?:'
+                       r'run_scenario_batch\.sh(?!\s+--dry-run)'
+                       r'|(?:run_(?:aeb|acc|overtake)_scenario|run_headless_lap|probe_obstacle_range)\.sh'
+                       r'|ros2\s+launch\s+\S+\s+av_stack\.launch\.py'
+                       r'|gz\s+sim\b|ign\s+gazebo\b)')
+_QUOTED = re.compile(r"(\b(?:ba)?sh\s+(?:-\S+\s+)*-l?c\s+)?('[^']*'|\"[^\"]*\")")
+
+
+def starts_sim(cmd):
+    """True when the command starts a simulator. Quoted text is a pattern or a message (a
+    `pgrep -f 'ign gazebo|...'` is no pipe), except the body of a `bash -c "..."`, which is
+    checked as a command of its own."""
+    bodies = []
+
+    def blank(m):
+        inner = m.group(2)[1:-1]
+        if m.group(1):
+            bodies.append(inner)
+        elif not re.search(r'\s', inner):
+            return ' ' + inner + ' '   # one quoted word, e.g. "$WS/scripts/x.sh": still a word
+        return ' ' * len(m.group(0))
+    outer = _QUOTED.sub(blank, cmd)
+    return any(SIM_START.search(c) for c in [outer] + bodies)
+
+
+def sim_busy():
+    """Why a new simulator must not start now, or '' when none is running."""
+    import fcntl
+    try:
+        with open(SIM_LOCK, 'a') as f:
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fcntl.flock(f, fcntl.LOCK_UN)
+            except BlockingIOError:
+                try:
+                    pid = open(SIM_LOCK + '.pid').read().strip()
+                except OSError:
+                    pid = '?'
+                if pid.isdigit() and os.path.exists(f'/proc/{pid}'):
+                    return f'another simulator run holds {SIM_LOCK} (pid {pid})'
+                # the run that took it is gone, but a process it started inherited the lock
+                return f'a leftover of an ended run (pid {pid}) still holds {SIM_LOCK}'
+    except OSError:
+        pass
+    r = subprocess.run(['pgrep', '-af', GZ_PROCS], capture_output=True, text=True)
+    procs = [ln for ln in r.stdout.splitlines() if ln.strip()]
+    if procs:
+        return 'a simulator is running: ' + '; '.join(p[:100] for p in procs[:3])
+    return ''
+
+
 GIT_WRITE = re.compile(r'\bgit\b[^|;&\n]*?\s(commit|push|rebase|filter-repo|filter-branch|reset\s+--hard)(\s|$)')
 
 
@@ -293,6 +354,12 @@ def guard_bash(data):
             and re.search(r'wsl\.exe\b[^|;&<>\n]*\s/[A-Za-z]', cmd)):
         refuse('Git Bash rewrites a /posix/path argument of wsl.exe into C:/Program Files/Git/...: '
                'prefix the command with MSYS_NO_PATHCONV=1')
+    if starts_sim(cmd):
+        busy = sim_busy()
+        if busy:
+            refuse(f'SIM BUSY: {busy}. One simulator at a time (scenario-runner and regression-checker never run '
+                   'together): wait for that run to finish and retry; if it is a leftover, `bash scripts/stop_av_stack.sh -n` '
+                   'lists it and `bash scripts/stop_av_stack.sh` stops it.')
     m = GIT_WRITE.search(cmd)
     if m:
         if re.search(r'co-authored-by', cmd, re.I):

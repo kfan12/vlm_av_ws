@@ -65,6 +65,7 @@ if [ -z "$DUR" ]; then
     if [ -z "$S" ]; then DUR=40; else DUR=$(awk -v s="$S" -v v="$V" 'BEGIN{printf "%d", 35 + s / v}'); fi
 fi
 
+sim_lock   # exit 75 when another simulator run holds the lock
 av_cleanup
 av_launch urban_course || exit 1
 

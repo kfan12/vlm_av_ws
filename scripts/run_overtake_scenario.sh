@@ -53,6 +53,7 @@ case "$ROW" in
 esac
 DUR=${DUR:-$ROW_DUR}
 
+sim_lock   # exit 75 when another simulator run holds the lock
 av_cleanup
 av_launch "$WORLD" || exit 1
 

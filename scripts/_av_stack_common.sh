@@ -1,6 +1,8 @@
 # _av_stack_common.sh - sourced by the scenario runners (run_aeb_scenario.sh,
-# run_acc_scenario.sh): stack lifecycle with a health gate, so every runner
-# kills, launches and checks the stack the same way.
+# run_acc_scenario.sh, run_overtake_scenario.sh): stack lifecycle with a health
+# gate, so every runner kills, launches and checks the stack the same way.
+# run_scenario_batch.sh, run_headless_lap.sh and probe_obstacle_range.sh source
+# it for sim_lock only.
 # Expects WS and LOG set and the ROS 2 + workspace setup sourced. Reads
 # AEB_SENSOR (depth|lidar, default depth), STACK_ARGS (extra
 # av_stack.launch.py args) and REQUIRED_NODES (pgrep -f patterns of extra
@@ -8,6 +10,31 @@
 # Not executable on its own.
 
 STACK_PROCS='ign gazebo|gz sim|aeb_node|control_arbiter_node|lane_node|local_planner|mpc_tracker_v2|ekf_node|parameter_bridge|odom_compare|odom_noise|robot_state_publisher|trajectory_coordinator|constraint_from_maneuver|acc_node|lead_vehicle.py|ros2 topic pub|ros2 topic echo|ros2 launch|record_aeb_scenario|overtake_manager'
+
+# sim_lock - take the one-simulator lock before anything is killed or launched;
+# another run holding it ends this one with exit 75. Every script that starts a
+# simulator calls it, so two runs never fight over one Gazebo (the second one's
+# cleanup would kill the first one's stack). A runner started by
+# run_scenario_batch.sh inherits the batch's lock on fd 9 and keeps it.
+SIM_LOCK=${VLM_AV_SIM_LOCK:-/tmp/vlm_av_sim.lock}
+sim_lock() {
+    if [ "$(readlink "/proc/$$/fd/9" 2>/dev/null)" = "$SIM_LOCK" ] && flock -n 9; then
+        return 0
+    fi
+    exec 9>"$SIM_LOCK"
+    if ! flock -n 9; then
+        local holder
+        holder=$(cat "$SIM_LOCK.pid" 2>/dev/null)
+        if [ -n "$holder" ] && kill -0 "$holder" 2>/dev/null; then
+            echo "SIM BUSY: another simulator run holds $SIM_LOCK (pid $holder). Wait and retry." >&2
+        else
+            # the run that took it is gone, but a process it started inherited the lock
+            echo "SIM BUSY: a leftover of an ended run (pid $holder) still holds $SIM_LOCK; bash scripts/stop_av_stack.sh -n lists it." >&2
+        fi
+        exit 75
+    fi
+    echo $$ > "$SIM_LOCK.pid"
+}
 
 # av_cleanup - stop every stack, sim and helper process (TERM, then KILL)
 av_cleanup() {

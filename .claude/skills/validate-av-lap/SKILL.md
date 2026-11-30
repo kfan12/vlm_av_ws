@@ -1,6 +1,6 @@
 ---
 name: validate-av-lap
-description: This skill should be used when the user asks to "record a lap", "analyze lap metrics", "check for a regression", "validate the AV stack", "measure cross-track error", "compare against a baseline", "run the AEB matrix", "validate ACC", or wants quantified (not just visual) evidence that a change to the vlm_av_ws driving stack did or did not break something. Last verified against the code 2026-11-29.
+description: This skill should be used when the user asks to "record a lap", "analyze lap metrics", "check for a regression", "validate the AV stack", "measure cross-track error", "compare against a baseline", "run the AEB matrix", "validate ACC", or wants quantified (not just visual) evidence that a change to the vlm_av_ws driving stack did or did not break something. Last verified against the code 2026-11-30.
 ---
 
 # Validating a change to the vlm_av_ws driving stack

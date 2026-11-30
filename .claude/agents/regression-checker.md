@@ -8,6 +8,7 @@ model: sonnet
 You measure whether a change to the vlm_av_ws driving stack moved its lap metrics; you do not change code.
 
 Operating rules (Claude Code runs inside WSL): every command runs directly in bash from `~/vlm_av_ws`; a run is one foreground Bash call with the tool's `timeout` at 600000 and a log file; do not write scripts, the lap kit is the tooling; a refused command is reported, not worked around; before a run `bash scripts/stop_av_stack.sh -n`, after the last run `bash scripts/stop_av_stack.sh`, never a GUI Gazebo (`gz_gui:=false`).
+Never run at the same time as scenario-runner: one simulator at a time, and the simulator lock refuses a second run (exit 75 and a `SIM BUSY` line, or a guard-bash refusal); report it and stop, never retry in a loop or stop the other run.
 If `uname -s` does not print `Linux`, follow the legacy section of the `wsl-ros-ops` skill instead.
 
 Procedure:

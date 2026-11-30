@@ -14,6 +14,7 @@ Operating rules (Claude Code runs inside WSL):
 - A run is a foreground Bash call with the tool's `timeout` at 600000 and its output in a log file; never a background batch (a subagent is not told when its own background command ends).
 - Do not write scripts: the batch runner and the analyzers are the tooling.
 - If a command is refused by the permission mode, report it and stop; do not work around it.
+- Never run at the same time as regression-checker: one simulator at a time, and the simulator lock refuses a second run (exit 75 and a `SIM BUSY` line, or a guard-bash refusal); report it and stop, never retry in a loop or stop the other run.
 
 Procedure:
 

@@ -18,7 +18,8 @@
 #      STACK_ARGS (extra av_stack.launch.py args, e.g. "lidar:=true").
 # Then: ./scripts/analyze_av_lap.sh latest --plots
 # Logs: log/headless_lap/<LABEL>/ (stack incl. aeb + arbiter in novlm, recorder, vlm).
-# Kills any running sim/stack processes first and again at the end.
+# Kills any running sim/stack processes first and again at the end, after taking
+# the one-simulator lock (exit 75 when another run holds it).
 # No windows: rviz:=false and gz_gui:=false (closing a Gazebo GUI window stops
 # its server too, which would silently freeze the run).
 # ---------------------------------------------------------------------------
@@ -35,6 +36,8 @@ export PYTHONNOUSERSITE=1
 source /opt/ros/humble/setup.bash
 source "$WS/install/setup.bash"
 cd "$WS" || exit 1
+source "$WS/scripts/_av_stack_common.sh"   # sim_lock; the lap keeps its own process list below
+sim_lock
 
 STACK_PROCS='ign gazebo|gz sim|aeb_node|control_arbiter_node|lane_node|local_planner|mpc_tracker_v2|ekf_node|parameter_bridge|odom_compare|odom_noise|vlm_sign_node|sign_maneuver_node|trajectory_coordinator|constraint_from_maneuver|acc_node|robot_state_publisher|ros2 topic pub|ros2 launch|overtake_manager'
 cleanup() {

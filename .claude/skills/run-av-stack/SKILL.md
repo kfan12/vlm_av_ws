@@ -1,6 +1,6 @@
 ---
 name: run-av-stack
-description: This skill should be used when the user asks to "run the demo", "launch the stack", "start the simulation", "build and run the AV stack", "run the sim", "launch av_stack", "see it drive", "start the acc demo", or wants to build, launch, or debug the vlm_av_ws Gazebo/ROS 2 driving stack in any of its four setups (vlm, aeb, lidar, acc). Last verified against the code 2026-11-29.
+description: This skill should be used when the user asks to "run the demo", "launch the stack", "start the simulation", "build and run the AV stack", "run the sim", "launch av_stack", "see it drive", "start the acc demo", or wants to build, launch, or debug the vlm_av_ws Gazebo/ROS 2 driving stack in any of its four setups (vlm, aeb, lidar, acc). Last verified against the code 2026-11-30.
 ---
 
 # Running the vlm_av_ws AV stack
