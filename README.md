@@ -335,11 +335,11 @@ Two generated HTML pages under `local/kb/` describe the code as it is now; open 
 [`local/kb/architecture.html`](local/kb/architecture.html) is an interactive schematic of the nodes and topics.
 Pick a setup (vlm, aeb, lidar, acc) to see which nodes run and how sensor data, paths, speed caps and commands flow between them; click a node for its topics.
 
-![Architecture page](docs/snapshots/architecture.png)
-
 [`local/kb/source_guide.html`](local/kb/source_guide.html) walks through each node: what one cycle does step by step, the source files it is built from, and every function with its line range and a short description, with a search over all functions.
 
-![Source guide page](docs/snapshots/source_guide.png)
+| Architecture.html | source_guide.html |
+| --- | --- |
+| ![Architecture](docs/snapshots/architecture.png) | ![Source guide](docs/snapshots/source_guide.png) |
 
 Both pages are built from a scan of the code, not written by hand.
 The architecture page combines that scan with the node index (`local/kb/index.yaml`) and a layout file (`local/kb/architecture/layout.py`); the source guide adds the written function descriptions (`local/kb/source_guide/descriptions.py`).
