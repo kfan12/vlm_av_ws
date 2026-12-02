@@ -7,6 +7,9 @@
 :root {
   --bg: #f3f5f4; --panel: #ffffff; --fg: #16201d; --muted: #5a6964; --line: #d5ddd9;
   --accent: #0f7a63; --accent-soft: #e1f0ea; --chip: #e8eeec; --hl: #fff4c9; --code: #f6f8f7;
+  --k-param: #0f7a63; --k-state: #a8620a; --k-topic: #3b5bdb; --k-trig: #6b5b95; --k-cfg: #8a9792;
+  --blk-bg: #fbfcfc; --blk-head: #e6efec; --wire-dim: #c9d3cf; --scrim: rgba(16, 24, 21, .45);
+  --c-kw: #7a3ad6; --c-str: #9a5800; --c-com: #6f7f7a; --c-num: #0e6b9e; --c-ty: #0f7a63;
   --display: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
   --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -15,11 +18,17 @@
   :root:not([data-theme="light"]) {
     --bg: #101614; --panel: #17201d; --fg: #e3ebe8; --muted: #93a39e; --line: #2c3a36;
     --accent: #3fc39f; --accent-soft: #183a30; --chip: #22302b; --hl: #3a3416; --code: #131b18; color-scheme: dark;
+    --k-param: #3fc39f; --k-state: #e0a24a; --k-topic: #7f9cff; --k-trig: #b39ddb; --k-cfg: #6f7f7a;
+    --blk-bg: #1b2522; --blk-head: #22332e; --wire-dim: #33433e; --scrim: rgba(0, 0, 0, .6);
+  --c-kw: #c4a7ff; --c-str: #e6b673; --c-com: #8a9a95; --c-num: #7cc4ef; --c-ty: #5fd3b0;
   }
 }
 :root[data-theme="dark"] {
   --bg: #101614; --panel: #17201d; --fg: #e3ebe8; --muted: #93a39e; --line: #2c3a36;
   --accent: #3fc39f; --accent-soft: #183a30; --chip: #22302b; --hl: #3a3416; --code: #131b18; color-scheme: dark;
+  --k-param: #3fc39f; --k-state: #e0a24a; --k-topic: #7f9cff; --k-trig: #b39ddb; --k-cfg: #6f7f7a;
+  --blk-bg: #1b2522; --blk-head: #22332e; --wire-dim: #33433e; --scrim: rgba(0, 0, 0, .6);
+  --c-kw: #c4a7ff; --c-str: #e6b673; --c-com: #8a9a95; --c-num: #7cc4ef; --c-ty: #5fd3b0;
 }
 body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.5; }
 .wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 56px; display: grid; gap: 18px; }
@@ -80,6 +89,106 @@ h2 { font-family: var(--display); font-weight: 600; font-size: 19px; margin: 0; 
 .res .it { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); cursor: pointer; }
 .empty { color: var(--muted); }
 footer { color: var(--muted); font-size: 13px; }
+/* Function block view: a Simulink-style block, inputs left, outputs right, the far end of every wire drawn as a small block. */
+.iname button.fn { all: unset; cursor: pointer; font: 600 13px var(--mono); color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 2px; overflow-wrap: anywhere; }
+.iname button.fn:hover { text-decoration-color: var(--accent); }
+.iname button.fn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.blk-scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 20; display: none; }
+.blk-scrim.open { display: block; }
+.blk { position: fixed; z-index: 21; inset: 3vh max(16px, 3vw); max-width: 1180px; margin: 0 auto; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 12px; display: none; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); overflow: hidden; box-shadow: 0 18px 50px rgba(0,0,0,.25); }
+.blk.open { display: grid; }
+@media (max-width: 640px) { .blk { inset: 0; border-radius: 0; } }
+.blk-top { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); min-width: 0; }
+.blk-top button.ic { flex: none; font: 600 13px var(--body); background: var(--chip); color: var(--fg); border: 0; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+.blk-top button.ic:disabled { opacity: .4; cursor: default; }
+.blk-top button.ic:focus-visible, .blk button:focus-visible, .blk svg g[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.crumbs { flex: 1; min-width: 0; display: flex; gap: 4px; align-items: center; overflow-x: auto; scrollbar-width: thin; white-space: nowrap; font: 12px var(--mono); }
+.crumbs button { all: unset; cursor: pointer; color: var(--muted); padding: 2px 4px; border-radius: 4px; }
+.crumbs button:hover { background: var(--chip); color: var(--fg); }
+.crumbs button[aria-current="true"] { color: var(--fg); font-weight: 600; }
+.crumbs .sep { color: var(--muted); }
+.crumbs .nodechg { color: var(--k-topic); font-family: var(--body); font-size: 11px; }
+.blk-body { overflow: auto; padding: 16px 18px 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.blk-body > * { flex: none; min-width: 0; }
+@media (max-width: 640px) { .blk-top { padding: 8px 10px; gap: 6px; } .blk-top button.ic { padding: 5px 8px; } .blk-body { padding: 14px 16px 20px; } }
+.blk-head { display: grid; gap: 6px; }
+.blk-title { font: 600 20px var(--mono); margin: 0; overflow-wrap: anywhere; }
+.blk-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 13px; color: var(--muted); }
+.blk-meta .chip { font-size: 12px; }
+.blk-meta .chip.here { background: var(--accent-soft); color: var(--accent); }
+.blk-doc { margin: 0; max-width: 85ch; }
+.blk-sig { font: 12px var(--mono); color: var(--muted); background: var(--code); border-radius: 4px; padding: 5px 9px; overflow-x: auto; white-space: pre; }
+.diagram { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 10px 6px; }
+.diagram svg { display: block; margin: 0 auto; }
+.diagram text { font-family: var(--mono); fill: var(--fg); }
+.diagram .blkbox { fill: var(--blk-bg); stroke: var(--fg); stroke-width: 1.4; }
+.diagram .blkhead { fill: var(--blk-head); }
+.diagram .blkname { font: 600 13px var(--mono); }
+.diagram .pinlab { font-size: 12px; }
+.diagram .pintype { font-size: 10px; fill: var(--muted); }
+.diagram .pin { cursor: pointer; }
+.diagram .pin:hover .pinlab, .diagram .pin.sel .pinlab { font-weight: 600; }
+.diagram .pin .hit { fill: transparent; }
+.diagram .pin.sel .hit, .diagram .pin:hover .hit { fill: color-mix(in srgb, var(--hl) 70%, transparent); }
+.diagram .wire { fill: none; stroke-width: 1.5; }
+.diagram .wire.dim { stroke: var(--wire-dim) !important; }
+.diagram .wire.sel { stroke-width: 2.6; }
+.diagram .end { cursor: pointer; }
+.diagram .end rect { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+.diagram .end:hover rect, .diagram .end:focus-visible rect { stroke: var(--accent); stroke-width: 1.6; }
+.diagram .end.xnode rect { stroke: var(--k-topic); stroke-dasharray: none; }
+.diagram .end.note rect { stroke-dasharray: 4 3; fill: transparent; }
+.diagram .end.note { cursor: default; }
+.diagram .end.more rect { fill: var(--chip); }
+.diagram .end .e1 { font-size: 11.5px; font-weight: 600; }
+.diagram .end .e2 { font-size: 10px; fill: var(--muted); }
+.diagram .end.note .e1 { font-weight: 400; fill: var(--muted); font-family: var(--body); }
+.diagram .sidecap { font: 600 10px var(--body); letter-spacing: .09em; fill: var(--muted); text-transform: uppercase; }
+.k-param { color: var(--k-param); } .k-state { color: var(--k-state); } .k-topic { color: var(--k-topic); } .k-trig { color: var(--k-trig); } .k-cfg { color: var(--k-cfg); } .k-ret { color: var(--k-param); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: currentColor; vertical-align: 3px; margin-right: 5px; }
+.legend span { color: var(--muted); }
+.legend span.k-param::before { background: var(--k-param); } .legend span.k-state::before { background: var(--k-state); }
+.legend span.k-topic::before { background: var(--k-topic); } .legend span.k-trig::before { background: var(--k-trig); } .legend span.k-cfg::before { background: var(--k-cfg); }
+.pinpanel { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.pinpanel h3 { margin: 0; font: 600 14px var(--body); }
+.pinpanel h3 code { font: 600 13px var(--mono); }
+.pinpanel p { margin: 0; font-size: 13px; color: var(--muted); }
+.endlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.endlist button { all: unset; cursor: pointer; display: grid; grid-template-columns: minmax(0, auto) 1fr; gap: 2px 10px; padding: 5px 8px; border-radius: 6px; width: 100%; box-sizing: border-box; }
+.endlist button:hover, .endlist button:focus-visible { background: var(--chip); }
+.endlist b { font: 600 12.5px var(--mono); overflow-wrap: anywhere; }
+.endlist small { font-size: 12px; color: var(--muted); }
+.endlist .nolink { padding: 5px 8px; font-size: 12.5px; color: var(--muted); }
+.relcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 640px) { .relcols { grid-template-columns: minmax(0, 1fr); } }
+.relcols h3 { margin: 0 0 6px; font: 600 11px var(--body); text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+.relcols .chips button { font-size: 12px; padding: 2px 8px; }
+.sigview { background: var(--panel); }
+.sigview .mbox { fill: var(--blk-bg); stroke: var(--fg); stroke-width: 1.2; }
+.sigview .mini.here .mbox { stroke-width: 2.2; }
+.sigview .mini.xnode .mbox { stroke: var(--k-topic); }
+.sigview .mini[tabindex], .sigview .mpinrow[data-fid] { cursor: pointer; }
+.sigview .mini[tabindex]:hover .mbox, .sigview .mini[tabindex]:focus-visible .mbox { stroke: var(--accent); stroke-width: 2; }
+.sigview .mname { font: 600 12.5px var(--mono); }
+.sigview .mnode { font-size: 10.5px; fill: var(--k-topic); }
+.sigview .mpin { font-size: 11.5px; fill: var(--muted); }
+.sigview .mpin.focus { font-weight: 600; fill: var(--fg); }
+.sigview .mpinrow[data-fid]:hover .mpin, .sigview .mpinrow[data-fid]:focus-visible .mpin { text-decoration: underline; fill: var(--fg); }
+.srcbox { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.srchead { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 8px 12px; background: var(--code); border-bottom: 1px solid var(--line); }
+.srchead h3 { margin: 0; font: 600 14px var(--body); }
+.srchead span { font: 12px var(--mono); color: var(--muted); }
+.srccode { margin: 0; padding: 6px 0; overflow-x: auto; font: 12.5px/1.55 var(--mono); background: var(--panel); tab-size: 4; }
+.srccode code { display: inline-block; min-width: 100%; }
+.srccode .ln { display: block; padding-right: 14px; white-space: pre; }
+.srccode .ln::before { content: attr(data-n); display: inline-block; width: 3.4em; padding-right: .8em; margin-right: .8em; text-align: right; color: var(--muted); border-right: 1px solid var(--line); user-select: none; }
+.srccode .ln.hl { background: var(--hl); }
+.srccode .ln.call::before { color: var(--accent); }
+.srccode .kw { color: var(--c-kw); } .srccode .st { color: var(--c-str); } .srccode .cm { color: var(--c-com); font-style: italic; }
+.srccode .nu { color: var(--c-num); } .srccode .ty { color: var(--c-ty); }
+.srccode button.cl { all: unset; cursor: pointer; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.srccode button.cl:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 2px; }
 @media (prefers-reduced-motion: reduce) { .it { transition: none; } }
 </style>
 
@@ -98,9 +207,21 @@ footer { color: var(--muted); font-size: 13px; }
   </div>
   <footer id="foot"></footer>
 </div>
+<div class="blk-scrim" id="blkScrim"></div>
+<div class="blk" id="blk" role="dialog" aria-modal="true" aria-labelledby="blkTitle">
+  <div class="blk-top">
+    <button type="button" class="ic" id="blkBack" title="Back (Alt+Left)">&larr; Back</button>
+    <nav class="crumbs" id="blkCrumbs" aria-label="Visited functions"></nav>
+    <button type="button" class="ic" id="blkList" title="Close and show this function in its node's list">Show in list</button>
+    <button type="button" class="ic" id="blkClose" title="Close (Esc)">Close</button>
+  </div>
+  <div class="blk-body" id="blkBody"></div>
+</div>
 
 <script>
 const D = /*__DATA__*/null;
+const B = D.blocks || {};
+const fidOf = (f, l) => `${f}:${l}`;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const slug = (n) => 'node-' + n.replace(/_/g, '-');
@@ -131,7 +252,9 @@ function go(n, fnTarget) {
 function itemRow(f, it) {
   const lines = it.e && it.e !== it.l ? `L${it.l}-${it.e}` : `L${it.l}`;
   const doc = it.d ? `<p class="idoc">${esc(it.d)}${it.h === 'comment' ? '<span class="src">source comment</span>' : ''}</p>` : '<p class="idoc none">No description.</p>';
-  return `<div class="it" id="${esc(rowId(f, it.n, it.l))}"><div class="iname">${esc(it.n)}<small>${lines}</small></div>${doc}<code class="isig">${esc(it.s)}</code></div>`;
+  const fid = fidOf(f, it.l);
+  const name = B[fid] ? `<button type="button" class="fn" data-fid="${esc(fid)}" title="Open the function block">${esc(it.n)}</button>` : esc(it.n);
+  return `<div class="it" id="${esc(rowId(f, it.n, it.l))}"><div class="iname">${name}<small>${lines}</small></div>${doc}<code class="isig">${esc(it.s)}</code></div>`;
 }
 const rowId = (f, n, l) => 'r-' + (f + '-' + n + '-' + l).replace(/[^A-Za-z0-9]/g, '-');
 
@@ -181,8 +304,15 @@ function flash(f, n, l) {
 }
 
 $('main').addEventListener('click', (e) => {
+  const fnb = e.target.closest('button.fn[data-fid]');
+  if (fnb) { e.stopPropagation(); openBlock(fnb.dataset.fid, null, fnb); return; }
   const b = e.target.closest('button[data-f]');
-  if (b) { flash(b.dataset.f, b.dataset.n, b.dataset.l); return; }
+  if (b) {
+    flash(b.dataset.f, b.dataset.n, b.dataset.l);
+    const it = D.files[b.dataset.f]?.items.find(i => i.l === Number(b.dataset.l));
+    if (it && B[fidOf(b.dataset.f, it.l)]) openBlock(fidOf(b.dataset.f, it.l), null, b);
+    return;
+  }
   const c = e.target.closest('button[data-node]');
   if (c) { go(c.dataset.node); return; }
   const r = e.target.closest('.res .it');
@@ -204,13 +334,460 @@ $('q').addEventListener('input', () => {
   }
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', 'false'));
   $('main').innerHTML = `<section class="card"><h2>${out.length} function${out.length === 1 ? '' : 's'} matching "${esc(q)}"</h2><div class="res">${out.slice(0, 120).map(r =>
-    `<div class="it" data-node="${r.node}" data-f="${esc(r.f)}" data-n="${esc(r.it.n)}" data-l="${r.it.l}"><div class="iname">${esc(r.it.n)}<small>${esc(r.f.split('/').pop())} L${r.it.l}</small></div><p class="idoc">${esc(r.it.d || 'No description.')}</p></div>`).join('') || '<p class="empty">Nothing found.</p>'}</div></section>`;
+    `<div class="it" data-node="${r.node}" data-f="${esc(r.f)}" data-n="${esc(r.it.n)}" data-l="${r.it.l}"><div class="iname">${B[fidOf(r.f, r.it.l)] ? `<button type="button" class="fn" data-fid="${esc(fidOf(r.f, r.it.l))}" title="Open the function block">${esc(r.it.n)}</button>` : esc(r.it.n)}<small>${esc(r.f.split('/').pop())} L${r.it.l}</small></div><p class="idoc">${esc(r.it.d || 'No description.')}</p></div>`).join('') || '<p class="empty">Nothing found.</p>'}</div></section>`;
 });
 
 const total = Object.values(D.files).reduce((a, F) => a + F.items.filter(i => i.k === 'fn').length, 0);
 $('foot').textContent = `${Object.keys(D.nodes).length} nodes, ${Object.keys(D.files).length} source files, ${total} functions. Built ${D.built} from the code; line numbers drift as it changes.`;
-function fromHash() { const n = unslug((location.hash || '').slice(1)); if (n && D.nodes[n]) current = n; }
-window.addEventListener('hashchange', () => { fromHash(); render(); });
+// ---------------------------------------------------------------- function block view
+const KIND = { param: 'parameter', state: 'member state', topic: 'topic', trig: 'trigger', cfg: 'configuration', ret: 'return value' };
+const EXPLAIN = {
+  'in:param': 'Where this argument comes from, at every call site.',
+  'in:state': 'A member field this function reads; these functions write it.',
+  'in:cfg': 'Configuration: a member field only the constructor writes (parameters).',
+  'in:topic': 'The message this callback receives; these functions publish it.',
+  'in:trig': 'What runs this function.',
+  'out:ret': 'Where the returned value goes, at every call site.',
+  'out:param': 'An out-parameter this function writes; where the caller sends it next.',
+  'out:state': 'A member field this function writes; these functions read it.',
+  'out:cfg': 'Configuration this constructor sets; these functions read it.',
+  'out:topic': 'A topic this function publishes; these callbacks receive it.',
+};
+const MAXE = 4, RH = 36, GAP = 10, EW = 236, WG = 96, CW = 7.3;
+let hist = [], hpos = -1, selPin = null, cfgOpen = false, moreOpen = new Set(), opener = null;
+
+function setHash(h) { try { history.replaceState(null, '', '#' + h); } catch (e) { location.hash = h; } }
+const trunc = (t, n) => (t = String(t ?? '')).length > n ? t.slice(0, n - 1) + '…' : t;
+const shortName = (n, max) => n.length <= max ? n : trunc(n.includes('::') ? n.split('::').slice(-1)[0] : n, max);
+const sharesNode = (a, b) => a.nodes.some(n => b.nodes.includes(n));
+const pinOf = (fid, pid) => (B[fid]?.pins || []).find(p => p.id === pid);
+const pinText = (p) => p ? (p.k === 'ret' ? 'return' : p.k === 'trig' ? (p.n === 'timer' ? 'timer' : 'trigger ' + p.n) : `${p.k === 'topic' && p.topics ? 'topic ' + p.topics.join(', ') : (KIND[p.k] || p.k) + ' ' + p.n}`) : '';
+
+function openBlock(fid, pin, from, line) {
+  if (!B[fid]) return;
+  if (from) opener = from;
+  line = Number(line) || null;
+  if (hpos >= 0 && hist[hpos].fid === fid) { selPin = pin || null; hist[hpos].pin = selPin; hist[hpos].line = line; drawBlock(); return; }
+  hist = hist.slice(0, hpos + 1);
+  hist.push({ fid, pin: pin || null, line });
+  hpos = hist.length - 1;
+  showEntry();
+}
+function showEntry() {
+  const { fid, pin } = hist[hpos];
+  const b = B[fid];
+  selPin = pin;
+  cfgOpen = !!(pin && pinOf(fid, pin)?.k === 'cfg');
+  moreOpen = new Set();
+  if (b.nodes.length && !b.nodes.includes(current)) { current = b.nodes[0]; $('q').value = ''; render(); }
+  setHash('fn=' + encodeURIComponent(fid));
+  const wasOpen = $('blk').classList.contains('open');
+  $('blk').classList.add('open'); $('blkScrim').classList.add('open');
+  document.documentElement.style.overflow = 'hidden';
+  drawBlock();
+  $('blkBody').scrollTop = 0;
+  if (!wasOpen) $('blkClose').focus();
+}
+function closeBlock() {
+  $('blk').classList.remove('open'); $('blkScrim').classList.remove('open');
+  document.documentElement.style.overflow = '';
+  setHash(slug(current));
+  hist = []; hpos = -1;
+  if (opener && document.contains(opener)) opener.focus();
+  opener = null;
+}
+
+function sidePins(b, side) {
+  const arr = b.pins.filter(p => p.side === side);
+  const cfg = arr.filter(p => p.k === 'cfg');
+  if (cfg.length <= 1 || cfgOpen) return arr;
+  return arr.filter(p => p.k !== 'cfg').concat([{ id: 'cfg:' + side, side, k: 'cfg', n: `config (${cfg.length})`, t: trunc(cfg.map(p => p.n).join(', '), 40), ends: [], fold: true }]);
+}
+
+function endBox(b, e, x, y, pinId, side) {
+  const [fid, pid, line, note] = e;
+  const w = EW, h = 28, yy = y - h / 2;
+  if (!fid || !B[fid]) {
+    return `<g class="end note"><rect x="${x}" y="${yy}" width="${w}" height="${h}" rx="5"/><text class="e1" x="${x + 8}" y="${y + 4}">${esc(trunc(note || '', 38))}</text></g>`;
+  }
+  const t = B[fid], p = pinOf(fid, pid);
+  const xnode = !sharesNode(t, b);
+  const self = t === b;
+  const l1 = self ? '\u21ba this block (another call)' : shortName(t.n, 31);
+  const l2 = trunc((xnode ? t.nodes.join(', ') + ' · ' : '') + (p ? pinText(p) : (note || '')) + (line ? ` · L${line}` : ''), 38);
+  return `<g class="end${xnode ? ' xnode' : ''}" data-fid="${esc(fid)}" data-pid="${esc(pid)}" data-of="${esc(pinId)}" data-line="${line || ''}" tabindex="0" role="button" aria-label="${esc(`Go to ${t.n}, ${p ? pinText(p) : note}`)}">
+    <title>${esc(t.n + '\n' + (p ? pinText(p) : '') + (note ? '\n' + note : '') + (line ? `\nline ${line} of the caller` : ''))}</title>
+    <rect x="${x}" y="${yy - 3}" width="${w}" height="${h + 6}" rx="5"/>
+    <text class="e1" x="${x + 8}" y="${y - 2}">${esc(l1)}</text><text class="e2" x="${x + 8}" y="${y + 11}">${esc(l2)}</text></g>`;
+}
+
+function diagram(b) {
+  const ins = sidePins(b, 'in'), outs = sidePins(b, 'out');
+  const shown = (p) => { const n = p.ends.length; return (n > MAXE && !moreOpen.has(p.id)) ? MAXE : n; };
+  const rows = (p) => Math.max(1, shown(p) + (p.ends.length > shown(p) ? 1 : 0));
+  const total = (arr) => arr.reduce((a, p) => a + rows(p) * RH, 0) + Math.max(0, arr.length - 1) * GAP;
+  const lab = (p) => trunc(p.n, 24);
+  const maxL = Math.max(0, ...ins.map(p => lab(p).length)), maxR = Math.max(0, ...outs.map(p => lab(p).length));
+  const title = trunc(b.n, 44);
+  const BW = Math.max(200, (maxL + maxR) * CW + 64, title.length * 7.9 + 28);
+  const HEAD = 30, PAD = 12;
+  const H = Math.max(total(ins), total(outs), 50) + PAD * 2;
+  const hasL = ins.length > 0, hasR = outs.length > 0;
+  const bx = 8 + (hasL ? EW + WG : 24), by = 26;
+  const W = bx + BW + (hasR ? WG + EW : 24) + 8;
+  const SH = by + HEAD + H + 14;
+  let wires = '', ends = '', pinsSvg = '';
+  const place = (arr, side) => {
+    let y = by + HEAD + PAD + (H - PAD * 2 - total(arr)) / 2;
+    for (const p of arr) {
+      const gh = rows(p) * RH, cy = y + gh / 2;
+      const px = side === 'in' ? bx : bx + BW;
+      const col = `var(--k-${p.k === 'ret' ? 'param' : p.k})`;
+      const sel = selPin === p.id;
+      const list = p.ends.slice(0, shown(p));
+      list.forEach((e, i) => {
+        const ey = y + i * RH + RH / 2;
+        const ex = side === 'in' ? 8 : bx + BW + WG;
+        const x1 = side === 'in' ? ex + EW : px + 9, x2 = side === 'in' ? px - 9 : ex;
+        const mx = (x1 + x2) / 2;
+        // inputs converge: endpoint (ey) -> pin (cy); outputs fan out: pin (cy) -> endpoint (ey)
+        const [y1, y2] = side === 'in' ? [ey, cy] : [cy, ey];
+        wires += `<path class="wire${selPin ? (sel ? ' sel' : ' dim') : ''}" style="stroke:${col}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/>`;
+        ends += endBox(b, e, ex, ey, p.id, side);
+      });
+      if (p.ends.length > list.length) {
+        const ey = y + list.length * RH + RH / 2, ex = side === 'in' ? 8 : bx + BW + WG;
+        ends += `<g class="end more" data-more="${esc(p.id)}" tabindex="0" role="button"><rect x="${ex}" y="${ey - 12}" width="${EW}" height="24" rx="5"/><text class="e1" x="${ex + 8}" y="${ey + 4}">+${p.ends.length - list.length} more</text></g>`;
+      }
+      const tri = side === 'in'
+        ? `M${px - 9},${cy - 6} L${px},${cy} L${px - 9},${cy + 6} Z`
+        : `M${px},${cy - 6} L${px + 9},${cy} L${px},${cy + 6} Z`;
+      const tx = side === 'in' ? px + 10 : px - 10, anchor = side === 'in' ? 'start' : 'end';
+      const hx = side === 'in' ? px - 10 : px - BW / 2 + 2;
+      const typ = p.fold ? p.t : (p.k === 'topic' && p.topics ? p.topics.join(', ') : p.t);
+      pinsSvg += `<g class="pin${sel ? ' sel' : ''}" data-pin="${esc(p.id)}" tabindex="0" role="button" aria-label="${esc(`${side === 'in' ? 'Input' : 'Output'} ${KIND[p.k] || p.k} ${p.n}`)}">
+        <title>${esc(`${KIND[p.k] || p.k}: ${p.n}${typ ? '\n' + typ : ''}${p.note ? '\n' + p.note : ''}`)}</title>
+        <rect class="hit" x="${hx}" y="${cy - 15}" width="${BW / 2 + 8}" height="30" rx="4"/>
+        <path d="${tri}" style="fill:${col}"/>
+        <text class="pinlab" x="${tx}" y="${cy + (typ ? -1 : 4)}" text-anchor="${anchor}" style="fill:${col}">${esc(lab(p))}</text>
+        ${typ ? `<text class="pintype" x="${tx}" y="${cy + 11}" text-anchor="${anchor}">${esc(trunc(typ, Math.floor((BW / 2 - 14) / 6.1)))}</text>` : ''}</g>`;
+      y += gh + GAP;
+    }
+  };
+  place(ins, 'in'); place(outs, 'out');
+  const caps = (hasL ? `<text class="sidecap" x="8" y="14">comes from</text>` : '') + (hasR ? `<text class="sidecap" x="${W - 8}" y="14" text-anchor="end">goes to</text>` : '');
+  const empty = !hasL && !hasR ? `<text class="pintype" x="${bx + BW / 2}" y="${by + HEAD + H / 2 + 4}" text-anchor="middle">no inputs or outputs found</text>` : '';
+  return `<svg viewBox="0 0 ${W} ${SH}" width="${W}" height="${SH}" style="max-width:100%;min-width:${Math.min(W, 560)}px;height:auto" role="img" aria-label="Block diagram of ${esc(b.n)}">
+    ${caps}${wires}
+    <rect class="blkbox" x="${bx}" y="${by}" width="${BW}" height="${HEAD + H}" rx="6"/>
+    <path class="blkhead" d="M${bx + 0.7},${by + HEAD} V${by + 6} Q${bx + 0.7},${by + 0.7} ${bx + 6},${by + 0.7} H${bx + BW - 6} Q${bx + BW - 0.7},${by + 0.7} ${bx + BW - 0.7},${by + 6} V${by + HEAD} Z"/>
+    <line x1="${bx}" x2="${bx + BW}" y1="${by + HEAD}" y2="${by + HEAD}" stroke="var(--line)"/>
+    <text class="blkname" x="${bx + BW / 2}" y="${by + 20}" text-anchor="middle">${esc(title)}</text>
+    ${empty}${pinsSvg}${ends}</svg>`;
+}
+
+// ---------------------------------------------------------------- source under the block
+const KW_CPP = new Set('alignas auto bool break case catch char class const constexpr continue decltype default delete do double else enum explicit extern false float for friend if inline int long mutable namespace new noexcept nullptr operator override private protected public return short signed sizeof static static_cast dynamic_cast reinterpret_cast const_cast struct switch template this throw true try typedef typename union unsigned using virtual void volatile while final size_t std'.split(' '));
+const KW_PY = new Set('and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return self True try while with yield'.split(' '));
+function highlight(text, py) {
+  // one pass over the whole function, so block comments and multi-line strings keep their colour
+  const re = py
+    ? /("""[\s\S]*?"""|'''[\s\S]*?'''|[rbfRBF]{0,2}"(?:\\.|[^"\\\n])*"|[rbfRBF]{0,2}'(?:\\.|[^'\\\n])*')|(#[^\n]*)/g
+    : /(R"\([\s\S]*?\)"|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(\/\/[^\n]*|\/\*[\s\S]*?\*\/|^[ \t]*#[^\n]*)/gm;
+  const reCode = /(\b\d[\w.']*)|([A-Za-z_]\w*)/g;
+  const kw = py ? KW_PY : KW_CPP;
+  const spans = []; // [class, text]
+  const word = (w) => kw.has(w) ? 'kw' : (/^[A-Z][A-Za-z0-9]*[a-z]/.test(w) ? 'ty' : '');
+  const plain = (t) => {
+    let i = 0, m;
+    reCode.lastIndex = 0;
+    while ((m = reCode.exec(t))) {
+      if (m.index > i) spans.push(['', t.slice(i, m.index)]);
+      spans.push([m[1] ? 'nu' : word(m[2]), m[0]]);
+      i = m.index + m[0].length;
+    }
+    if (i < t.length) spans.push(['', t.slice(i)]);
+  };
+  let i = 0, m;
+  re.lastIndex = 0;
+  while ((m = re.exec(text))) {
+    if (m.index > i) plain(text.slice(i, m.index));
+    spans.push([m[1] ? 'st' : 'cm', m[0]]);
+    i = m.index + m[0].length;
+  }
+  if (i < text.length) plain(text.slice(i));
+  // split into lines, keeping each span's class on every line it covers
+  const lines = [''];
+  for (const [c, t] of spans) t.split('\n').forEach((part, k) => {
+    if (k) lines.push('');
+    if (part) lines[lines.length - 1] += c ? `<span class="${c}">${esc(part)}</span>` : esc(part);
+  });
+  return lines;
+}
+function sourcePanel(fid, b) {
+  const text = D.src && D.src[b.f];
+  if (text == null) return '';
+  const all = text.split('\n');
+  const from = b.l, to = Math.min(b.e || b.l, all.length);
+  const html = highlight(all.slice(from - 1, to).join('\n'), b.f.endsWith('.py'));
+  // call sites: the callee's name on its call line opens the callee's block
+  const calls = {};
+  for (const [cid, l] of b.sites || b.calls) if (!(calls[l] || []).includes(cid)) (calls[l] = calls[l] || []).push(cid);
+  const entry = hist[hpos], sel = selPin ? b.pins.find(p => p.id === selPin) : null;
+  const marked = new Set();
+  if (entry.line && entry.line >= from && entry.line <= to) marked.add(entry.line);
+  if (sel) for (const e of sel.ends) if (e[0] === fid && e[2] >= from && e[2] <= to) marked.add(e[2]);
+  const rows = html.map((h, k) => {
+    const n = from + k;
+    let line = h;
+    for (const cid of calls[n] || []) {
+      const short = B[cid].n.split(/::|\./).pop().replace(/[^\w]/g, '');
+      const rx = new RegExp(`(^|[^\\w])(${short})(?=(?:</span>)?\\s*\\()`);
+      line = line.replace(rx, (_, pre, name) => `${pre}<button type="button" class="cl" data-fid="${esc(cid)}" title="Open ${esc(B[cid].n)}">${name}</button>`);
+    }
+    return `<span class="ln${marked.has(n) ? ' hl' : ''}${calls[n] ? ' call' : ''}" data-n="${n}">${line || ' '}</span>`;
+  }).join('');
+  const notes = [];
+  if (marked.size) notes.push(`highlighted: line ${[...marked].sort((a, c) => a - c).join(', ')}`);
+  if (b.calls.length) notes.push('underlined names open the called block');
+  return `<section class="srcbox"><div class="srchead"><h3>Source</h3><span>${esc(b.f)} L${from}-${to}</span>${notes.map(t => `<span>${esc(t)}</span>`).join('')}</div><pre class="srccode"><code>${rows}</code></pre></section>`;
+}
+
+// ---------------------------------------------------------------- signal view: the from and to blocks of one selected pin
+const MW = 300, MGX = 150, MPH = 22, MMAX = 6, SIGMAX = 8;
+function miniPins(b, focus, side) {
+  let arr = b.pins.filter(p => p.side === side);
+  const cfg = arr.filter(p => p.k === 'cfg');
+  if (cfg.length > 1 && !(focus && focus.k === 'cfg' && focus.side === side)) {
+    arr = arr.filter(p => p.k !== 'cfg').concat([{ id: 'cfg:' + side, side, k: 'cfg', n: `config (${cfg.length})`, fold: true }]);
+  }
+  if (arr.length <= MMAX) return arr;
+  const keep = arr.filter(p => p === focus).concat(arr.filter(p => p !== focus).slice(0, MMAX - 1));
+  const ordered = arr.filter(p => keep.includes(p));
+  return ordered.concat([{ id: 'more:' + side, side, k: 'more', n: `+${arr.length - ordered.length} more` }]);
+}
+// one mini block; foci = the wire ends on it [{pid, line, note}]; near = the side its wires attach to
+// ('in' = left edge, 'out' = right edge). Returns its height and one anchor per focus.
+function miniBlock(fid, foci, x, y, near, isHere) {
+  const b = B[fid];
+  const fp = foci.map(f => ({ ...f, p: f.pid ? pinOf(fid, f.pid) : null }));
+  const focusPins = fp.map(f => f.p).filter(Boolean);
+  const ins = miniPins(b, focusPins.find(p => p.side === 'in'), 'in'), outs = miniPins(b, focusPins.find(p => p.side === 'out'), 'out');
+  // a focused pin on the far side (a value passed through) or no pin at all (computed or used inline)
+  // gets a row of its own, so a dashed line can cross the block to the near edge
+  const through = fp.filter(f => !f.p || f.p.side !== near);
+  const throughPins = new Set(through.map(f => f.p).filter(Boolean));
+  const rows = through.map(f => f.p ? (f.p.side === 'in' ? [f.p, null, f] : [null, f.p, f]) : ['inline', 'inline', f]);
+  const L = ins.filter(p => !throughPins.has(p)), R = outs.filter(p => !throughPins.has(p));
+  for (let i = 0; i < Math.max(L.length, R.length); i++) rows.push([L[i] || null, R[i] || null, null]);
+  if (!rows.length) rows.push([null, null, null]);
+  const xnode = !isHere && !sharesNode(b, B[hist[hpos].fid]);
+  const self = !isHere && fid === hist[hpos].fid;
+  const HH = xnode ? 44 : 30, h = HH + rows.length * MPH + 8;
+  const col = (p) => `var(--k-${p.k === 'ret' ? 'param' : p.k === 'more' ? 'cfg' : p.k})`;
+  const f0 = foci[0] || {};
+  const tip = foci.map(f => (f.note || '') + (f.line ? ` (line ${f.line})` : '')).filter(Boolean).join('\n');
+  let svg = `<g class="mini${isHere ? ' here' : ''}${xnode ? ' xnode' : ''}" data-fid="${esc(fid)}" data-pid="${esc(f0.pid || '')}" data-line="${f0.line || ''}"${isHere ? '' : ' tabindex="0" role="button"'} aria-label="${esc((isHere ? 'This block: ' : 'Go to ') + b.n)}">
+    <title>${esc(b.n + (tip ? '\n' + tip : ''))}</title>
+    <rect class="mbox" x="${x}" y="${y}" width="${MW}" height="${h}" rx="6"/>
+    <text class="mname" x="${x + 10}" y="${y + 19}">${esc(self ? '↺ this block (another call)' : trunc(b.n, 36))}</text>
+    ${xnode ? `<text class="mnode" x="${x + 10}" y="${y + 35}">${esc(trunc(b.nodes.join(', '), 44))}</text>` : ''}
+    <line x1="${x}" x2="${x + MW}" y1="${y + HH - 4}" y2="${y + HH - 4}" stroke="var(--line)"/></g>`;
+  const anchors = [];
+  const ax = (direct) => near === 'out' ? x + MW + (direct ? 7 : 0) : x - (direct ? 7 : 0);
+  rows.forEach((r, i) => {
+    const cy = y + HH + i * MPH + MPH / 2;
+    if (r[0] === 'inline') {
+      const f = r[2];
+      const t = (f.note || (near === 'out' ? 'computed here' : 'used here')) + (f.line ? ` · L${f.line}` : '');
+      svg += `<text class="mpin focus" x="${x + MW / 2}" y="${cy + 4}" text-anchor="middle">${esc(trunc(t, 40))}</text>`;
+      anchors.push({ x: ax(false), y: cy });
+      return;
+    }
+    [r[0], r[1]].forEach((p, s) => {
+      if (!p) return;
+      const left = s === 0, isF = focusPins.includes(p);
+      const px = left ? x : x + MW;
+      const tri = left ? `M${px - 7},${cy - 5} L${px},${cy} L${px - 7},${cy + 5} Z` : `M${px},${cy - 5} L${px + 7},${cy} L${px},${cy + 5} Z`;
+      const lab = trunc(p.k === 'topic' && p.topics ? p.topics.join(', ') : p.n, 19);
+      const tx = left ? px + 9 : px - 9;
+      const clickable = !p.fold && p.k !== 'more';
+      svg += `<g class="mpinrow${isF ? ' focus' : ''}"${clickable ? ` data-fid="${esc(fid)}" data-pid="${esc(p.id)}" tabindex="0" role="button" aria-label="${esc(`Go to ${b.n}, ${pinText(p)}`)}"` : ''}>
+        <title>${esc(`${KIND[p.k] || ''} ${p.n}${p.t ? '\n' + p.t : ''}`)}</title>
+        ${p.k === 'more' ? '' : `<path d="${tri}" style="fill:${isF ? col(p) : 'var(--wire-dim)'}"/>`}
+        <text class="mpin${isF ? ' focus' : ''}" x="${tx}" y="${cy + 4}" text-anchor="${left ? 'start' : 'end'}"${isF ? ` style="fill:${col(p)}"` : ''}>${esc(lab)}</text></g>`;
+      if (!isF) return;
+      if (throughPins.has(p)) {
+        // the signal crosses the block: from the label to the near edge, dashed
+        const w = lab.length * 6.9 + 16;
+        const [a, z] = left ? [x + 9 + w, x + MW] : [x, x + MW - 9 - w];
+        svg += `<line x1="${a}" x2="${z}" y1="${cy}" y2="${cy}" stroke="${col(p)}" stroke-dasharray="4 3" stroke-width="1.3"/>`;
+        anchors.push({ x: ax(false), y: cy });
+      } else {
+        anchors.push({ x: ax(true), y: cy });
+      }
+    });
+  });
+  return { svg, h, anchors };
+}
+function noteBox(text, x, y, near) {
+  const h = 34;
+  return { svg: `<g class="end note"><rect x="${x}" y="${y}" width="${MW}" height="${h}" rx="5"/><text class="e1" x="${x + 10}" y="${y + 21}">${esc(trunc(text, 46))}</text></g>`, h, anchors: [{ x: near === 'out' ? x + MW : x, y: y + h / 2 }] };
+}
+function signalView(fid, p) {
+  // one block per function at the far end, however many of its pins this signal touches
+  const groups = [];
+  for (const e of p.ends) {
+    const [efid, epid, eline, enote] = e;
+    const key = efid && B[efid] ? efid : '#note' + groups.length;
+    let g = groups.find(x => x.key === key);
+    if (!g) { g = { key, fid: efid && B[efid] ? efid : null, foci: [], note: enote }; groups.push(g); }
+    if (g.fid && !g.foci.some(f => f.pid === epid && f.line === eline)) g.foci.push({ pid: epid, line: eline, note: enote });
+  }
+  const shown = groups.slice(0, SIGMAX), hidden = groups.length - shown.length;
+  const Lx = 8, Rx = 8 + MW + MGX, W = Rx + MW + 8, GAP = 14, TOP = 26;
+  const farNear = p.side === 'in' ? 'out' : 'in';     // far blocks sit left of an input, right of an output
+  const farX = p.side === 'in' ? Lx : Rx, hereX = p.side === 'in' ? Rx : Lx;
+  let y = TOP;
+  const far = [];
+  for (const g of shown) {
+    const m = g.fid ? miniBlock(g.fid, g.foci, farX, y, farNear, false) : noteBox(g.note || '', farX, y, farNear);
+    far.push(m);
+    y += m.h + GAP;
+  }
+  if (hidden > 0) { const m = noteBox(`+${hidden} more, listed below`, farX, y, farNear); m.anchors = []; far.push(m); y += m.h + GAP; }
+  const farH = y - GAP - TOP;
+  const probe = miniBlock(fid, [{ pid: p.id }], hereX, 0, p.side, true);
+  const hereY = TOP + Math.max(0, (farH - probe.h) / 2);
+  const here = miniBlock(fid, [{ pid: p.id }], hereX, hereY, p.side, true);
+  const ha = here.anchors[0];
+  const H = Math.max(TOP + farH, hereY + here.h) + 14;
+  const col = `var(--k-${p.k === 'ret' ? 'param' : p.k})`;
+  const wires = far.flatMap(m => m.anchors.map(a => {
+    const [x1, y1, x2, y2] = p.side === 'in' ? [a.x, a.y, ha.x, ha.y] : [ha.x, ha.y, a.x, a.y];
+    const mx = (x1 + x2) / 2;
+    return `<path class="wire sel" style="stroke:${col}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/>`;
+  })).join('');
+  const caps = p.side === 'in'
+    ? `<text class="sidecap" x="${Lx}" y="14">from</text><text class="sidecap" x="${Rx}" y="14">to (this block)</text>`
+    : `<text class="sidecap" x="${Lx}" y="14">from (this block)</text><text class="sidecap" x="${Rx}" y="14">to</text>`;
+  return `<div class="diagram sigview"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:100%;min-width:${Math.min(W, 560)}px;height:auto" role="img" aria-label="${esc(`Signal ${p.n}: where it comes from and goes to`)}">${caps}${wires}${far.map(m => m.svg).join('')}${here.svg}</svg></div>`;
+}
+
+function endItem(b, e) {
+  const [fid, pid, line, note] = e;
+  if (!fid || !B[fid]) return `<li class="nolink">${esc(note)}</li>`;
+  const t = B[fid], p = pinOf(fid, pid);
+  const where = (sharesNode(t, b) ? '' : `${t.nodes.join(', ')} · `) + [p ? pinText(p) : '', note, line ? `L${line}` : ''].filter(Boolean).join(' · ');
+  return `<li><button type="button" data-fid="${esc(fid)}" data-pid="${esc(pid)}" data-line="${line || ''}"><b>${esc(t.n)}</b><small>${esc(where)}</small></button></li>`;
+}
+
+function drawBlock() {
+  const { fid } = hist[hpos];
+  const b = B[fid];
+  const item = D.files[b.f]?.items.find(i => i.k === 'fn' && i.l === b.l);
+  const desc = b.d || item?.d || '';
+  // breadcrumbs, marking where the trail changes node
+  $('blkCrumbs').innerHTML = hist.map((h, i) => {
+    const t = B[h.fid];
+    const chg = i > 0 && !sharesNode(t, B[hist[i - 1].fid]) ? `<span class="nodechg">${esc(t.nodes[0] || '')}</span>` : '';
+    return `${i ? '<span class="sep">›</span>' : ''}${chg}<button type="button" data-hist="${i}" aria-current="${i === hpos}">${esc(shortName(t.n, 34))}</button>`;
+  }).join('');
+  $('blkCrumbs').querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  $('blkBack').disabled = hpos <= 0;
+  const lines = b.e && b.e !== b.l ? `L${b.l}-${b.e}` : `L${b.l}`;
+  const sel = selPin ? b.pins.find(p => p.id === selPin) : null;
+  let panel;
+  if (sel) {
+    const key = `${sel.side}:${sel.k === 'ret' ? 'ret' : sel.k}`;
+    panel = `<section class="pinpanel"><h3>${sel.side === 'in' ? 'Input' : 'Output'} ${esc(KIND[sel.k] || sel.k)} <code class="k-${sel.k}">${esc(sel.n)}</code>${sel.t ? ` <small class="flines">${esc(sel.t)}</small>` : ''}</h3>
+      <p>${esc(EXPLAIN[key] || '')}${sel.note ? ' ' + esc(sel.note) + '.' : ''}</p>
+      ${signalView(fid, sel)}
+      <ul class="endlist">${sel.ends.map(e => endItem(b, e)).join('') || '<li class="nolink">No connection found in the scanned code.</li>'}</ul></section>`;
+  } else {
+    panel = `<section class="pinpanel"><p>Click an input or output pin to follow its wire: a pin with one connection goes straight to that function, a pin with several lists them here. Every block at the far end of a wire is clickable too.</p></section>`;
+  }
+  const byRos = b.pins.some(p => p.side === 'in' && (p.k === 'topic' || p.k === 'trig'));
+  const rel = (title, arr, empty) => `<div><h3>${title}</h3><div class="chips">${arr.length ? arr.map(([f, l]) => `<button type="button" class="chip" data-fid="${esc(f)}" title="${esc(B[f]?.n)} (line ${l})">${esc(shortName(B[f]?.n || f, 40))}</button>`).join('') : `<span class="flines">${empty || 'none in the scanned code'}</span>`}</div></div>`;
+  const callers = b.owner ? [[b.owner, b.l]] : b.callers;
+  $('blkBody').innerHTML = `
+    <div class="blk-head">
+      <h2 class="blk-title" id="blkTitle">${esc(b.n)}</h2>
+      <div class="blk-meta"><span>${esc(b.f)} ${lines}</span>${b.nodes.map(n => `<span class="chip${n === current ? ' here' : ''}">${esc(n)}</span>`).join('')}</div>
+      ${desc ? `<p class="blk-doc">${esc(desc)}</p>` : ''}
+      ${item?.s ? `<code class="blk-sig">${esc(item.s)}</code>` : ''}
+    </div>
+    <div class="legend"><span class="k-param">parameter / return</span><span class="k-state">member state</span><span class="k-topic">topic</span><span class="k-trig">timer</span><span class="k-cfg">configuration</span><span style="color:var(--k-topic)">blue outline: another node</span></div>
+    <div class="diagram">${diagram(b)}</div>
+    ${panel}
+    ${sourcePanel(fid, b)}
+    <div class="relcols">${rel(b.owner ? 'Registered in' : 'Called by', callers, byRos ? 'the ROS executor (a subscription or timer callback)' : '')}${rel('Calls (the blocks inside)', b.calls)}</div>`;
+}
+
+function blkActivate(t) {
+  const mrow = t.closest('.mpinrow[data-fid]');
+  if (mrow) { openBlock(mrow.dataset.fid, mrow.dataset.pid); return; }
+  const mini = t.closest('.mini[data-fid]');
+  if (mini) { if (mini.hasAttribute('tabindex')) openBlock(mini.dataset.fid, mini.dataset.pid || null, null, mini.dataset.line); return; }
+  const end = t.closest('.end[data-fid]');
+  if (end) { openBlock(end.dataset.fid, end.dataset.pid || null, null, end.dataset.line); return; }
+  const more = t.closest('.end.more');
+  if (more) { moreOpen.add(more.dataset.more); drawBlock(); return; }
+  const pin = t.closest('.pin');
+  if (pin) {
+    const { fid } = hist[hpos];
+    const id = pin.dataset.pin;
+    if (id.startsWith('cfg:')) { cfgOpen = true; drawBlock(); return; }
+    const p = pinOf(fid, id);
+    const links = p.ends.filter(e => e[0] && B[e[0]]);
+    if (p.ends.length === 1 && links.length === 1 && selPin !== id) { openBlock(links[0][0], links[0][1] || null, null, links[0][2]); return; }
+    selPin = selPin === id ? null : id;
+    hist[hpos].pin = selPin;
+    drawBlock();
+    return;
+  }
+  const btn = t.closest('button[data-fid]');
+  if (btn) { openBlock(btn.dataset.fid, btn.dataset.pid || null, null, btn.dataset.line); return; }
+}
+$('blkBody').addEventListener('click', (e) => blkActivate(e.target));
+$('blkBody').addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('g[tabindex]')) { e.preventDefault(); blkActivate(e.target); }
+});
+$('blkCrumbs').addEventListener('click', (e) => { const c = e.target.closest('button[data-hist]'); if (c) { hpos = Number(c.dataset.hist); showEntry(); } });
+$('blkBack').addEventListener('click', () => { if (hpos > 0) { hpos--; showEntry(); } });
+$('blkClose').addEventListener('click', closeBlock);
+$('blkScrim').addEventListener('click', closeBlock);
+$('blkList').addEventListener('click', () => {
+  const b = B[hist[hpos].fid];
+  const target = b.owner ? B[b.owner] : b;
+  closeBlock();
+  if (!target.nodes.includes(current) && target.nodes.length) go(target.nodes[0]);
+  flash(target.f, target.n, target.l);
+});
+document.addEventListener('keydown', (e) => {
+  if (!$('blk').classList.contains('open')) return;
+  if (e.key === 'Escape') { e.preventDefault(); closeBlock(); }
+  else if (e.altKey && e.key === 'ArrowLeft' && hpos > 0) { e.preventDefault(); hpos--; showEntry(); }
+  else if (e.altKey && e.key === 'ArrowRight' && hpos < hist.length - 1) { e.preventDefault(); hpos++; showEntry(); }
+});
+
+let pendingFn = null;
+function fromHash() {
+  const h = decodeURIComponent((location.hash || '').slice(1));
+  if (h.startsWith('fn=')) {
+    const fid = h.slice(3);
+    if (B[fid]) { pendingFn = fid; if (B[fid].nodes.length && !B[fid].nodes.includes(current)) current = B[fid].nodes[0]; }
+    return;
+  }
+  const n = unslug(h);
+  if (n && D.nodes[n]) current = n;
+}
+window.addEventListener('hashchange', () => {
+  fromHash(); render();
+  if (pendingFn) { const f = pendingFn; pendingFn = null; openBlock(f); }
+  else if ($('blk').classList.contains('open')) closeBlock();
+});
 fromHash();
 render();
+if (pendingFn) { const f = pendingFn; pendingFn = null; openBlock(f); }
 </script>

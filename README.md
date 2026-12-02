@@ -14,8 +14,8 @@ This project is a continuation of [kfan12/vlm_robot_public](https://github.com/k
 | [**vlm**](#vlm-road-signs-set-the-speed) | Qwen2.5-VL reads road signs and turns them into speed caps and a stop | `urban_course` |
 | [**aeb**](#aeb-emergency-braking-on-the-depth-camera) | emergency braking for a barrier in the lane, from the depth camera | `urban_course_roadblock` |
 | [**lidar**](#lidar-emergency-braking-on-the-front-lidar) | the same emergency braking from a front lidar | `urban_course_roadblock` |
-| [**acc**](#acc-adaptive-cruise-behind-a-lead-truck-in-development) | adaptive cruise control following a lead truck (in development) | `urban_course` |
-| [**overtake**](#overtake-passing-a-slow-truck-through-the-left-lane-in-development) | overtaking a slower truck through the left lane (in development) | `urban_straight` |
+| [**acc**](#acc-adaptive-cruise-behind-a-lead-truck-in-development) | adaptive cruise control following a lead truck | `urban_course` |
+| [**overtake**](#overtake-passing-a-slow-truck-through-the-left-lane-in-development) | overtaking a slower truck through the left lane | `urban_straight` |
 
 The modes never run together; each is one command (see [Running the demos](#running-the-demos)).
 The car steers by lane following; the features only ever limit its speed or stop it.
@@ -55,7 +55,7 @@ The same AEB, fed by a front-grille lidar instead of the depth camera; everythin
 
 Left, Gazebo; middle, the AEB debug image (`AEB lidar BRAKING`) and the lane debug image; right, RViz with the lidar cloud coloured by height and the arbiter's `ctrl: aeb` label above the car.
 
-### acc: adaptive cruise behind a lead truck (in development)
+### acc: adaptive cruise behind a lead truck
 
 A lead truck drives ahead in the ego lane.
 ACC tracks it with the lidar and keeps a time gap behind it by lowering the car's speed limit; emergency braking stays with AEB, which still runs underneath.
@@ -66,7 +66,7 @@ Left, Gazebo: the sedan following the truck toward the right turn; middle, the A
 
 ACC follows the truck through the turn without contact, but it is still being validated: its gap estimate sometimes reads a few metres short for a moment, and the car then slows down behind a truck it was following steadily.
 
-### overtake: passing a slow truck through the left lane (in development)
+### overtake: passing a slow truck through the left lane
 
 On a long two-lane straight (both lanes in the same direction), a truck drives slower than the car's cruise speed in the right lane.
 ACC follows it first; once the truck is clearly slower, the gap is right and the left lane is free far enough ahead, the overtake node shifts the lane path the car follows into the left lane, passes the truck and shifts back once the car is well clear of it.
@@ -337,7 +337,7 @@ Pick a setup (vlm, aeb, lidar, acc) to see which nodes run and how sensor data, 
 
 [`local/kb/source_guide.html`](local/kb/source_guide.html) walks through each node: what one cycle does step by step, the source files it is built from, and every function with its line range and a short description, with a search over all functions.
 
-| Architecture.html | source_guide.html |
+| architecture.html | source_guide.html |
 | --- | --- |
 | ![Architecture](docs/snapshots/architecture.png) | ![Source guide](docs/snapshots/source_guide.png) |
 

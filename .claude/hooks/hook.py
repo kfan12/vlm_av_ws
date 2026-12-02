@@ -520,12 +520,14 @@ def newest_mtime(subdirs, exts=('.md', '.yaml')):
     return newest
 
 
-# the two generated knowledge-base pages, their build, and what they are built from
+# the two generated knowledge-base pages, their build, what they are built from, and the build's
+# time limit (the source guide re-parses every changed C++ translation unit with libclang, about
+# 10-15 s each in parallel, so a change to a shared header can take half a minute)
 KB_PAGES = [
     ('local/kb/architecture.html', ['python3', 'local/kb/architecture/build.py'],
-     ['src', 'tools/avkit', 'scripts', 'local/kb/index.yaml', 'local/kb/architecture']),
+     ['src', 'tools/avkit', 'scripts', 'local/kb/index.yaml', 'local/kb/architecture'], 40),
     ('local/kb/source_guide.html', ['bash', 'local/kb/source_guide/build.sh'],
-     ['src', 'tools/avkit', 'scripts', 'local/kb/source_guide']),
+     ['src', 'tools/avkit', 'scripts', 'local/kb/source_guide'], 180),
 ]
 KB_SRC_EXT = ('.cpp', '.hpp', '.h', '.py', '.yaml', '.txt', '.html', '.sh', '.xacro')
 
@@ -550,14 +552,14 @@ def kb_pages(sid):
     reports a gap (an edge with no route, a function without a description, ...) is shown to
     Claude once per session per distinct report."""
     reports = []
-    for page, cmd, sources in KB_PAGES:
+    for page, cmd, sources, limit in KB_PAGES:
         out = os.path.join(WS, page)
         if not os.path.exists(os.path.join(WS, cmd[1])):
             continue
         if os.path.exists(out) and os.stat(out).st_mtime >= newest_source(sources):
             continue
         try:
-            r = subprocess.run(cmd, cwd=WS, capture_output=True, text=True, timeout=40)
+            r = subprocess.run(cmd, cwd=WS, capture_output=True, text=True, timeout=limit)
             code, text = r.returncode, (r.stdout + r.stderr).strip()
         except subprocess.TimeoutExpired:
             code, text = 1, 'build timed out'

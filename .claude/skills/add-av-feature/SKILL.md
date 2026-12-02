@@ -1,6 +1,6 @@
 ---
 name: add-av-feature
-description: This skill should be used when the user asks to "add a safety feature", "add a speed constraint", "add a stop line / traffic light / zone limit feature", "add a new driving feature", "coordinate a new feature with the MPC", "add lane change / obstacle avoidance", or otherwise wants to extend the vlm_av_ws driving stack with new perception, safety or behavior capability. Last verified against the code 2026-11-30.
+description: This skill should be used when the user asks to "add a safety feature", "add a speed constraint", "add a stop line / traffic light / zone limit feature", "add a new driving feature", "coordinate a new feature with the MPC", "add lane change / obstacle avoidance", or otherwise wants to extend the vlm_av_ws driving stack with new perception, safety or behavior capability. Last verified against the code 2026-12-02.
 ---
 
 # Adding a new AV feature to vlm_av_ws

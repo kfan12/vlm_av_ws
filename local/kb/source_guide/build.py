@@ -1,5 +1,6 @@
-"""build.py - merge the extracted functions with the hand-written explanations and write
-the source guide page (local/kb/source_guide.html and a publishable copy)."""
+"""build.py - merge the extracted functions with the hand-written explanations and the function
+blocks from flow.py, and write the source guide page (local/kb/source_guide.html and a
+publishable copy)."""
 import json
 import os
 import re
@@ -78,11 +79,14 @@ for node, r in src['nodes'].items():
     nodes[node] = {'pkg': r['package'], 'files': r['files'], 'role': meta['role'], 'setups': meta['setups'],
                    'trigger': meta['trigger'], 'flow': flow}
 
+import flow  # noqa: E402  (after the tables above: it reads the per-file items)
+blocks, flow_problems = flow.build(src, files)
+
 groups = [(g, [n for n in names if n in nodes]) for g, names in K.GROUPS]
 extra = sorted(n for n in nodes if n not in grouped)
 if extra:
     groups.append(('Not yet grouped', extra))
-data = {'groups': groups, 'nodes': nodes, 'files': files, 'built': __import__('datetime').date.today().isoformat()}
+data = {'groups': groups, 'nodes': nodes, 'files': files, 'blocks': blocks, 'built': __import__('datetime').date.today().isoformat()}
 n_fn = sum(1 for v in files.values() for i in v['items'] if i['k'] == 'fn')
 n_doc = sum(1 for v in files.values() for i in v['items'] if i['k'] == 'fn' and i['d'])
 print(f'nodes {len(nodes)}  files {len(files)}  functions {n_fn}  described {n_doc}')
@@ -90,7 +94,11 @@ print('unresolved flow refs:', unresolved or 'none')
 print('functions without description:', missing_desc or 'none')
 
 tpl = open(os.path.join(HERE, 'template.html'), encoding='utf-8').read()
-page = tpl.replace('/*__DATA__*/null', json.dumps(data, ensure_ascii=False).replace('</', '<\\/'))
+# every listed file's text, shown under each function block; ASCII-escaped so the code's own
+# non-ASCII characters (em dashes in comments) reach the page as JSON escapes, unchanged
+data['src'] = '__SRC__'
+src_json = json.dumps({f: open(os.path.join(WS, f), encoding='utf-8').read() for f in files}, ensure_ascii=True)
+page = tpl.replace('/*__DATA__*/null', json.dumps(data, ensure_ascii=False).replace('"__SRC__"', src_json).replace('</', '<\\/'))
 assert EM not in page, 'em dash in page'
 
 if len(sys.argv) > 1:  # optional: also write the bare page for publishing as an artifact
@@ -105,7 +113,7 @@ full = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
 open(os.path.join(WS, 'local', 'kb', 'source_guide.html'), 'w', encoding='utf-8', newline='\n').write(full)
 print('wrote local/kb/source_guide.html', len(full), 'bytes')
 problems = ([f'node without a write-up: {n}' for n in no_meta] + [f'cycle step no longer resolves: {u}' for u in unresolved]
-            + [f'function without a description: {m}' for m in missing_desc])
+            + [f'function without a description: {m}' for m in missing_desc] + flow_problems)
 if problems:
     print(f'source guide: {len(problems)} problem(s)')
     print('\n'.join('  ' + p for p in problems))
