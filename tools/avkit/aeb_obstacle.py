@@ -39,6 +39,9 @@ RGBA = '0.9 0.1 0.1 1'               # red: outside lane_node's white/yellow HSV
 
 
 def detect_world():
+    """Find the running world's name from the Ignition service list; exits unless exactly one world
+    runs.
+    """
     try:
         out = subprocess.run(['ign', 'service', '-l'], capture_output=True, text=True,
                              timeout=10).stdout
@@ -53,6 +56,11 @@ def detect_world():
 
 
 def load_course(world):
+    """Load the course centre line and lane width from maps/<world>.json.
+
+    Returns:
+        (centre line as [(s, x, y)], lane width), or (None, None) without a map
+    """
     path = os.path.join(WS, 'maps', world + '.json')
     try:
         with open(path) as f:
@@ -92,6 +100,11 @@ def project(course, x, y):
 
 
 def ign_call(world, service, reqtype, req):
+    """Call an Ignition service of the world.
+
+    Returns:
+        (success, output text)
+    """
     cmd = ['ign', 'service', '-s', f'/world/{world}/{service}', '--reqtype', reqtype,
            '--reptype', 'ignition.msgs.Boolean', '--timeout', '5000', '--req', req]
     r = subprocess.run(cmd, capture_output=True, text=True)
@@ -114,6 +127,15 @@ def model_names(world):
 
 
 def wait_for(world, name, present, timeout=10.0):
+    """Poll until a model appears or disappears.
+
+    Args:
+        present: True to wait for it to appear
+        timeout: seconds
+
+    Returns:
+        True when it happened in time
+    """
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if (name in model_names(world)) == present:
@@ -123,10 +145,17 @@ def wait_for(world, name, present, timeout=10.0):
 
 
 def state_path(name):
+    """Where a spawned obstacle's state is saved (a JSON file per name)."""
     return os.path.join(STATE_DIR, name + '.json')
 
 
 def spawn(a):
+    """Spawn an obstacle box at a world position or at an arc length and lateral offset, yawed to
+    the road.
+
+    Args:
+        a: parsed command line
+    """
     world = a.world or detect_world()
     course, lane_width = load_course(world)
     size = tuple(a.size)
@@ -178,6 +207,11 @@ def spawn(a):
 
 
 def remove(a):
+    """Remove a spawned obstacle.
+
+    Args:
+        a: parsed command line
+    """
     world = a.world or detect_world()
     if a.name not in model_names(world):
         sys.exit(f'no model named {a.name} in {world}')
@@ -198,6 +232,7 @@ def remove(a):
 
 
 def main():
+    """Command line entry."""
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = ap.add_subparsers(dest='cmd', required=True)
 

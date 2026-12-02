@@ -2,6 +2,10 @@
 #include <algorithm>
 #include <cmath>
 
+// One Euler step of the kinematic bicycle model with clamped controls; speed is clamped to
+// [min_speed, max_speed].
+// @param dt step length, seconds
+// @return the state after dt
 VehicleState integrate_kinematic(
     const VehicleState &state,
     const VehicleControl &control,
@@ -17,6 +21,7 @@ VehicleState integrate_kinematic(
     return next;
 }
 
+// Clamp acceleration to [max_decel, max_accel] and steering to +-max_steer.
 VehicleControl clamp_control(const VehicleControl &control, const VehicleParams &params)
 {
     VehicleControl clamped;

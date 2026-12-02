@@ -27,6 +27,11 @@ namespace
         bool stale = true; // no message within sensor_stale_sec: not extracted, not a detection or a miss
     };
 
+    // Nearest cluster ahead (x > 0) within a lateral band around the ego centre line.
+    // @param cl clusters in base_link
+    // @param half_band half width of the band (m)
+    // @param ms extractor time to report
+    // @return its x, y and point count (x = -1 when nothing is in the band), never stale
     Nearest nearest_in_band(const std::vector<av::safety::ObstacleCluster> &cl, double half_band, double ms)
     {
         Nearest n;
@@ -43,6 +48,7 @@ namespace
         return n;
     }
 
+    // Format one result as a JSON object for the log.
     std::string json(const Nearest &n)
     {
         char b[192];
@@ -56,6 +62,8 @@ namespace
 class ObstacleProbe : public rclcpp::Node
 {
 public:
+    // Declare extrinsics, filters and the log path, subscribe to depth, lidar and ground truth, and
+    // start the sampling timer.
     ObstacleProbe() : rclcpp::Node("obstacle_probe")
     {
         double cam_x = declare_parameter("cam_x", 2.2);
@@ -109,6 +117,8 @@ public:
     }
 
 private:
+    // Run an extractor and measure its wall time.
+    // @return the clusters and the time in milliseconds
     template <class F>
     static std::pair<std::vector<av::safety::ObstacleCluster>, double> timed(F f)
     {
@@ -118,6 +128,8 @@ private:
         return {cl, ms};
     }
 
+    // Run both extractors on the latest fresh inputs, log one JSON line with the ground-truth
+    // position, and publish the markers. Nothing before the first ground truth.
     void sample()
     {
         if (!truth_)
@@ -211,6 +223,7 @@ private:
     rclcpp::TimerBase::SharedPtr timer_;
 };
 
+// Spin the node.
 int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);

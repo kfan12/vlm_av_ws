@@ -59,6 +59,7 @@ using av_feature_msgs::msg::VelocityConstraint;
 
 namespace
 {
+    // OvertakeStatus state number to its name, for the status message and the log.
     const char *state_name(uint8_t s)
     {
         switch (s)
@@ -87,6 +88,9 @@ namespace
 class OvertakeManager : public rclcpp::Node
 {
 public:
+    // Declare the mount, filter, decision, tracker, lane-memory and test-mode parameters, load the
+    // course map for the road checks, subscribe to the lane path, odometry, cloud and target speed,
+    // and create the path, constraint, status and marker publishers.
     OvertakeManager() : rclcpp::Node("overtake_manager"), tracker_(tracker_params())
     {
         // geometry - lidar_x / lidar_z mirror sedan.urdf.xacro, the half length
@@ -207,6 +211,8 @@ public:
     }
 
 private:
+    // Declare the truck tracker's parameters (gains, gate, length prior, unseen speed-up bounds,
+    // confirmation hits).
     av::overtake::TruckTracker::Params tracker_params()
     {
         av::overtake::TruckTracker::Params p;
@@ -222,6 +228,9 @@ private:
 
     // ------------------------------------------------------------ inputs
 
+    // Store the pose and speed, and advance the world-stable progress by the motion projected on
+    // the remembered lane direction (a lane change adds no progress).
+    // @param m /odom_ekf
     void on_odom(const nav_msgs::msg::Odometry &m)
     {
         const auto &q = m.pose.pose.orientation;
@@ -239,6 +248,10 @@ private:
         odom_t_ = now();
     }
 
+    // Remember the new lane frame (a rejected one marks the anchor unsteady); republish it
+    // unchanged when there is no shift, else publish the remembered lane ahead of the ego moved
+    // left by the profile. The only place the path is published.
+    // @param msg /lane/path_odom from lane_node
     void on_lane(const nav_msgs::msg::Path::ConstSharedPtr &msg)
     {
         Polyline fresh;
@@ -285,6 +298,8 @@ private:
     // Keep the perceived lane (odom) from memory_behind_m behind the ego to the
     // newest detection's end. A detection that starts more than lane_jump_gate_m
     // sideways of the remembered lane, where the two overlap, is not used.
+    // @param fresh the new lane detection (odom)
+    // @return false when the detection was rejected (too short, or past the jump gate)
     bool remember(const Polyline &fresh)
     {
         if (fresh.size() < 2)
@@ -311,6 +326,8 @@ private:
         return true;
     }
 
+    // Unit direction of the remembered lane at the projection of a point.
+    // @param q point in odom
     Eigen::Vector2d lane_dir_at(const Eigen::Vector2d &q) const
     {
         const Polyline &l = ref_lane();
@@ -318,6 +335,9 @@ private:
         return {std::cos(h), std::sin(h)};
     }
 
+    // The lane progress and the vehicle measurements are taken along: the snapshot from the
+    // manoeuvre's start while manoeuvring, the live remembered lane otherwise.
+    //
     // The lane that progress and the vehicle measurements are taken along.
     // While shifted, lane_node sees the lane from a car yawed up to about 27
     // deg and has published paths 30-40 deg off the road and 0.5-0.8 m to one
@@ -327,6 +347,9 @@ private:
     // it started, with the car still straight in its lane; the published path
     // keeps following the live lane.
     const Polyline &ref_lane() const { return ref_frozen_ ? ref_lane_ : mem_; }
+    // Once per cloud: on entering a manoeuvre (PULL_OUT, PASS, PULL_IN, ABORT) snapshot the
+    // remembered lane and extend it 200 m straight; back to IDLE, FOLLOW or INHIBIT let it go, so
+    // ref_lane() is the live lane again.
     void update_ref_lane()
     {
         const bool manoeuvre = state_ == OvertakeStatus::PULL_OUT || state_ == OvertakeStatus::PASS ||
@@ -350,6 +373,10 @@ private:
         int n;
     };
 
+    // One cloud: check the inputs are fresh (else publish nothing and the coordinator holds), sort
+    // object points into right-lane vehicle candidates and left-lane obstacles (each point
+    // projected once on the lane), then track, step the state machine and publish.
+    // @param cloud the lidar cloud in the sensor frame
     void on_cloud(const sensor_msgs::msg::PointCloud2 &cloud)
     {
         const rclcpp::Time now_t = now();
@@ -444,6 +471,7 @@ private:
     // candidates are gated: hiding a point from the left-lane check could hide
     // a real obstacle, while a vehicle missed here only means no overtake.
     // Without a map every point counts.
+    // @param q point in odom
     bool on_road(const Eigen::Vector2d &q) const
     {
         if (course_.size() < 2)
@@ -454,6 +482,12 @@ private:
     // Update the vehicle track from this cloud's candidates. Returns whether
     // the vehicle was measured. A new track is tentative until it has been
     // measured on track_confirm_hits clouds in a row; one miss drops it.
+    // @param t cloud time (s)
+    // @param cands right-lane vehicle candidates in world-stable arc length
+    // @param s_sensor world-stable arc length of the lidar
+    // @param d_ego the planned lateral shift at the ego (m, + left)
+    // @param lat_ego measured lateral offset of the ego from the lane (m, + left)
+    // @param psi_ego ego heading against the lane (rad, + left)
     bool track(double t, const std::vector<Candidate> &cands, double s_sensor, double d_ego, double lat_ego,
                double psi_ego)
     {
@@ -532,12 +566,22 @@ private:
 
     // ------------------------------------------------------------ decisions
 
+    // The cruise speed the decisions use: the lower of /maneuver/target_speed and ego_max_speed_mps
+    // (the MPC's speed cap), so a target above the cap does not make a vehicle at the ego's own
+    // speed look slow.
     double cruise() const { return std::min(cruise_, ego_max_speed_); }
+    // Length of a lateral shift at speed v: shift_time_sec x v, never below shift_min_length_m.
     double shift_length(double v) const { return std::max(shift_min_m_, v * shift_time_); }
+    // Ego front bumper to the tracked vehicle's predicted rear, along the lane (negative once
+    // alongside).
     double gap(double t) const { return tracker_.rear_at(t) - (progress_ + bumper_x_); }
+    // Ego rear bumper ahead of the vehicle's conservative front (front_bound, which assumes it sped
+    // up while unseen); the merge-back test.
     double clear(double t) const { return (progress_ - bumper_x_) - tracker_.front_bound(t); }
 
-    // ego distance the rest of the pass needs in the left lane, at cruise
+    // The distance the ego still needs in the left lane to finish the pass at cruise: closing to
+    // merge_gap_m ahead of the vehicle at the speed difference, plus one shift length to pull back
+    // in.
     double pass_distance(double t) const
     {
         const double v = cruise();
@@ -546,6 +590,8 @@ private:
         return v * rel / dv + shift_length(v);
     }
 
+    // Course length left ahead of the ego on the map's centre line (unbounded without a map), for
+    // the "enough road for a whole pass" check.
     double road_left() const
     {
         if (course_.size() < 2 || !pose_)
@@ -553,8 +599,13 @@ private:
         return course_len_ - av::geom::project_point(course_, {pose_->x, pose_->y}).s;
     }
 
+    // True when no lane frame was rejected by the jump gate in the last 2 s, i.e. the remembered
+    // lane is steady enough to start or keep a shift.
     bool anchor_ok(double t) const { return t - last_reject_t_.seconds() > 2.0; }
 
+    // Switch state, log the transition with its reason once, and remember when the state began.
+    // @param s the new OvertakeStatus state
+    // @param why reason, kept for the status message
     void enter(uint8_t s, double t, const std::string &why)
     {
         if (s != state_)
@@ -564,6 +615,12 @@ private:
         reason_ = why;
     }
 
+    // The state machine: the forced test shift, then IDLE -> FOLLOW (slower vehicle in range) ->
+    // PULL_OUT (start gates: confirm time, gap window, steady lane, free left lane, road left) ->
+    // PASS -> PULL_IN (clear by merge_gap_m) -> IDLE, with ABORT and INHIBIT.
+    // @param visible the vehicle was measured on this cloud
+    // @param left_free free length of the left lane ahead (m)
+    // @param cruise_fresh a recent /maneuver/target_speed exists
     void step(double t, bool visible, double left_free, bool cruise_fresh)
     {
         const double s_ego = progress_;
@@ -716,12 +773,17 @@ private:
     // has to be free that far; but an object it does see, nearer than `need`,
     // blocks however far out it is (left_free is check range + 10 when nothing
     // was seen, see on_cloud).
+    // @param left_free free length of the left lane ahead (m)
+    // @param need distance the pass needs (m)
     bool left_blocked(double left_free, double need) const
     {
         const bool seen = left_free < left_check_range_ + 10.0;
         return left_free < std::min(need, left_check_range_) || (seen && left_free < need);
     }
 
+    // Why a pass in progress must be given up: the vehicle sped up, the left lane is blocked within
+    // the needed distance, or the lane anchor is unsteady.
+    // @return the reason, or nullptr to carry on
     const char *abort_reason(double t, double left_free) const
     {
         if (tracker_.speed() > cruise() - abort_delta_v_)
@@ -733,8 +795,13 @@ private:
         return nullptr;
     }
 
+    // Enter ABORT with the given reason.
     void start_abort(double t, const char *why) { enter(OvertakeStatus::ABORT, t, std::string("abort: ") + why); }
 
+    // The speed cap per state: in PULL_OUT keep the nose behind the vehicle until the ego clears
+    // its side, in PASS stop short of a blocked left lane, in ABORT fall back below the vehicle's
+    // speed; no cap otherwise.
+    // @return the cap in m/s, or kNoCap
     double cap(double t, double left_free) const
     {
         const double vt = tracker_.speed();
@@ -761,6 +828,8 @@ private:
 
     // ------------------------------------------------------------ outputs
 
+    // Publish the VelocityConstraint (valid constraint_validity_sec, 0.3 s by default, so a silent
+    // node holds the car), the OvertakeStatus and the markers, all stamped with the node clock.
     void publish(const rclcpp::Time &now_t, bool visible, double left_free)
     {
         const double t = now_t.seconds();
@@ -804,6 +873,8 @@ private:
         publish_markers(now_t);
     }
 
+    // RViz markers: the vehicle's predicted footprint on the right lane (green measured, orange
+    // predicted) and a state label above the ego.
     void publish_markers(const rclcpp::Time &now_t)
     {
         visualization_msgs::msg::MarkerArray arr;
@@ -902,6 +973,7 @@ private:
     rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr pub_markers_;
 };
 
+// Spin the node.
 int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);

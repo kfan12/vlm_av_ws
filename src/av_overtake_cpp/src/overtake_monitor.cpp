@@ -37,7 +37,7 @@ using av_feature_msgs::msg::OvertakeStatus;
 
 namespace
 {
-    // image colours are RGB (the frame is rgb8)
+    // The banner and ribbon colour of an overtake state (RGB, the frame is rgb8).
     cv::Scalar state_color(uint8_t s)
     {
         switch (s)
@@ -62,6 +62,9 @@ namespace
 class OvertakeMonitor : public rclcpp::Node
 {
 public:
+    // Declare the camera extrinsic and intrinsic parameters (mirroring the xacro, intrinsics
+    // derived) and the drawing ones, subscribe to the RGB frame, odometry, lane and overtake paths,
+    // status and markers, and create the best-effort /overtake/debug_image publisher.
     OvertakeMonitor() : rclcpp::Node("overtake_monitor")
     {
         // camera extrinsic/intrinsic - mirrors sedan.urdf.xacro like every image
@@ -108,8 +111,11 @@ public:
     }
 
 private:
+    // Whether an input arrived within stale_sec; stale inputs are not drawn.
     bool fresh(const rclcpp::Time &t) const { return (now() - t).seconds() < stale_sec_; }
 
+    // Keep overtake_manager's vehicle cube from the latest marker array.
+    //
     // overtake_manager draws the vehicle as its CUBE (id 0); no cube in a fresh
     // array means no confirmed track
     void on_markers(const visualization_msgs::msg::MarkerArray &arr)
@@ -121,6 +127,8 @@ private:
         truck_t_ = now();
     }
 
+    // Project a base_link point into the image.
+    // @return the pixel, or nullopt when it is behind the camera
     std::optional<cv::Point> to_pixel(const Eigen::Vector3d &p_base) const
     {
         auto uv = av::proj::base_to_pixel(pin_, T_base_cam_, p_base);
@@ -129,7 +137,8 @@ private:
         return cv::Point(static_cast<int>(std::lround(uv->x())), static_cast<int>(std::lround(uv->y())));
     }
 
-    // an odom path in base_link, cut to the part ahead of the camera and within range
+    // An odom path in base_link with the given pose, cut to the part ahead of the camera and within
+    // draw_range_m.
     Polyline to_base(const nav_msgs::msg::Path &p, const av::proj::Pose2d &ego) const
     {
         Polyline out;
@@ -142,6 +151,9 @@ private:
         return out;
     }
 
+    // Draw a ground polyline (z = 0) through the points in front of the camera.
+    // @param pl polyline in base_link
+    // @param thick line width in pixels
     void draw_line(cv::Mat &img, const Polyline &pl, const cv::Scalar &col, int thick) const
     {
         std::vector<cv::Point> px;
@@ -152,7 +164,8 @@ private:
             cv::polylines(img, std::vector<std::vector<cv::Point>>{px}, false, col, thick, cv::LINE_AA);
     }
 
-    // the path as a ribbon of the ego's width: what the car is being steered along
+    // The path as a translucent ribbon of the ego's width, its width taken across a 3 m chord as
+    // offset_path does, plus its centre line.
     void draw_ribbon(cv::Mat &img, const Polyline &pl, const cv::Scalar &col) const
     {
         if (pl.size() < 2)
@@ -187,7 +200,8 @@ private:
         draw_line(img, pl, col, 2);
     }
 
-    // the vehicle's box, bottom and top rectangles plus the vertical edges in view
+    // The vehicle's box from the marker cube: bottom and top rectangles and the vertical edges in
+    // view, in the marker's colour.
     void draw_truck(cv::Mat &img, const av::proj::Pose2d &ego) const
     {
         if (!truck_ || !fresh(truck_t_))
@@ -221,6 +235,8 @@ private:
         }
     }
 
+    // Per RGB frame: lane centre, path ribbon, vehicle box and the status banner, published on
+    // /overtake/debug_image; a drawing error is logged and skipped.
     void on_rgb(const sensor_msgs::msg::Image &rgb)
     {
         if (rgb.encoding != "rgb8" || !odom_)
@@ -312,6 +328,7 @@ private:
     rclcpp::Publisher<sensor_msgs::msg::Image>::SharedPtr pub_image_;
 };
 
+// Spin the node.
 int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);

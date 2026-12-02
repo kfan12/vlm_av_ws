@@ -168,6 +168,7 @@ public:
     // injected here each control tick when a fresh setpoint is available. Negative
     // values are clamped to 0 (never command reverse); the QP/stand-in still clamps
     // the resulting speed to [0, max_speed].
+    // @param target_speed m/s
     void set_target_speed(double target_speed)
     {
         mp_.target_speed = std::max(0.0, target_speed);
@@ -177,6 +178,7 @@ public:
     // chord to the lookahead point cuts INSIDE curves by ~L^2/2R, so turns want a
     // short lookahead while straights want a long, noise-averaging one). Injected
     // per control tick from the planner's /maneuver/state, like the speed above.
+    // @param lookahead_m metres; <= 0 falls back to the local tangent
     void set_lookahead(double lookahead_m)
     {
         mp_.lookahead_m = std::max(0.0, lookahead_m);

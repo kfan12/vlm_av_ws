@@ -42,15 +42,20 @@ namespace av::overtake
             int confirm_hits = 5;          // measurements (the start included) before the track counts
         };
 
-        // explicitly construct with parameters
+        // Keep the parameters; no track exists until start().
         explicit TruckTracker(const Params &p) : p_(p) {}
-        // tracked: a track exists, confirmed or still tentative. confirmed: it
-        // has been measured confirm_hits times, so it is a vehicle and not a
-        // one- or two-cloud cluster; only a confirmed track may drive decisions.
+        // Whether a vehicle track exists, confirmed or still tentative.
         bool tracked() const { return tracked_; }
+        // Whether the track has been measured confirm_hits times (start included), so it is a
+        // vehicle and not a one- or two-cloud cluster; only a confirmed track may drive decisions.
         bool confirmed() const { return tracked_ && hits_ >= p_.confirm_hits; }
+        // Drop the track.
         void reset() { tracked_ = false; }
 
+        // Start a tentative track at a measured rear position, with the length prior and one hit.
+        // @param t measurement time (s)
+        // @param s_rear rear position, world-stable arc length (m)
+        // @param v_init initial speed along the lane (m/s)
         void start(double t, double s_rear, double v_init)
         {
             tracked_ = true;
@@ -61,8 +66,13 @@ namespace av::overtake
             length_seen_ = false;
             hits_ = 1;
         }
+        // Predicted rear position at time t (constant speed from the last update).
         double rear_at(double t) const { return s_rear_ + v_ * (t - t_); }
+        // Predicted front position at time t (rear + length).
         double front_at(double t) const { return rear_at(t) + length_; }
+        // The front the vehicle could have reached by time t had it accelerated unseen at
+        // accel_bound up to speed_gain_bound faster: a bounded margin, so the merge decision always
+        // terminates.
         double front_bound(double t) const
         {
             const double dt = std::max(0.0, t - t_);
@@ -73,12 +83,18 @@ namespace av::overtake
                                      : 0.5 * a * t_ramp * t_ramp + p_.speed_gain_bound * (dt - t_ramp);
             return front_at(t) + extra;
         }
+        // Estimated speed along the lane (m/s).
         double speed() const { return v_; }
+        // Measured length, or the prior until the whole side has been seen.
         double length() const { return length_; }
+        // Time since the last accepted measurement (s).
         double blind_sec(double t) const { return t - t_; }
 
         // The residual a measurement would have, without applying it (for
         // choosing among candidates).
+        // @param z_rear measured rear position, if seen
+        // @param z_front measured front position, if seen
+        // @return measured rear minus predicted rear, or nullopt when neither is given
         std::optional<double> residual(double t, std::optional<double> z_rear,
                                        std::optional<double> z_front) const
         {
@@ -93,6 +109,10 @@ namespace av::overtake
         // it is not at least min_update_dt_s newer than the last one: a repeated
         // or out-of-order stamp would otherwise divide the residual by a near-zero
         // dt and throw the speed estimate off.
+        // @param t cloud time (s)
+        // @param z_rear measured rear position, if seen
+        // @param z_front measured front position, if seen; with the rear it also measures the
+        //        length
         bool update(double t, std::optional<double> z_rear, std::optional<double> z_front)
         {
             const auto z = to_rear(z_rear, z_front);
@@ -121,6 +141,9 @@ namespace av::overtake
         }
 
     private:
+        // Turn a rear and/or front measurement into a rear position (front minus the length when
+        // only the front corner is seen).
+        // @return nullopt when neither is given
         std::optional<double> to_rear(std::optional<double> z_rear, std::optional<double> z_front) const
         {
             if (z_rear)

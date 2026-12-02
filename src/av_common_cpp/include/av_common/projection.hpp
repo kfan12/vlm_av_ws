@@ -15,17 +15,25 @@ namespace av::proj
     struct Pinhole
     {
         double fx = 0, fy = 0, cx = 0, cy = 0;
+        // Build a pinhole from a CameraInfo K matrix. Only for a consistency check: the nodes
+        // derive their intrinsics from image size and horizontal_fov, never from camera_info.
         static Pinhole from_info(const sensor_msgs::msg::CameraInfo &info)
         {
             return {info.k[0], info.k[4], info.k[2], info.k[5]};
         }
 
+        // True once both focal lengths are set (above 1 pixel).
         bool valid() const
         {
             return fx > 1.0 && fy > 1.0;
         }
     };
 
+    // Back-project a pixel at a depth to a 3-D point in the camera optical frame (z forward, x
+    // right, y down).
+    // @param u pixel column
+    // @param v pixel row
+    // @param depth depth along the optical axis, metres
     inline Eigen::Vector3d pixel_depth_to_camera(const Pinhole &p, double u, double v, double depth)
     {
         return {(u - p.cx) * depth / p.fx,
@@ -34,6 +42,10 @@ namespace av::proj
     }
 
     // T_base_cam maps Optical frame to base_link frame, given a pitch-down camera mount angle (radians)
+    // @param cam_x camera origin x in base_link (metres)
+    // @param cam_y camera origin y in base_link
+    // @param cam_z camera origin z in base_link
+    // @param mount_pitch downward pitch of the mount, radians
     inline Eigen::Isometry3d make_T_base_cam(double cam_x, double cam_y, double cam_z, double mount_pitch)
     {
         // optical -> camera link: opt z -> cam x, opt x -> cam -y, opt y -> cam -z
@@ -51,6 +63,8 @@ namespace av::proj
         return T_base_cam;
     }
     // base_link -> pixel (for map-gated ROIs). nullopt when behind the camera.
+    // @param p_base point in base_link
+    // @return pixel (u, v), or nullopt when the point is less than 0.3 m in front of the camera
     inline std::optional<Eigen::Vector2d> base_to_pixel(
         const Pinhole &p, const Eigen::Isometry3d &T_base_cam,
         const Eigen::Vector3d &p_base)
@@ -65,12 +79,14 @@ namespace av::proj
     struct Pose2d
     {
         double x = 0, y = 0, yaw = 0;
+        // Transform a base_link point into odom with this pose (x, y, yaw).
         Eigen::Vector2d odom_of(const Eigen::Vector2d &p_base) const
         {
             double c = std::cos(yaw), s = std::sin(yaw);
             return {x + c * p_base.x() - s * p_base.y(),
                     y + s * p_base.x() + c * p_base.y()};
         }
+        // Transform an odom point into base_link with this pose (the inverse of odom_of).
         Eigen::Vector2d base_of(const Eigen::Vector2d &p_odom) const
         {
             double c = std::cos(yaw), s = std::sin(yaw);

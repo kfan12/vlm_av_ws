@@ -53,11 +53,18 @@ from vlm_planner_py.maneuver import ManeuverStateMachine, STRAIGHT, LEFT, RIGHT,
 from vlm_planner_py.img_convert import img_msg_to_bgr, img_msg_to_depth, bgr_to_img_msg
 
 def depth_msg_to_m(msg):
-    """sensor_msgs/Image depth → float32 metres array (row-padding aware)."""
+    """sensor_msgs/Image depth → float32 metres array (row-padding aware).
+
+    Args:
+        msg: depth image, 32FC1 metres or 16UC1 millimetres
+    """
     return img_msg_to_depth(msg)
 
 class SignManeuverNode(Node):
     def __init__(self):
+        """Declare parameters, build the label latch and the maneuver state machine, subscribe to
+        RGB, depth, lane path, odometry and the VLM label, and start the tick timer.
+        """
         super().__init__('sign_maneuver')
         p = self.declare_parameter
 
@@ -210,21 +217,28 @@ class SignManeuverNode(Node):
 
     # ------------------------------------------------------------- callbacks
     def _rgb_cb(self, m):
+        """Store the latest RGB frame."""
         self.rgb = m
 
     def _depth_cb(self, m):
+        """Store the latest depth frame."""
         self.depth = m
 
     def _lane_cb(self, m):
+        """Store the latest lane path as (x, y) points in odom."""
         self.lane_pts = [(ps.pose.position.x, ps.pose.position.y) for ps in m.poses]
 
     def _odom_cb(self, m):
+        """Store the latest pose as (x, y, yaw) in odom."""
         q = m.pose.pose.orientation
         yaw = math.atan2(2 * (q.w * q.z + q.x * q.y),
                          1 - 2 * (q.y * q.y + q.z * q.z))
         self.pose = (m.pose.pose.position.x, m.pose.pose.position.y, yaw)
 
     def _label_cb(self, m):
+        """Offer a VLM label to the latch with its capture stamp (JSON {"sign", "stamp"}, or a
+        legacy plain string without a stamp), and log accepted or rejected sign labels.
+        """
         try:
             d = json.loads(m.data)
             label, t_cap = d.get('sign'), d.get('stamp')
@@ -240,11 +254,21 @@ class SignManeuverNode(Node):
 
     # ------------------------------------------------------------- geometry
     def _base_to_odom(self, bx, by):
+        """Transform a base_link point into odom with the current pose.
+
+        Returns:
+            numpy array (x, y)
+        """
         x, y, yaw = self.pose
         c, s = math.cos(yaw), math.sin(yaw)
         return np.array([x + c * bx - s * by, y + s * bx + c * by])
 
     def _odom_to_base(self, pt):
+        """Transform an odom point into base_link with the current pose.
+
+        Returns:
+            tuple (x, y)
+        """
         x, y, yaw = self.pose
         dx, dy = pt[0] - x, pt[1] - y
         c, s = math.cos(-yaw), math.sin(-yaw)
@@ -257,7 +281,12 @@ class SignManeuverNode(Node):
         res, dilated one stride cell to absorb minor RGB/depth misalignment)
         that are sign-coloured (red octagon / yellow diamond). The two means
         are for diagnosing a near-zero frac: blue-ish -> channel swap; dark ->
-        raise v_min / lower it; grey -> the footprint is off the sign."""
+        raise v_min / lower it; grey -> the footprint is off the sign.
+
+        Args:
+            bgr: full-resolution camera frame
+            sel_stride: the blob's mask at depth stride resolution
+        """
         st = self.stride
         H, W = bgr.shape[:2]
         m = np.repeat(np.repeat(sel_stride, st, 0), st, 1)[:H, :W].astype(np.uint8)
@@ -279,7 +308,12 @@ class SignManeuverNode(Node):
         """Elevated blobs in the depth image → list of (bx, by, bbox_px, npts),
         bbox in FULL-RES pixel coords. Vectorized at stride resolution. When
         rgb_bgr is given and the colour gate is on, blobs whose RGB footprint
-        is not mostly red/yellow are dropped (buildings, poles, foliage)."""
+        is not mostly red/yellow are dropped (buildings, poles, foliage).
+
+        Args:
+            depth_m: depth image in metres
+            rgb_bgr: the matching camera frame, or None to skip the colour gate
+        """
         st = self.stride
         d = depth_m[::st, ::st]
         h, w = d.shape
@@ -326,6 +360,12 @@ class SignManeuverNode(Node):
 
     # ------------------------------------------------------------- main tick
     def _tick(self):
+        """One planning tick: detect boards, update the tracked board and its distance (free it once
+        it passes behind), record the frame for label attribution and lock the label near the
+        board, arm and commit the maneuver, release it on a straight lane, then publish
+        /maneuver/target_speed, /maneuver/state and the JSON summary. Nothing before the first
+        pose.
+        """
         if self.pose is None:
             return
         now = self.get_clock().now().nanoseconds * 1e-9
@@ -431,7 +471,12 @@ class SignManeuverNode(Node):
             self._publish_debug_image(out, speed)
 
     def _publish_debug_image(self, out, speed):
-        """Raw camera frame + board boxes + Qwen ROI + FSM/label/speed readout."""
+        """Raw camera frame + board boxes + Qwen ROI + FSM/label/speed readout.
+
+        Args:
+            out: this tick's JSON summary
+            speed: the published target speed
+        """
         if self.rgb_bgr is not None:
             frame = self.rgb_bgr.copy()
         else:
@@ -511,7 +556,13 @@ class SignManeuverNode(Node):
 
     def _update_board(self, boards, now, frame_t):
         """Track ONE board: nearest detection ahead; identity sticky within
-        match_radius; a locked label freezes the identity (v1 label-lock)."""
+        match_radius; a locked label freezes the identity (v1 label-lock).
+
+        Args:
+            boards: this frame's detections from _detect_boards
+            now: node time (s)
+            frame_t: the depth frame's capture stamp (s)
+        """
         if not boards:
             if self.board_odom is not None:
                 gone = now - self.board_seen_t
@@ -570,6 +621,7 @@ class SignManeuverNode(Node):
 
 
 def main(args=None):
+    """Spin the node."""
     rclpy.init(args=args)
     node = SignManeuverNode()
     try:

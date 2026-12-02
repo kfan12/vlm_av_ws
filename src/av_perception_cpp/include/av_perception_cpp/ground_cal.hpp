@@ -35,6 +35,13 @@
 namespace av::percep
 {
 
+    // Estimate the camera pitch from depth at nine fixed pixels on the road ahead, assuming flat
+    // ground; pixels whose depth is out of range or does not fit the ground model are skipped.
+    // @param depth32f depth image in metres
+    // @param pin derived intrinsics
+    // @param cam_z camera height above the road (m)
+    // @return the median pitch in radians (down positive), or nullopt with fewer than three ground
+    //        pixels
     inline std::optional<double> estimate_pitch(const cv::Mat &depth32f,
                                                 const av::proj::Pinhole &pin,
                                                 double cam_z)
@@ -62,6 +69,11 @@ namespace av::percep
         return est[est.size() / 2];
     }
 
+    // Derive the intrinsics from image size and horizontal FOV: fx = fy = (w/2)/tan(hfov/2),
+    // principal point at the image centre. The nodes use this, never camera_info.
+    // @param w image width (px)
+    // @param h image height (px)
+    // @param hfov horizontal field of view (rad)
     inline av::proj::Pinhole pinhole_from_config(int w, int h, double hfov)
     {
         double fx = (w / 2.0) / std::tan(hfov / 2.0);

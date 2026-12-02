@@ -40,6 +40,9 @@ enum class AebState : uint8_t
 class AebNode : public rclcpp::Node
 {
 public:
+    // Declare camera and lidar extrinsics, footprint, braking and timing parameters, pick the
+    // sensor from obstacle_source, subscribe only to that sensor plus odometry, the MPC path and
+    // the nominal command (and the RGB image for the debug view), and start the timer at rate_hz.
     AebNode() : rclcpp::Node("aeb_node")
     {
         // camera extrinsic/intrinsic - mirrors sedan.urdf.xacro, the same
@@ -164,11 +167,13 @@ public:
     }
 
 private:
+    // How long the corridor has been free of concern (no risk and no warning), in seconds.
     double seconds_clear() const
     {
         return clear_count_ / std::max(1.0, rate_hz_);
     }
 
+    // Human-readable reason for the current state, for AebStatus.reason.
     std::string reason_string() const
     {
         switch (state_)
@@ -199,6 +204,10 @@ private:
     // is huge and d_safe is just distance_offset_m, so "no concern" is true
     // with an obstacle 1.5 m ahead - releasing on that would hand control back
     // to the nominal controller in front of the obstacle.
+    // @param risk_now TTC below brake_ttc and distance below d_safe this tick
+    // @param warn_now TTC below warning_ttc or distance below 1.5 d_safe this tick
+    // @param obstacle_in_corridor any cluster in the corridor this tick
+    // @param v ego speed (m/s)
     void step_state(bool risk_now, bool warn_now, bool obstacle_in_corridor, double v)
     {
         bool any_concern = risk_now || warn_now;
@@ -248,6 +257,9 @@ private:
         }
     }
 
+    // Enter FAULT (remembering a latched BRAKING or STOP_HOLD to resume), publish a FAULT status
+    // with distance -1 and TTC 1e9, a zero command and the debug image.
+    // @param reason which input was stale or missing
     void publish_fault(const std::string &reason)
     {
         if (state_ == AebState::BRAKING || state_ == AebState::STOP_HOLD)
@@ -268,6 +280,8 @@ private:
         publish_debug_image(o);
     }
 
+    // One AEB cycle: freshness checks, clusters, the two predicted paths, corridor check, TTC and
+    // safe distance, state step, status, command and debug outputs.
     void tick()
     {
 
@@ -401,6 +415,7 @@ private:
         std::string reason;
     };
 
+    // State enum to text.
     static const char *state_name(AebState s)
     {
         switch (s)
@@ -421,6 +436,7 @@ private:
         return "?";
     }
 
+    // State enum to the overlay colour (RGB, the image is rgb8).
     static cv::Scalar state_color(AebState s) // rgb8
     {
         switch (s)
@@ -440,6 +456,8 @@ private:
         }
     }
 
+    // Project a base_link point into the debug image.
+    // @return the pixel, or nullopt when it is behind the camera or wildly outside the image
     std::optional<cv::Point> to_pixel(double x, double y, double z) const
     {
         auto uv = av::proj::base_to_pixel(pin_, T_base_cam_, {x, y, z});
@@ -451,6 +469,11 @@ private:
     // Ground-plane outline of the swept corridor along `path`, from arc length
     // s0 (bumper + longitudinal margin, where check_corridor's distances start)
     // to the path end, half_w either side - the region check_corridor tests.
+    // @param path predicted path in base_link
+    // @param s0 arc length where the corridor starts
+    // @param half_w half width of the corridor
+    // @return polygon in pixels (left edge out, right edge back), empty when fewer than two
+    //        sections project
     std::vector<cv::Point> corridor_polygon(const av::geom::Polyline &path, double s0, double half_w) const
     {
         std::vector<cv::Point> left, right;
@@ -486,7 +509,8 @@ private:
         return left;
     }
 
-    // point + unit tangent at arc length s along path (nullopt past its end)
+    // Point and unit tangent at arc length s along a path.
+    // @return nullopt past the path end
     static std::optional<std::pair<Eigen::Vector2d, Eigen::Vector2d>> point_at(
         const av::geom::Polyline &path, double s)
     {
@@ -635,12 +659,17 @@ private:
         }
     }
 
+    // RViz markers: one sphere per cluster on /safety/aeb/debug_obstacles and the corridor box on
+    // /safety/aeb/debug_corridor.
+    //
     // Both arrays carry the stamp of the depth frame the clusters came from.
     // RViz looks the marker's frame up at exactly that stamp and does not
     // wait; now() is always newer than the latest odom -> base_link (the EKF's
     // TF trails by tens of ms), so now()-stamped markers failed with "Lookup
     // would require extrapolation into the future". The corridor box shares
     // the stamp so it is drawn at the same pose as the obstacles.
+    // @param clusters this tick's clusters in base_link
+    // @param stamp the sensor frame's stamp
     void publish_debug_markers(const std::vector<av::safety::ObstacleCluster> &clusters,
                                const builtin_interfaces::msg::Time &stamp)
     {
@@ -741,6 +770,7 @@ private:
     rclcpp::Subscription<sensor_msgs::msg::PointCloud2>::SharedPtr sub_cloud_;
 };
 
+// Spin the node.
 int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);

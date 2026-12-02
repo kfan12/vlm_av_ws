@@ -18,6 +18,12 @@ namespace av::safety
         int min_cluster_points = 3;
     };
 
+    // Filter the lidar cloud with the same height and lateral limits as the depth path (range from
+    // the lidar parameters) and cluster it on the same voxel grid.
+    // @param cloud the cloud in the sensor frame
+    // @param lp lidar mount, range limits and its own minimum cluster size
+    // @param fp the shared height, lateral and voxel limits
+    // @return clusters in base_link, centroid x = nearest point
     inline std::vector<ObstacleCluster> extract_lidar_clusters(const sensor_msgs::msg::PointCloud2 &cloud,
                                                                const LidarParams &lp,
                                                                const ObstacleFilterParams &fp)

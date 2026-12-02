@@ -24,6 +24,8 @@ using av_feature_msgs::msg::AebStatus;
 class ControlArbiter : public rclcpp::Node
 {
 public:
+    // Declare the timeouts and output clamps, subscribe to the MPC and AEB commands, the AEB status
+    // and the manual e-stop, and start the arbitration timer at arbiter_rate_hz (40 Hz by default).
     ControlArbiter()
         : Node("control_arbiter")
     {
@@ -75,11 +77,13 @@ public:
     }
 
 private:
+    // True when the speed and yaw rate of a command are finite (no NaN or infinity).
     static bool finite_twist(const geometry_msgs::msg::Twist &t)
     {
         return std::isfinite(t.linear.x) && std::isfinite(t.angular.z);
     }
 
+    // Clamp speed to [0, max_speed_mps] (never reverse) and the yaw rate to +-max_yaw_rate_radps.
     geometry_msgs::msg::Twist clamp(geometry_msgs::msg::Twist t) const
     {
         t.linear.x = std::clamp(t.linear.x, 0.0, max_speed_);
@@ -87,26 +91,36 @@ private:
         return t;
     }
 
+    // True when an MPC command arrived within mpc_timeout_sec and is finite.
     bool mpc_fresh() const
     {
         return mpc_t_.nanoseconds() > 0 && (now() - mpc_t_).seconds() < mpc_timeout_ && finite_twist(mpc_cmd_);
     }
 
+    // True when an AEB command arrived within aeb_cmd_timeout_sec and is finite.
     bool aeb_cmd_fresh() const
     {
         return aeb_cmd_t_.nanoseconds() > 0 && (now() - aeb_cmd_t_).seconds() < aeb_cmd_timeout_ && finite_twist(aeb_cmd_);
     }
 
+    // True when an AEB status arrived within aeb_status_timeout_sec.
     bool aeb_status_fresh() const
     {
         return aeb_status_t_.nanoseconds() > 0 && (now() - aeb_status_t_).seconds() < aeb_status_timeout_;
     }
 
+    // True when a recent e-stop message (within estop_timeout_sec) says active; no message means
+    // not stopped.
     bool estop_fresh_and_active() const
     {
         return estop_t_.nanoseconds() > 0 && (now() - estop_t_).seconds() < estop_timeout_ && estop_active_;
     }
 
+    // Publish the clamped command on /cmd_vel, the source name and a coloured RViz label riding on
+    // the car (green mpc, orange aeb, red anything else), and log every change of source.
+    // @param cmd the command of the winning channel (a zero Twist for a stop)
+    // @param source name of the winning channel: estop, aeb, fault_aeb_cmd_stale, fault_aeb_status,
+    //        mpc or stop_no_fresh_source
     void publish(const geometry_msgs::msg::Twist &cmd, const std::string &source)
     {
         pub_cmd_->publish(clamp(cmd));
@@ -152,6 +166,8 @@ private:
         }
     }
 
+    // The priority chain, first match wins: e-stop, AEB emergency (needs a fresh command too),
+    // fault (AEB status missing or in FAULT), the MPC command, and a stop when nothing is fresh.
     void tick()
     {
         // 1. manual e-stop        -> immediate stop
@@ -227,6 +243,7 @@ private:
     rclcpp::TimerBase::SharedPtr timer_;
 };
 
+// Spin the node.
 int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);

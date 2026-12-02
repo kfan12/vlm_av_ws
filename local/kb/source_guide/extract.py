@@ -8,6 +8,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cpp_scan
+import docparse
 
 WS = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 os.chdir(WS)
@@ -93,30 +94,31 @@ def py_functions(path):
     tree = ast.parse(src)
     out = []
 
-    def doc(n):
-        d = ast.get_docstring(n)
-        return ' '.join(d.split()) if d else ''
+    lines = src.split('\n')
 
-    def comment(n):
-        lines = src.split('\n')
-        j = n.lineno - 2
-        c = []
+    def doc(n):
+        """The docstring, else the # comment right above the def, split by docparse."""
+        d = ast.get_docstring(n)
+        if d:
+            return docparse.parse(d.split('\n'), py_doc=True)
+        j, c = n.lineno - 2, []
         while j >= 0 and lines[j].strip().startswith('#'):
-            c.insert(0, lines[j].strip().lstrip('#').strip())
+            s = lines[j].strip()[1:]
+            c.insert(0, s[1:] if s.startswith(' ') else s)
             j -= 1
-        return ' '.join(c)
+        return docparse.parse(c)
 
     def args(n):
         return ', '.join(a.arg for a in n.args.args)
 
     for n in tree.body:
         if isinstance(n, ast.ClassDef):
-            out.append({'kind': 'class', 'name': n.name, 'line': n.lineno, 'end': n.end_lineno, 'sig': f'class {n.name}', 'doc': doc(n) or comment(n)})
+            out.append({'kind': 'class', 'name': n.name, 'line': n.lineno, 'end': n.end_lineno, 'sig': f'class {n.name}', **doc(n)})
             for m in n.body:
                 if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    out.append({'kind': 'fn', 'name': f'{n.name}.{m.name}', 'line': m.lineno, 'end': m.end_lineno, 'sig': f'def {m.name}({args(m)})', 'doc': doc(m) or comment(m)})
+                    out.append({'kind': 'fn', 'name': f'{n.name}.{m.name}', 'line': m.lineno, 'end': m.end_lineno, 'sig': f'def {m.name}({args(m)})', **doc(m)})
         elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            out.append({'kind': 'fn', 'name': n.name, 'line': n.lineno, 'end': n.end_lineno, 'sig': f'def {n.name}({args(n)})', 'doc': doc(n) or comment(n)})
+            out.append({'kind': 'fn', 'name': n.name, 'line': n.lineno, 'end': n.end_lineno, 'sig': f'def {n.name}({args(n)})', **doc(n)})
     return out, (ast.get_docstring(tree) or '').strip()
 
 

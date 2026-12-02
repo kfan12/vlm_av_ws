@@ -11,6 +11,12 @@ _processor = None
 
 def load_vlm_model(model_name: str, device: str = 'cuda', torch_dtype: str = 'float16',
                    do_image_splitting: bool = False):
+    """Load a generic VLM and processor (the older path; the node uses load_qwen_model). Cached
+    module-globally: a second call returns the loaded pair.
+
+    Args:
+        torch_dtype: "float16" or anything else for float32
+    """
     global _model, _processor
     if _model is not None:
         print(f"Model already loaded: {model_name} on device: {device} with dtype: {torch_dtype}")

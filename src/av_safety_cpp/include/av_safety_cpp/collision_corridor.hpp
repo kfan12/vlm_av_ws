@@ -27,8 +27,11 @@ namespace av::safety
     // along its final heading to this arc length. Without it the path collapses
     // to a point at standstill and a stopped car sees nothing in front of it
     // (measured: barrier 1.6 m ahead of the bumper read as "clear").
-
-    // using Polyline = std::vector<Eigen::Vector2d>;
+    // @param v ego speed (m/s)
+    // @param yaw_rate ego yaw rate (rad/s)
+    // @param t_horizon prediction time (s)
+    // @param dt step (s)
+    // @return the predicted centre line in base_link, starting at the origin
     inline av::geom::Polyline kinematic_prediction(
         double v, double yaw_rate, double t_horizon, double dt, double min_length_m = 0.0)
     {
@@ -60,12 +63,16 @@ namespace av::safety
         Eigen::Vector2d nearest_point{0, 0};
     };
 
+    // Sweep the vehicle half-width plus lateral margin along a path from the front bumper plus
+    // margin, and return the nearest cluster inside it with its arc-length distance.
+    //
     // path: predicted ego centerline in base_link (ego at s=0). clusters: from
     // extract_clusters, also base_link. The footprint rides the path like a
     // rectangle extruded along it: a cluster counts as "in corridor" if its
     // lateral offset from its OWN foot point on the path is within half the
     // vehicle width + margin.
-
+    // @param fp vehicle size and the lateral and longitudinal margins
+    // @return whether any cluster is in the corridor, the nearest one's index, distance and point
     inline CorridorResult check_corridor(
         const av::geom::Polyline &path,
         const std::vector<ObstacleCluster> &clusters,

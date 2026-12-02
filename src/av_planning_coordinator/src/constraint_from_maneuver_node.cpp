@@ -21,6 +21,8 @@ using av_feature_msgs::msg::VelocityConstraint;
 class ConstraintFromManeuver : public rclcpp::Node
 {
 public:
+    // Declare the source name, validity window and rate, subscribe to /maneuver/target_speed and
+    // /maneuver/state, and start the publish timer on the node clock.
     ConstraintFromManeuver() : Node("constraint_from_maneuver")
     {
         source_ = declare_parameter("source", std::string("vlm_sign"));
@@ -46,6 +48,8 @@ public:
     }
 
 private:
+    // Publish the latest target speed as a priority-3 VelocityConstraint, valid until
+    // validity_window_sec after that speed arrived; nothing before the first target speed.
     void tick()
     {
         if (speed_t_.nanoseconds() == 0)
@@ -78,6 +82,7 @@ private:
     rclcpp::TimerBase::SharedPtr timer_;
 };
 
+// Spin the node.
 int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);

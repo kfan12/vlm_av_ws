@@ -6,6 +6,7 @@
 
 namespace
 {
+    // Wrap an angle into [-pi, pi].
     inline double wrap_pi(double angle)
     {
         while (angle > M_PI)
@@ -16,17 +17,28 @@ namespace
     }
 } // namespace
 
+// Store the vehicle and MPC parameters; the QP is built per Solve call.
 MpcSolver::MpcSolver(const VehicleParams &vehicle_params, const MpcParams &mpc_params)
     : vp_(vehicle_params), mp_(mpc_params)
 {
 }
 
+// Build the error-state QP (lateral, heading and speed error, plus the lagged steering angle when
+// steer_tau > 0) over N steps: reference heading from a centred chord, curvature, linearized
+// dynamics, input and rate bounds, then solve with OSQP. Points past the perceived path end get no
+// lateral weight.
+//
 // Build and solve the linearized MPC as a QP problem.
 // State error:[e_lat,e_head,e_speed] (+ delta_act, the actual steering angle,
 // when the actuator-lag model is on - MpcParams::steer_tau > 0)
 // Control: [a, delta]  (delta = the COMMANDED steering angle)
 // total variables: (N+1)*n_state + N*2
-
+// @param current_state ego pose and speed in odom
+// @param reference_path the horizon resampled from the foot point (ref[0] = foot point)
+// @param previous_accel last published acceleration, for the first-step rate cost
+// @param previous_steer last published steering angle, for the first-step rate cost and reach bound
+// @return commands, errors and the predicted states; solve_proportional's result when the QP fails
+//        or is infeasible, success = false for a path of fewer than two points
 MpcResult MpcSolver::Solve(const VehicleState &current_state,
                            const std::vector<PathPoint> &reference_path,
                            double previous_accel,
@@ -512,6 +524,11 @@ MpcResult MpcSolver::Solve(const VehicleState &current_state,
     return result;
 }
 
+// Fallback when the QP fails: a proportional steering and speed law on the same foot-point errors
+// (heading from a lookahead chord), flagged as used_fallback.
+// @param current_state ego pose and speed in odom
+// @param reference_path the same horizon Solve got
+// @return one accel and steer command, no horizon
 MpcResult MpcSolver::solve_proportional(const VehicleState &current_state,
                                         const std::vector<PathPoint> &reference_path,
                                         double previous_accel,

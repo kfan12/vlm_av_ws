@@ -56,7 +56,14 @@ def path_heading_change(pts):
     so the base_link frame is fine (no need to transform to odom). A straight
     path returns a near-zero heading change; a 90 deg corner returns ~pi/2;
     an S-bend accumulates both bends. Fewer than 3 points returns
-    (0.0, length)."""
+    (0.0, length).
+
+    Args:
+        pts: base_link (x, y) points
+
+    Returns:
+        (total |heading change| in rad, arc length in m)
+    """
     if len(pts) < 2:
         return 0.0, 0.0
     total = 0.0
@@ -80,6 +87,14 @@ class ManeuverStateMachine:
     """Tracks the current maneuver. See module docstring for the logic."""
     def __init__(self, engage_tol_rad=0.35, straight_tol_rad=0.20,
                  release_dist_m=2.0, min_len_m=1.0):
+        """Store the engage, straight and release thresholds and reset.
+
+        Args:
+            engage_tol_rad: heading change that marks a turn as engaged
+            straight_tol_rad: heading change under which the lane counts as straight
+            release_dist_m: straight travel that releases an engaged maneuver
+            min_len_m: shortest lane path judged
+        """
         self.engage_tol_rad = engage_tol_rad
         self.straight_tol_rad = straight_tol_rad
         self.release_dist_m = release_dist_m
@@ -87,6 +102,7 @@ class ManeuverStateMachine:
         self.reset()
 
     def reset(self):
+        """Back to STRAIGHT with nothing armed or engaged."""
         self.state = STRAIGHT
         self._armed = None          # label validated ahead, awaiting the edge
         self._engaged = False       # has the active maneuver bent past engage_tol yet

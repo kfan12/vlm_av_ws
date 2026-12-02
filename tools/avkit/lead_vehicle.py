@@ -47,6 +47,14 @@ LAMP_RGBA = '0.80 0.05 0.05 1'
 
 
 def _visual(name, size, xyz, rgba, rpy=(0.0, 0.0, 0.0), cylinder=False):
+    """One SDF visual element (box, or cylinder when cylinder is set).
+
+    Args:
+        size: (x, y, z) for a box, (radius, length) for a cylinder
+        xyz: position in the model frame
+        rgba: colour
+        rpy: orientation
+    """
     if cylinder:   # size = (radius, length)
         geom = f"<cylinder><radius>{size[0]}</radius><length>{size[1]}</length></cylinder>"
     else:
@@ -83,6 +91,12 @@ def truck_visuals():
 
 
 def lead_sdf():
+    """The truck model: one frictionless collision box moved by the velocity-control plugin, with
+    the truck shape as visuals only.
+
+    Returns:
+        the SDF text
+    """
     l, w, h = SIZE
     m = 3000.0
     inertia = (f"<inertia><ixx>{m * (w * w + h * h) / 12:.1f}</ixx><iyy>{m * (l * l + h * h) / 12:.1f}</iyy>"
@@ -116,6 +130,12 @@ def lane_line(course, lane_width):
 
 
 def spawn(a):
+    """Spawn the truck on the right-lane centre at arc length s and wait until it exists; exits on
+    failure.
+
+    Args:
+        a: parsed command line (--world, --s)
+    """
     world = a.world or detect_world()
     course, lane_width = load_course(world)
     if course is None:
@@ -134,6 +154,11 @@ def spawn(a):
 
 
 def remove(a):
+    """Remove the truck and wait until it is gone; exits on failure.
+
+    Args:
+        a: parsed command line (--world)
+    """
     world = a.world or detect_world()
     if NAME not in model_names(world):
         sys.exit(f'no {NAME} in {world}')
@@ -144,6 +169,11 @@ def remove(a):
 
 
 def parse_profile(text):
+    """Parse "t0:v0,t1:v1,..." into time-speed points sorted by time.
+
+    Returns:
+        list of (t, v)
+    """
     pts = sorted((float(t), float(v)) for t, v in (p.split(':') for p in text.split(',')))
     if not pts:
         sys.exit('empty --profile')
@@ -151,6 +181,8 @@ def parse_profile(text):
 
 
 def profile_speed(pts, t):
+    """Speed of the profile at time t: linear between points, the first or last speed outside them.
+    """
     if t <= pts[0][0]:
         return pts[0][1]
     for (t0, v0), (t1, v1) in zip(pts, pts[1:]):
@@ -160,6 +192,13 @@ def profile_speed(pts, t):
 
 
 def drive(a):
+    """A ROS node that follows the right-lane line with pure pursuit at the profile speed, from
+    /lead/odom_truth to /lead/cmd_vel; with --switch-profile it starts a second profile once the
+    follower's /overtake/status reports --switch-on-state.
+
+    Args:
+        a: parsed command line
+    """
     import rclpy
     from geometry_msgs.msg import Twist
     from nav_msgs.msg import Odometry
@@ -235,6 +274,7 @@ def drive(a):
 
 
 def main():
+    """Command line: spawn, drive or remove."""
     import rclpy.utilities
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = ap.add_subparsers(dest='cmd', required=True)

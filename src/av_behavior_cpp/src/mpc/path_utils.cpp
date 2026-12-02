@@ -4,7 +4,8 @@
 #include <cmath>
 #include <limits>
 
-// convert nav_msgs::msg::Path to std::vector<PathPoint>
+// Convert a nav_msgs Path to PathPoints with x, y, yaw from the pose orientation and cumulative arc
+// length s.
 std::vector<PathPoint> path_msg_to_points(const nav_msgs::msg::Path &path)
 {
     std::vector<PathPoint> points;
@@ -39,6 +40,8 @@ std::vector<PathPoint> path_msg_to_points(const nav_msgs::msg::Path &path)
 // wrong part of the path and commanding a bogus correction: exactly the
 // runaway divergence a large cross-track error should recover from, not
 // trigger (2026-09-04 turn-settling diagnosis).
+// @param search_radius metres; points within it are preferred
+// @return index into path
 size_t find_closest_point(const std::vector<PathPoint> &path, const VehicleState &state, double search_radius)
 {
     size_t closest_idx = 0;
@@ -66,7 +69,12 @@ size_t find_closest_point(const std::vector<PathPoint> &path, const VehicleState
     return (min_dist <= search_radius) ? closest_idx : best_idx;
 }
 
-// resample a path uniformally along arc length, using linear interpolation, starting from start_idx
+// Resample a path uniformly along arc length by linear interpolation, starting at start_idx. Past
+// the path end the last point is repeated.
+// @param start_idx first point (the foot point)
+// @param N number of output points
+// @param ds spacing, metres
+// @return N points, empty when the path is empty or start_idx is out of range
 std::vector<PathPoint> resample_path(const std::vector<PathPoint> &path, size_t start_idx, int N, double ds)
 {
     std::vector<PathPoint> resampled_path;

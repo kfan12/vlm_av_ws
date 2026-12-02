@@ -52,6 +52,9 @@ from vlm_planner_py.json_parser import parse_sign_class
 
 class VlmSignNode(Node):
     def __init__(self):
+        """Declare parameters, subscribe to the camera and the sign ROI, create the label and
+        overlay publishers, start the inference thread and preload the model in a second thread.
+        """
         super().__init__('vlm_sign')
 
         self.image_topic = self.declare_parameter('image_topic', '/camera/front/image_raw').value
@@ -151,14 +154,19 @@ class VlmSignNode(Node):
                 self._stop.wait(wait)
 
     def destroy_node(self):
+        """Signal the inference thread to stop, then destroy the node."""
         self._stop.set()
         return super().destroy_node()
 
 
     def _image_cb(self, msg):
+        """Store the latest camera frame."""
         self.latest_image = msg
 
     def _roi_cb(self, msg):
+        """Store the latest board ROI (JSON with x0, y0, x1, y1 and stamp); malformed messages are
+        ignored.
+        """
         try:
             d = json.loads(msg.data)
             if all(k in d for k in ('x0', 'y0', 'x1', 'y1', 'stamp')):
@@ -295,6 +303,7 @@ class VlmSignNode(Node):
 
 
 def main(args=None):
+    """Spin on a SingleThreadedExecutor while the inference runs in its own thread."""
     rclpy.init(args=args)
     node = VlmSignNode()
     # Single-threaded on purpose: inference has its own plain thread, and a

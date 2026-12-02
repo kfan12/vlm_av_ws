@@ -20,6 +20,9 @@
 class MpcTrackerV2 : public rclcpp::Node
 {
 public:
+    // Declare the horizon, step time, vehicle limits, weights and lookahead parameters, build the
+    // solver, subscribe to the path, the speed profile, odometry and the maneuver topics, and start
+    // the control timer at control_rate_hz.
     MpcTrackerV2() : Node("mpc_tracker_v2")
     {
         rate_hz_ = declare_parameter("control_rate_hz", 30.0);      // control loop frequency [Hz]
@@ -139,7 +142,10 @@ public:
     }
 
 private:
-    // public vref and control command for debug
+    // Publish the reference speed and the accel and steering commands on the debug topics.
+    // @param vref slewed reference speed (m/s)
+    // @param accel acceleration command (m/s^2)
+    // @param steer steering command (rad)
     void publish_debug(double vref, double accel, double steer)
     {
         std_msgs::msg::Float64 m;
@@ -154,6 +160,8 @@ private:
     // Advance the actual-steering-angle estimate by one tick toward what was
     // just commanded - the same first-order lag the QP models, driven by the
     // node's own (slewed) output. Open loop, no wheel-angle sensor needed.
+    // @param commanded the steering angle just published (rad)
+    // @param dt_tick time since the last tick (s)
     void advance_steer_estimate(double commanded, double dt_tick)
     {
         if (steer_tau_ > 0.0)
@@ -165,7 +173,8 @@ private:
         dbg_steer_est_pub_->publish(m);
     }
 
-    // publish stop cmd
+    // Publish a zero Twist and reset the steering memory and estimate to 0, since a zero Twist
+    // recentres the wheel.
     void stop_cmd()
     {
         geometry_msgs::msg::Twist cmd{};
@@ -179,6 +188,9 @@ private:
         advance_steer_estimate(0.0, 1.0 / rate_hz_);
     }
 
+    // One control step: freshness checks, foot point, desired speed (profile capped by the target
+    // speed), stop hold, reference slew, lookahead, horizon resample, QP solve, steering slew,
+    // publish.
     void control_tick()
     {
         // quite is odom is not available
@@ -397,6 +409,7 @@ private:
     rclcpp::TimerBase::SharedPtr timer_;
 };
 
+// Spin the node.
 int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);

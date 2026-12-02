@@ -40,6 +40,15 @@ CPP_PARAM = re.compile(r'declare_parameter\s*(?:<[^>]+>)?\s*\(\s*"([^"]+)"')
 PY_PUB = re.compile(r"create_publisher\(\s*(\w+)\s*,\s*([^,]+?)\s*,", re.S)
 PY_SUB = re.compile(r"create_subscription\(\s*(\w+)\s*,\s*([^,]+?)\s*,", re.S)
 PY_PARAM = re.compile(r"declare_parameter\(\s*['\"]([^'\"]+)['\"]")
+# a node may bind the method to a short name first (sign_maneuver_node: p = self.declare_parameter)
+PY_PARAM_ALIAS = re.compile(r"\b(\w+)\s*=\s*self\.declare_parameter\b(?!\s*\()")
+
+
+def py_params(text):
+    names = set(PY_PARAM.findall(text))
+    for alias in set(PY_PARAM_ALIAS.findall(text)):
+        names |= set(re.findall(rf"(?<![\w.]){re.escape(alias)}\(\s*['\"]([^'\"]+)['\"]", text))
+    return sorted(names)
 # a remapping tuple anywhere in the launch file: ('from', '/to'), the target always absolute
 REMAP = re.compile(r"\(\s*'([^']+)'\s*,\s*'(/[^']+)'\s*\)")
 
@@ -81,7 +90,8 @@ def scan():
             'source': os.path.relpath(path, WS),
             'publishes': sorted(pubs),
             'subscribes': sorted({f'{py_topic(t)} {short_type(ty)}' for ty, t in CPP_SUB.findall(text)}),
-            'parameters': sorted(set(CPP_PARAM.findall(text))),
+            # av::DebugTap (av_common/debug_tap.hpp) declares debug_tap for the node that constructs it
+            'parameters': sorted(set(CPP_PARAM.findall(text)) | ({'debug_tap'} if re.search(r'\bDebugTap\b', text) else set())),
         }
     py_files = glob.glob(os.path.join(WS, 'src', 'vlm_planner_py', 'vlm_planner_py', '*.py'))
     py_files += glob.glob(os.path.join(WS, 'tools', 'avkit', '*.py'))
@@ -102,7 +112,7 @@ def scan():
             'source': rel,
             'publishes': sorted({f'{t} {ty}' for ty, t in pubs}),
             'subscribes': sorted({f'{t} {ty}' for ty, t in subs}),
-            'parameters': sorted(set(PY_PARAM.findall(text))),
+            'parameters': py_params(text),
         }
     return nodes
 

@@ -42,6 +42,8 @@ namespace
         std::vector<double> x, y, s;
     };
 
+    // Read a lane CSV (one "x,y" per line, other lines skipped) into points with cumulative arc
+    // length.
     Lane load_lane(const char *path)
     {
         Lane L;
@@ -64,6 +66,8 @@ namespace
     }
 
     // signed lateral error (+ = left of travel) and arc length of q on the lane
+    // @param s_out out: arc length of the foot point
+    // @param lat_out out: signed lateral error
     void project(const Lane &L, double qx, double qy, double &s_out, double &lat_out)
     {
         double best = 1e18;
@@ -86,6 +90,9 @@ namespace
         }
     }
 
+    // Point on the lane at arc length s, linearly interpolated and clamped to the lane ends.
+    // @param x out: x
+    // @param y out: y
     void at_s(const Lane &L, double s, double &x, double &y)
     {
         size_t i = 0;
@@ -96,6 +103,8 @@ namespace
         y = L.y[i] + r * (L.y[i + 1] - L.y[i]);
     }
 
+    // Lane curvature at arc length s: heading change between the chords 1 m before and 1 m after s,
+    // per metre.
     double kappa_at(const Lane &L, double s)
     {
         double x0, y0, x1, y1, x2, y2;
@@ -108,6 +117,10 @@ namespace
     }
 } // namespace
 
+// Offline closed loop: parse key=value overrides, run the plant (kinematic bicycle with steering
+// lag) against the solver on the visible lane window, and print the tracking metrics.
+// @param argv lane CSV path, then key=value overrides
+// @return 0 on success, 2 on a usage or input error
 int main(int argc, char **argv)
 {
     if (argc < 2)

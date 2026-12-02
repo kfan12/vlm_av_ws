@@ -17,6 +17,7 @@ namespace av::overtake
 {
     // 0->1 with zero slope and zero curvature at both ends(quintic), so the
     // shifted path has no curvature step where the shift starts or ends.
+    // @param x blend parameter, clamped to [0, 1]
     inline double smoothstep5(double x)
     {
         x = std::clamp(x, 0.0, 1.0);
@@ -28,13 +29,22 @@ namespace av::overtake
     {
         double d0 = 0.0, d1 = 0.0, s0 = 0.0, length = 1.0;
 
+        // The lateral offset at world-stable arc length s: d0 before s0, a quintic blend over
+        // length, d1 after.
         double at(double s) const { return d0 + (d1 - d0) * smoothstep5((s - s0) / length); }
+        // Whether s is past the end of the blend.
         bool done(double s) const { return s >= s0 + length; }
+        // Whether the profile is no shift at all (both ends 0), i.e. the lane path passes through
+        // unchanged.
         bool zero() const { return d0 == 0.0 && d1 == 0.0; }
     };
 
     // A new shift toward d_target starting at s_now, from wherever `cur` is at
     // s_now, so the offset at the ego is continuous.
+    // @param cur the profile in use
+    // @param s_now world-stable arc length of the ego
+    // @param d_target the new lateral offset (m, + left)
+    // @param length blend length (m), at least 1 mm
     inline ShiftProfile retarget(const ShiftProfile &cur, double s_now, double d_target, double length)
     {
         return {cur.at(s_now), d_target, s_now, std::max(length, 1e-3)};
@@ -43,6 +53,7 @@ namespace av::overtake
     // Arc length of q along path, negative for a point before the first point
     // (project_point clamps those to s = 0).
     // This form takes q's projection on path when the caller already has it.
+    // @param pr q projected on path
     inline double signed_s(const geom::Polyline &path, const Eigen::Vector2d &q, const geom::PathProjection &pr)
     {
         if (path.size() >= 2 && pr.seg == 0 && pr.s < 1e-6)
@@ -53,6 +64,7 @@ namespace av::overtake
         return pr.s;
     }
 
+    // Arc length of q along path, negative before its first point; projects q itself.
     inline double signed_s(const geom::Polyline &path, const Eigen::Vector2d &q)
     {
         return signed_s(path, q, geom::project_point(path, q));
@@ -66,6 +78,11 @@ namespace av::overtake
     // and a 0.3 m seam over a 0.25 m segment turned the neighbour normal by
     // 30-50 deg, throwing shifted points metres forward, back or to the side
     // (a zigzag path with backward steps of up to 2.4 m, 2026-11-22).
+    // @param path the lane in odom
+    // @param prof the shift profile in world-stable arc length
+    // @param s_ego_world world-stable arc length of the ego
+    // @param s_ego_on_path arc length of the ego on path
+    // @param normal_half_base_m half length of the chord the normal is taken from
     inline geom::Polyline offset_path(const geom::Polyline &path, const ShiftProfile &prof,
                                       double s_ego_world, double s_ego_on_path,
                                       double normal_half_base_m = 1.5)

@@ -52,6 +52,8 @@ using av_feature_msgs::msg::VelocityConstraint;
 class AccNode : public rclcpp::Node
 {
 public:
+    // Declare lidar mount, filter, voxel, tracking and gap-policy parameters, subscribe to the
+    // cloud, odometry and planned path, and create the constraint, state and marker publishers.
     AccNode() : rclcpp::Node("acc_node")
     {
         // lidar extrinsic - mirrors sedan.urdf.xacro lidar_x / lidar_z
@@ -136,15 +138,20 @@ private:
         Eigen::Vector2d dir;
     };
 
+    // Pack a track's flags into an integer for /feature/acc/state: moved 1, inside 2, beyond 4,
+    // truncated 8.
     static int flags(const Track &tr)
     {
         return (tr.moved ? 1 : 0) | (tr.inside ? 2 : 0) | (tr.beyond ? 4 : 0) | (tr.truncated ? 8 : 0);
     }
 
+    // A track's ground speed along the road direction (m/s, negative when oncoming).
     static double along(const Track &tr) { return tr.vel.dot(tr.dir); }
 
     // connected objects: 8-neighbour components of the occupied voxel cells,
     // as lists of point indices
+    // @param pts base_link points
+    // @return one list of indices into pts per object
     std::vector<std::vector<size_t>> objects(const std::vector<Eigen::Vector3d> &pts) const
     {
         using Cell = std::pair<int, int>;
@@ -188,6 +195,7 @@ private:
     // the planned path in odom, extended straight past its end so a lead
     // beyond the perception window still projects onto "the lane ahead";
     // s_end is the arc length where the perceived part ends
+    // @param s_end out: arc length where the perceived path ends
     av::geom::Polyline lane_path(double &s_end) const
     {
         av::geom::Polyline p;
@@ -205,8 +213,14 @@ private:
         return p;
     }
 
+    // Lead-eligible: has been inside the perceived path or has been seen moving (always, when
+    // require_motion_beyond_path is off).
     bool accepted(const Track &tr) const { return !require_motion_ || tr.inside || tr.moved; }
 
+    // One cloud: return while odometry or the path is stale (the coordinator then holds), build
+    // objects, measure each in-lane object's gap along the path, then update the tracks and
+    // publish.
+    // @param cloud the lidar cloud in the sensor frame
     void on_cloud(const sensor_msgs::msg::PointCloud2 &cloud)
     {
         const rclcpp::Time t = now();
@@ -277,6 +291,12 @@ private:
         publish(t, v_ego);
     }
 
+    // Drop lost tracks, associate measurements to predicted track positions greedily within the
+    // gate, update matches, and start new tracks (inheriting standing from a nearby accepted
+    // track).
+    // @param meas this cloud's measurements, nearest first
+    // @param t cloud time
+    // @param v_ego ego speed (m/s)
     void update_tracks(const std::vector<Meas> &meas, const rclcpp::Time &t, double v_ego)
     {
         tracks_.erase(std::remove_if(tracks_.begin(), tracks_.end(), [&](const Track &tr)
@@ -341,11 +361,17 @@ private:
         }
     }
 
+    // Track position predicted forward to time t at its velocity.
     static Eigen::Vector2d predicted(const Track &tr, const rclcpp::Time &t)
     {
         return tr.pos + tr.vel * (t - tr.t).seconds();
     }
 
+    // Alpha-beta update of gap and closing rate (restarted as standing on a jump beyond the gate)
+    // and of odom position and velocity; set moved after a confirmed whole-vehicle motion.
+    // @param tr the track to update
+    // @param m its measurement
+    // @param v_ego ego speed, the closing rate of a standing object
     void update(Track &tr, const Meas &m, const rclcpp::Time &t, double v_ego)
     {
         const double dt = std::max(1e-3, (t - tr.t).seconds());
@@ -390,7 +416,8 @@ private:
         tr.t = t;
     }
 
-    // nearest track by gap, optionally only among accepted ones
+    // The nearest track by gap, optionally only among lead-eligible ones.
+    // @return nullptr when none
     const Track *nearest(bool only_accepted) const
     {
         const Track *best = nullptr;
@@ -400,6 +427,11 @@ private:
         return best;
     }
 
+    // Pick the nearest accepted track as lead and apply the time-gap policy (cap = lead speed +
+    // gain x gap error, 0 under min_gap); publish the cap with a reason, the 13-field state and
+    // markers.
+    // @param t cloud time
+    // @param v_ego ego speed (m/s)
     void publish(const rclcpp::Time &t, double v_ego)
     {
         VelocityConstraint c;
@@ -444,6 +476,8 @@ private:
         publish_markers(t, c.reason, lead);
     }
 
+    // RViz markers: a cylinder per in-lane track (the lead blue and larger, the rest grey) and the
+    // status text over the car.
     void publish_markers(const rclcpp::Time &t, const std::string &text, const Track *lead)
     {
         visualization_msgs::msg::MarkerArray arr;
@@ -507,6 +541,7 @@ private:
     rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr pub_markers_;
 };
 
+// Spin the node.
 int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);

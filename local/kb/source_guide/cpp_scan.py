@@ -2,6 +2,8 @@
 strings, tracks braces, and records every function body opened at namespace or class scope."""
 import re
 
+import docparse
+
 KW = {'if', 'for', 'while', 'switch', 'catch', 'return', 'sizeof', 'do', 'else', 'try'}
 
 
@@ -38,14 +40,15 @@ def strip(src):
 
 
 def comment_above(lines, idx):
+    """The comment block right above line idx, split by docparse into summary, details and tags."""
     out, j = [], idx - 1
     if j >= 1 and not lines[j].strip() and lines[j - 1].strip().startswith(('//', '*', '/*')):
         j -= 1  # one blank line between a comment block and its function still belongs to it
     while j >= 0 and lines[j].strip().startswith(('//', '*', '/*')):
-        s = re.sub(r'^(///?|/\*+|\*+/?)\s?', '', lines[j].strip()).rstrip('*/ ').strip()
-        out.insert(0, s); j -= 1
-    txt = ' '.join(x for x in out if x and not re.fullmatch(r'-+\s*\w*\s*-*', x))
-    return txt
+        s = re.sub(r'^(///?|/\*+|\*+/?)', '', lines[j].strip())
+        s = s[1:] if s.startswith(' ') else s
+        out.insert(0, s.rstrip().rstrip('*/').rstrip()); j -= 1
+    return docparse.parse(out)
 
 
 def scan(path):
@@ -72,7 +75,7 @@ def scan(path):
                     m = re.match(r'^(?:template\s*<.*>\s*)?(class|struct|union)\s+(\w+)', hs)
                     start = boundary + len(header) - len(header.lstrip())
                     ln = line_of(start)
-                    rec = {'kind': m.group(1), 'name': m.group(2), 'line': ln + 1, 'sig': hs, 'doc': comment_above(lines, ln)}
+                    rec = {'kind': m.group(1), 'name': m.group(2), 'line': ln + 1, 'sig': hs, **comment_above(lines, ln)}
                 elif re.match(r'^(enum)\b', hs):
                     kind = 'other'
                 elif '(' in hs and not re.search(r'=\s*\[', hs) and not hs.startswith('='):
@@ -98,7 +101,7 @@ def scan(path):
                         name = m.group(2)
                         if parent == 'class' and stack and stack[-1][1] and '::' not in name:
                             name = stack[-1][1]['name'] + '::' + name
-                        rec = {'kind': 'fn', 'name': name, 'line': ln + 1, 'sig': sig, 'doc': comment_above(lines, ln)}
+                        rec = {'kind': 'fn', 'name': name, 'line': ln + 1, 'sig': sig, **comment_above(lines, ln)}
             if rec:
                 items.append(rec)
             stack.append((kind, rec))

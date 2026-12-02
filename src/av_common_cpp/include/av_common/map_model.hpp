@@ -77,6 +77,11 @@ namespace av
         // generator emits the spawn in the map json; launch files pass it through
         // as map_origin_* params. Forgetting this made the stack believe it sat in
         // ix_0_0 at boot (2026-07-11 smoke test).
+        // @param path the map json written by the world generator
+        // @param ox spawn x in the world frame (map_origin_x)
+        // @param oy spawn y in the world frame (map_origin_y)
+        // @param oyaw spawn yaw in the world frame (map_origin_yaw)
+        // @return the map in the odom frame; throws when the file cannot be opened
         static MapModel load(const std::string &path, double ox = 0.0,
                              double oy = 0.0, double oyaw = 0.0)
         {
@@ -161,6 +166,11 @@ namespace av
         }
 
         // Nearest intersection AHEAD of ego (within max_dist, roughly along heading).
+        // @param ego ego position, odom frame
+        // @param heading ego heading, radians
+        // @param max_dist search range along the heading, metres
+        // @return the nearest intersection ahead within half its size plus 4 m of the route line,
+        //        or nullptr
         const Intersection *next_intersection(const Eigen::Vector2d &ego,
                                               double heading,
                                               double max_dist = 60.0) const
@@ -186,6 +196,7 @@ namespace av
         }
 
         // The approach of `ix` whose stored heading matches ego heading (+-45 deg).
+        // @return the matching approach, or nullptr when none is within 45 degrees
         const Approach *approach_for(const Intersection &ix, double ego_heading) const
         {
             const Approach *best = nullptr;
@@ -202,6 +213,8 @@ namespace av
             return best;
         }
 
+        // Look up an intersection by id.
+        // @return the intersection, or nullptr
         const Intersection *intersection_by_id(const std::string &id) const
         {
             for (const auto &ix : intersections)
@@ -210,6 +223,8 @@ namespace av
             return nullptr;
         }
 
+        // Look up a traffic light by id.
+        // @return the light, or nullptr
         const Light *light_by_id(const std::string &id) const
         {
             for (const auto &l : lights)
@@ -218,6 +233,9 @@ namespace av
             return nullptr;
         }
 
+        // True if a point lies inside any intersection box (axis-aligned, half_size + margin).
+        // @param ego point in the odom frame
+        // @param margin metres added to every box half size
         bool in_intersection(const Eigen::Vector2d &ego, double margin = 0.0) const
         {
             for (const auto &ix : intersections)
@@ -230,6 +248,9 @@ namespace av
             return false;
         }
 
+        // Speed limit of the first speed zone (axis-aligned box) containing a point.
+        // @param ego point in the odom frame
+        // @return the zone limit in m/s, or speed_limit_default outside every zone
         double speed_limit_at(const Eigen::Vector2d &ego) const
         {
             for (const auto &z : speed_zones)

@@ -338,6 +338,7 @@ Pick a setup (vlm, aeb, lidar, acc) to see which nodes run and how sensor data, 
 [`local/kb/source_guide.html`](local/kb/source_guide.html) walks through each node: what one cycle does step by step, the source files it is built from, and every function with its line range and a short description, with a search over all functions.
 Click a function to open it as a Simulink-style block: inputs on the left (parameters, member state it reads, the topic or timer that triggers it), outputs on the right (return value, out-parameters, member state it writes, topics it publishes).
 Every pin is wired to the functions at the other end, also across nodes through topics and launch remaps, so a signal can be followed block by block, for example from `local_planner` through `/plan/path_odom` into the MPC.
+Each node also gets a parameter table: every calibration value with its code default and the value it actually runs with in each setup (from the package YAML and the launch overrides), the hand-synced extrinsics marked, and links to the functions that read it.
 Clicking a pin draws that signal alone, with the blocks it comes from and goes to, and the function's source sits under its block, with every call site linked to the called block.
 
 | architecture.html | source_guide.html |
@@ -345,7 +346,7 @@ Clicking a pin draws that signal alone, with the blocks it comes from and goes t
 | ![Architecture](docs/snapshots/architecture.png) | ![Source guide](docs/snapshots/source_guide.png) |
 
 Both pages are built from a scan of the code, not written by hand.
-The architecture page combines that scan with the node index (`local/kb/index.yaml`) and a layout file (`local/kb/architecture/layout.py`); the source guide adds the written function descriptions (`local/kb/source_guide/descriptions.py`) and derives the block wiring from the C++ syntax tree (libclang, through the `clang` Python bindings: `pip3 install --user clang==20.1.5`) and the Python `ast` module.
+The architecture page combines that scan with the node index (`local/kb/index.yaml`) and a layout file (`local/kb/architecture/layout.py`); the source guide adds the comment above each function (a summary, details, and `@param` / `@return` notes shown on the block's pins), the node write-ups (`local/kb/source_guide/descriptions.py`), and derives the block wiring from the C++ syntax tree (libclang, through the `clang` Python bindings: `pip3 install --user clang==20.1.5`) and the Python `ast` module.
 A Claude Code Stop hook (`.claude/hooks/hook.py`) rebuilds a page whenever any of its sources is newer than the page, so the pages follow the code without a manual step.
 When a build finds a gap, such as a topic edge with no route, a node with no position or a function with no description, the hook reports it so it gets filled in.
 To rebuild by hand: `python3 local/kb/architecture/build.py` and `bash local/kb/source_guide/build.sh`.

@@ -32,6 +32,9 @@ using av_feature_msgs::msg::VelocityConstraint;
 class TrajectoryCoordinator : public rclcpp::Node
 {
 public:
+    // Read constraint_topics and required_constraint_topics (throw on a required topic that is not
+    // listed), subscribe to each constraint topic and to the planner path and profile, and create
+    // the authorized-plan publishers.
     TrajectoryCoordinator() : Node("trajectory_coordinator")
     {
         auto topics = declare_parameter("constraint_topics", std::vector<std::string>{});
@@ -61,11 +64,17 @@ public:
     }
 
 private:
+    // A constraint is fresh until its valid_until stamp.
+    // @return false for a missing constraint
     bool fresh(const VelocityConstraint::ConstSharedPtr &c) const
     {
         return c && now() <= rclcpp::Time(c->valid_until, RCL_ROS_TIME);
     }
 
+    // Merge on every planner profile: cap it at every fresh constraint, name the lowest cap as the
+    // binding constraint, hold at 0 when a required topic is stale (or no constraint is fresh and
+    // hold_without_constraints is set), then publish the authorized path, profile and binding.
+    // @param profile the planner speed profile; dropped unless it matches the last path in length
     void on_profile(const std_msgs::msg::Float32MultiArray::ConstSharedPtr &profile)
     {
         // local_planner publishes path then profile, equal length; anything
@@ -128,6 +137,7 @@ private:
     rclcpp::Publisher<std_msgs::msg::String>::SharedPtr pub_binding_;
 };
 
+// Spin the node.
 int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);

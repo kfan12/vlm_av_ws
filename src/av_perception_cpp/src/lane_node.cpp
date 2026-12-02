@@ -42,6 +42,10 @@ namespace
     // reverse, to decide sampling density for a row BEFORE any depth pixel in
     // that row has been read.
     // read documentation ground_plane_theory_and_dervations.md for derivation
+    // @param v image row
+    // @param cam_z camera height (m)
+    // @param pitch camera pitch (rad, down positive)
+    // @return distance along the optical axis in metres, 1e9 for a row at or above the horizon
     double expected_ground_distance(int v, const av::proj::Pinhole &pin, double cam_z, double pitch)
     {
         double s = std::sin(pitch) + ((v - pin.cy) / pin.fy) * std::cos(pitch); // same model as estimate_pitch
@@ -57,6 +61,10 @@ namespace
     }; // one ego-frame point, color-tagged
     using Chain = std::vector<ChainPt>; // one lane chain, in ego-frame coordinates
 
+    // Merge points that fall in the same grid cell into their mean, keeping the yellow flag, so
+    // dense near-field pixels do not dominate clustering.
+    // @param pts ego-frame points
+    // @param cell_m cell size (m)
     Chain grid_dedup(const Chain &pts, double cell_m) // grid-based deduplication of points, keeping only one point per cell
     {
         struct cell
@@ -101,6 +109,11 @@ namespace
         double x = 0, y_center = 0; // where the bar sits, if any
     };
 
+    // Look for a wide band of white points across the lane in 0.5 m forward bins; if found, report
+    // its distance and remove those points so they do not become a lane edge.
+    // @param gridded in/out: the deduplicated white points
+    // @param x_max_m farthest stop line looked for (m)
+    // @return whether a bar was found and where (ego frame)
     StopLineHit detect_and_strip_stop_line(Chain &gridded, double x_max_m)
     {
         StopLineHit res;
@@ -143,6 +156,10 @@ namespace
 
         return res;
     }
+    // Grow chains of points by nearest neighbour, starting from the point closest to the car,
+    // linking while the next point is within link_gap_m.
+    // @param pts one colour's points, ego frame
+    // @return the chains, each ordered outward from the car
     std::vector<Chain> cluster_chains(Chain pts, double link_gap_m)
     {
         std::vector<Chain> chains;                 // compleleted Chains
@@ -200,6 +217,10 @@ namespace
         return chains;
     }
 
+    // Join chain pieces that continue each other (small end-to-start gap, similar direction);
+    // yellow dashes get a larger gap budget than white lines.
+    // @param chains in/out
+    // @param angle_max_rad largest direction change across a join
     void merge_collinear(std::vector<Chain> &chains, double gap_white_m,
                          double gap_yellow_m, double angle_max_rad)
     {
@@ -259,6 +280,9 @@ namespace
                      chains.end());
     }
 
+    // Drop chains with too few points or too short an extent; if every chain fails, keep the
+    // longest one rather than publish nothing.
+    // @param chains in/out
     void drop_stray_chains(std::vector<Chain> &chains, int min_pts, double min_extent_m)
     {
         auto extent = [](const Chain &c)
@@ -281,6 +305,9 @@ namespace
         chains = std::move(kept);
     }
 
+    // Sort a chain by forward distance and average it into fixed forward slices, one point per
+    // slice.
+    // @param slice_m slice length along x (m)
     Chain resample_chain_x(Chain c, double slice_m) // average per-pixel noise pts into per_slice estimate
     {
         if (c.size() < 2)
@@ -340,6 +367,11 @@ namespace
         double max_gap_m = 0.0; // longest run of empty bins strictly inside the span
     };
 
+    // Forward-bin occupancy of a lane boundary: how many bins hold points, the span they cover and
+    // the longest hole inside it, for the solid or dashed classification.
+    // @param chains the boundary's chains
+    // @param d_max_m farthest distance counted
+    // @param bin_m bin length
     MarkingStats marking_stats(const std::vector<Chain> &chains, double d_max_m, double bin_m)
     {
         const size_t nbins = static_cast<size_t>(d_max_m / bin_m) + 1;
@@ -381,6 +413,7 @@ namespace
     // a >=2 m empty run somewhere in the span (a solid line never has one; the
     // centre dash cycle always does). none: too little to tell -- a lone dash
     // or a stub reads "none" until the car moves and more comes into view.
+    // @return "solid", "dashed" or "none"
     std::string marking_type(const MarkingStats &s)
     {
         if (s.n_bins < 2 || s.span_m < 1.5)
@@ -399,6 +432,15 @@ namespace
         MarkingStats center_line;         // yellow centre-line structure
     };
 
+    // Pick the yellow centre line and the white right edge, drop white chains on the far side of
+    // yellow, and offset each by half a lane toward the right-lane centre (the lane memory decides
+    // when only white is seen).
+    // @param lane_half_m half a lane width, the offset
+    // @param lane_mem_y remembered lateral position of the lane centre at the near end
+    // @param have_lane_mem whether lane_mem_y holds a value yet
+    // @param occ_d_max_m range of the occupancy counts
+    // @param occ_bin_m bin length of the occupancy counts
+    // @return the offset centre-line candidates and the marking statistics of both boundaries
     ClassifyResult classify_and_offset(const std::vector<Chain> &chains,
                                        double lane_half_m, double lane_mem_y, bool have_lane_mem,
                                        double occ_d_max_m, double occ_bin_m)
@@ -468,7 +510,9 @@ namespace
         return res;
     }
 
-    // x-bin merge: collapse to one centerline
+    // Collapse the offset chains into one centre line: average the lateral position of every point
+    // per forward bin.
+    // @return one point per occupied bin at its centre x, ego frame
     av::geom::Polyline xbin_merge(const std::vector<OffsetChain> &offsets, double bin_m)
     {
         std::map<int, std::pair<double, int>> bins; // x-bin -> (sum of y, counts)
@@ -488,6 +532,8 @@ namespace
         return out;
     }
 
+    // True if the centre line turns by more than 90 degrees between two segments, which marks a
+    // broken frame.
     bool folds_back(const av::geom::Polyline &c)
     {
         if (c.size() < 3)
@@ -639,6 +685,8 @@ private:
     rclcpp::TimerBase::SharedPtr watchdog_timer_;
 };
 
+// Declare every parameter (camera geometry, colour gates, chain tuning), derive the pinhole from
+// the configured image size and FOV, and create the subscriptions, publishers and depth watchdog.
 LaneNode::LaneNode() : rclcpp::Node("lane_node"), debug_tap_(this) // constructor
 {
     params_.cam_x = declare_parameter("cam_x", 2.2);          // URDF mount x (1.9->1.2->2.2 2026-09-05 to clear hood self-occlusion, must match sedan.urdf.xacro)
@@ -765,11 +813,14 @@ LaneNode::LaneNode() : rclcpp::Node("lane_node"), debug_tap_(this) // constructo
     });
 }
 
+// Store the latest RGB frame.
 void LaneNode::on_rgb(sensor_msgs::msg::Image::ConstSharedPtr msg) // callback for RGB image
 {
     rgb_msg_ = msg;
 }
 
+// Store the depth frame, feed the watchdog, and run tick when an RGB frame is also available: depth
+// drives the node.
 void LaneNode::on_depth(sensor_msgs::msg::Image::ConstSharedPtr msg) // callback for depth image
 {
     depth_msg_ = msg;
@@ -778,6 +829,8 @@ void LaneNode::on_depth(sensor_msgs::msg::Image::ConstSharedPtr msg) // callback
         tick();
 }
 
+// Check once that the bridged camera intrinsics agree with the derived ones and warn if not (they
+// are never used).
 void LaneNode::on_camera_info(sensor_msgs::msg::CameraInfo::ConstSharedPtr msg) // callback for camera_info
 {
     if (info_checked_)
@@ -790,6 +843,7 @@ void LaneNode::on_camera_info(sensor_msgs::msg::CameraInfo::ConstSharedPtr msg) 
     }
 }
 
+// Append the pose to a 60 s history so frames can be placed at their capture time.
 void LaneNode::on_odom(nav_msgs::msg::Odometry::ConstSharedPtr msg) // callback for odometry
 {
     double t = msg->header.stamp.sec + 1e-9 * msg->header.stamp.nanosec;
@@ -803,6 +857,8 @@ void LaneNode::on_odom(nav_msgs::msg::Odometry::ConstSharedPtr msg) // callback 
     current_pose_ = pose;       // newest sample is the current pose
 }
 
+// The stored pose nearest a stamp, or the current pose when there is no history.
+// @param stamp_sec capture time (s)
 av::proj::Pose2d LaneNode::pose_at(double stamp_sec) const // nearst-timestamp pose from pose_hist_, or current_pose_ if none
 {
     if (pose_hist_.size() == 0)
@@ -813,6 +869,8 @@ av::proj::Pose2d LaneNode::pose_at(double stamp_sec) const // nearst-timestamp p
     return best->pose;
 }
 
+// Wrap the images zero-copy, look up the pose at the depth stamp, and update the pitch estimate and
+// camera transform.
 void LaneNode::ingest()
 {
     rgb_ = av::img::as_rgb(rgb_msg_);       // zero-copy view into rgb_msg_'s own buffer
@@ -840,6 +898,8 @@ void LaneNode::ingest()
     debug_tap_.put("pitch_est", pitch_ema_); // exposed on /debug/lane_node to verify the pitch estimate
 }
 
+// HSV masks for white and yellow paint, horizon blanking and blob filtering, then project every
+// masked pixel with valid depth to an ego-frame ground point.
 void LaneNode::ingest_mask()
 {
     white_cloud_.clear(); // this frame's clouds only -- no cross-frame accumulation
@@ -954,6 +1014,10 @@ void LaneNode::ingest_mask()
                          white_mask_cloud, yellow_mask_cloud); // white_mask/yellow_mask are the FILTERED versions here
 }
 
+// The geometry pipeline for one frame: dedup, stop-line strip, chains per colour, merge, drop
+// strays, resample, classify and offset, merge into one centre line.
+// @return the ego-frame centre line and whether it is valid, the marking statistics and the stop
+//        bar
 LaneNode::ChainResult LaneNode::chain_centerline()
 {
     ChainResult res;
@@ -1090,6 +1154,8 @@ void LaneNode::dump_debug_frame(const cv::Mat &white_raw, const cv::Mat &yellow_
                 tag, white_cloud_.size(), yellow_cloud_.size(), params_.dump_dir.c_str());
 }
 
+// Publish an odom-frame path (/lane/path_odom) with one pose per point, positions only.
+// @param path the centre line in odom
 void LaneNode::publish_path(const av::geom::Polyline &path)
 {
     nav_msgs::msg::Path msg;
@@ -1109,6 +1175,7 @@ void LaneNode::publish_path(const av::geom::Polyline &path)
 // /lane/markings: per-side boundary type from forward-bin occupancy. A solid
 // line covers nearly every bin out to chain_d_max_m; the dashed centre line
 // covers roughly a third (3 m paint in a 7.5 m cycle); no line, almost none.
+// @param chain this frame's chain result
 void LaneNode::publish_markings(const ChainResult &chain)
 {
     // quality: fraction of the observed span that is actually painted (~1.0
@@ -1130,6 +1197,7 @@ void LaneNode::publish_markings(const ChainResult &chain)
 
 // /lane/stop_line: vision distance from detect_and_strip_stop_line, optionally
 // fused 0.7/0.3 with the map's course stop line once the two agree within 3 m.
+// @param chain this frame's chain result
 void LaneNode::publish_stop_line(const ChainResult &chain)
 {
     std::optional<double> vision_x = chain.stop_x; // ego-frame forward distance
@@ -1173,6 +1241,9 @@ void LaneNode::publish_stop_line(const ChainResult &chain)
 // Curvature of the last ~4 m of the ego centreline -- the honest chains-mode
 // equivalent of the HTML plan's voxelwalk "wkappa": it says whether the frame
 // captured a curve or only a straight stub.
+// @param c the ego-frame centre line
+// @return signed Menger curvature through the fifth-last, third-last and last points (1/m), 0 with
+//        fewer than five points
 double LaneNode::path_end_curvature(const av::geom::Polyline &c) const
 {
     if (c.size() < 5)
@@ -1184,6 +1255,8 @@ double LaneNode::path_end_curvature(const av::geom::Polyline &c) const
 // RViz overlay (debug_markers param), everything in the odom frame,
 // transformed with the CAPTURE-time pose so the markers line up with
 // /lane/path_odom. No gate boxes -- that is a voxelwalk concept.
+// @param chain this frame's chain result
+// @param wkappa path_end_curvature, shown as text
 void LaneNode::publish_debug_markers(const ChainResult &chain, double wkappa)
 {
     using Marker = visualization_msgs::msg::Marker;
@@ -1280,6 +1353,8 @@ void LaneNode::publish_debug_markers(const ChainResult &chain, double wkappa)
 // FPV overlay (debug_image param): the current camera frame with the ego cloud
 // and centreline projected back through the pinhole. Hand-encoded rgb8 (no
 // cv_bridge). Colour scalars are in RGB order because the output is rgb8.
+// @param chain this frame's chain result
+// @param wkappa path_end_curvature, shown as text
 void LaneNode::publish_debug_image(const ChainResult &chain, double wkappa)
 {
     cv::Mat img = rgb_.clone(); // rgb8
@@ -1347,6 +1422,8 @@ void LaneNode::publish_debug_image(const ChainResult &chain, double wkappa)
 
 // Per-tick JSONL for offline replay: ego cloud snapshot + centreline + pose.
 // Distinct from dump_debug_frame's per-N mask PNGs -- cheap enough every tick.
+// @param chain this frame's chain result
+// @param wkappa path_end_curvature
 void LaneNode::dump_lane_cloud_jsonl(const ChainResult &chain, double wkappa)
 {
     if (params_.dump_dir.empty())
@@ -1378,6 +1455,8 @@ void LaneNode::dump_lane_cloud_jsonl(const ChainResult &chain, double wkappa)
     lane_cloud_jsonl_ << line.dump() << "\n";
 }
 
+// One frame end to end: skew guard, ingest, centre line, publish (or reuse the last path for a
+// short window), markings, stop line, debug.
 void LaneNode::tick()
 try
 {
@@ -1453,6 +1532,8 @@ catch (const std::exception &e)
 }
 
 // ---------------------------------------------------------------- main
+
+// Spin the node.
 int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);

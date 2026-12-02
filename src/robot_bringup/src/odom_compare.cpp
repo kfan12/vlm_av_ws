@@ -30,6 +30,8 @@
 namespace
 {
 // q_out = Rz(theta) (x) q_in  (Hamilton product, planar yaw rotation about +z).
+// @param theta yaw angle, radians
+// @param q the orientation to rotate
 geometry_msgs::msg::Quaternion premul_rz(double theta,
                                          const geometry_msgs::msg::Quaternion &q)
 {
@@ -52,6 +54,8 @@ struct Relay
 class OdomCompare : public rclcpp::Node
 {
 public:
+    // Read the spawn pose and output frame names, then create one relay per "in:out:world|odom"
+    // entry of relays (a malformed entry is logged and skipped).
     OdomCompare() : rclcpp::Node("odom_compare")
     {
         // Spawn pose = origin of the odom frame, same convention as MapModel and
@@ -110,6 +114,9 @@ public:
     }
 
 private:
+    // Relabel the frame ids; for a world-frame input also subtract the spawn pose and rotate
+    // position and orientation into odom. The twist is left alone (it is in base_link).
+    // @param world_frame true when the input is in world coordinates (ground truth)
     nav_msgs::msg::Odometry convert(const nav_msgs::msg::Odometry &in, bool world_frame) const
     {
         nav_msgs::msg::Odometry out = in;
@@ -138,6 +145,7 @@ private:
     std::vector<rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr> subs_;
 };
 
+// Spin the node.
 int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);

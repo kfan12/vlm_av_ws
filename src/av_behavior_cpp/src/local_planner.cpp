@@ -23,6 +23,9 @@ using av::geom::Polyline;
 class LocalPlanner : public rclcpp::Node
 {
 public:
+    // Declare the parameters (path spacing and smoothing, splice and lane-memory distances, speed
+    // and acceleration limits), load the map with the spawn origin, subscribe to /lane/path_odom
+    // and /odom_ekf, and start the planning timer.
     LocalPlanner() : Node("local_planner")
     {
         map_path_ = declare_parameter("map_path", std::string(""));
@@ -108,6 +111,9 @@ private:
     double lane_t_ = -1e9, ego_v_ = 0, last_spliced_t_ = -1e9;
     Polyline lane_memory_; // raw perceived lane points (odom), oldest first - see remember_lane()
 
+    // Shift the map's course centre line right by half a lane width to get the right-lane line,
+    // resample it at the path spacing and store its arc length and |curvature| per point, for curve
+    // splicing. Does nothing for a map without a course centre line.
     void build_course_lane()
     {
         if (!map_ || map_->course_centerline.size() < 3)
@@ -144,6 +150,12 @@ private:
                     curve_splice_enable_ ? "on" : "off");
     }
 
+    // When curve splicing is on and the car is within curve_offcourse_max_m of the course lane,
+    // find the next stretch whose curvature exceeds curve_kappa_min within splice_dist ahead and
+    // return it, from curve_entry_lead_m before the curve to curve_exit_extend_m past its end.
+    // @param id out: a stable id for the curve, "curve@<arc length of its entry>"
+    // @return the course-lane points of the curve segment, or nullopt when splicing is off, the car
+    //        is off course or no curve is ahead
     std::optional<Polyline> curve_segment_ahead(std::string &id)
     {
         if (!curve_splice_enable_ || course_lane_.size() < 3)
@@ -198,6 +210,9 @@ private:
     // ------------------------------------------------------------ splicing
     // Join the raw lane_ prefix (before the segment entry) to `spline`, then
     // extrapolate past the segment exit along its final heading.
+    // @param path the raw lane path (odom)
+    // @param spline the map curve segment from curve_segment_ahead
+    // @return lane prefix + curve segment + a straight tail of spline_tail_extend_m
     Polyline splice_and_extend(const Polyline &path, const Polyline &spline)
     {
         Polyline out;
@@ -247,6 +262,7 @@ private:
     // behind the new detection's start (back to lane_memory_behind_m_ behind
     // the car) and appends the new detection. Only RAW points are stored, so
     // nothing is smoothed more than once.
+    // @param fresh the newest raw lane detection (odom)
     void remember_lane(const Polyline &fresh)
     {
         Polyline kept;
@@ -273,6 +289,7 @@ private:
     // curvature of its first few metres (a straight extension misses a 13 m
     // radius turn by ~L^2/2R, ~0.6 m over 4 m) until it reaches `back_m`
     // behind its start.
+    // @param back_m how far behind the first point the extension must reach, metres
     Polyline extend_back_arc(const Polyline &path, double back_m) const
     {
         if (path.size() < 3 || back_m <= 0.0)
@@ -299,6 +316,9 @@ private:
     // Prepend remembered lane geometry behind `path`, then make sure the
     // result reaches behind the car by enough to survive the moving-average
     // smoother's end shrink (~window/2 * spacing) and still start beside it.
+    // @param path the lane path (raw or spliced), odom
+    // @return the path with the remembered prefix and an arc extension behind the car; unchanged
+    //        without a pose, and not extended when the car is more than near_fill_max_m behind it
     Polyline fill_blind_zone(const Polyline &path)
     {
         if (path.size() < 2 || !pose_)
@@ -328,6 +348,10 @@ private:
         return extend_back_arc(out, behind + margin);
     }
 
+    // The path to plan on: the raw lane path, or the lane path with the map curve spliced in when a
+    // curve is ahead.
+    // @param spliced out: true when a curve was spliced in
+    // @param spline_id out: the curve id when spliced
     Polyline build_path(bool &spliced, std::string &spline_id)
     {
         spliced = false;
@@ -345,6 +369,12 @@ private:
     }
 
     // ------------------------------------------------------- speed profile
+    // Speed profile along the path: the curvature cap from the lateral-acceleration limit, zero at
+    // the path end, a backward braking pass at a_comfort and a forward acceleration pass at a_accel
+    // from the ego speed at its foot point.
+    // @param path the final, resampled path
+    // @param v_zone speed limit of the map zone the car is in (m/s)
+    // @return one speed per path point (m/s), never above min(v_cap, v_zone)
     std::vector<float> build_profile(const Polyline &path, double v_zone)
     {
         size_t n = path.size();
@@ -390,6 +420,9 @@ private:
         return v; // smooth, corner-aware, brakes early v profile
     }
 
+    // Plan once: return without a pose or a lane, or when the lane path is stale (unless a spliced
+    // curve is being bridged); then path, blind-zone fill, smoothing, resampling and speed profile,
+    // published together as /plan/path_odom and /plan/speed_profile with the same length.
     void tick()
     {
         double now_s = now().seconds();
@@ -452,6 +485,7 @@ private:
     rclcpp::TimerBase::SharedPtr timer_;
 };
 
+// Spin the node.
 int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);

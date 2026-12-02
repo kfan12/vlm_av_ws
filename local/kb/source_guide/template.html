@@ -80,9 +80,37 @@ h2 { font-family: var(--display); font-weight: 600; font-size: 19px; margin: 0; 
 .iname small { display: block; font-weight: 400; color: var(--muted); font-size: 11.5px; }
 .idoc { margin: 0; font-size: 14px; }
 .idoc.none { color: var(--muted); font-style: italic; }
+.imore { font-size: 13px; color: var(--muted); }
+.imore summary { cursor: pointer; width: fit-content; font-size: 12px; }
+.imore summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.docmore { display: grid; gap: 6px; margin-top: 4px; }
+.docmore p { margin: 0; font-size: 13px; color: var(--muted); }
+.pdoc { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 10px; margin: 0; font-size: 13px; }
+.pdoc dt { font: 12.5px var(--mono); color: var(--k-param); }
+.pdoc dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.pinpanel p.pindoc { color: var(--fg); }
+.ptools { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 13px; color: var(--muted); }
+.ptools input[type=search] { font: 13px var(--body); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); min-width: 0; width: 220px; max-width: 100%; }
+.pintro { margin: 0; font-size: 13px; color: var(--muted); }
+.ptools label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+.ptable-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+.ptable { border-collapse: collapse; width: 100%; font-size: 13px; }
+.ptable th { text-align: left; font: 600 11px var(--body); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: var(--code); padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; position: sticky; top: 0; }
+.ptable td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ptable tr:last-child td { border-bottom: 0; }
+.ptable .pn { font: 600 12.5px var(--mono); white-space: nowrap; }
+.ptable .pnote { display: block; font: 12px var(--body); color: var(--muted); white-space: normal; max-width: 34ch; margin-top: 2px; }
+.ptable .pv { font: 12.5px var(--mono); white-space: nowrap; }
+.ptable .pv.ovr { color: var(--k-state); font-weight: 600; }
+.ptable .pv small { display: block; font: 11px var(--body); color: var(--muted); font-weight: 400; }
+.ptable .pv.na { color: var(--muted); }
+.ptable .pdef { font: 12px var(--mono); color: var(--muted); white-space: nowrap; }
+.ptable .pdef button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.ptable .chips { min-width: 160px; }
+.sync { display: inline-block; font: 600 10.5px var(--body); color: var(--k-topic); border: 1px solid currentColor; border-radius: 3px; padding: 0 4px; margin-left: 6px; vertical-align: 1px; white-space: nowrap; }
+.ptable tr.hide { display: none; }
 .isig { grid-column: 1 / -1; font: 11.5px var(--mono); color: var(--muted); background: var(--code); border-radius: 4px; padding: 4px 8px; overflow-x: auto; white-space: pre; }
 @media (min-width: 641px) { .isig { grid-column: 2; } }
-.src { font: 10.5px var(--body); color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; margin-left: 6px; vertical-align: 1px; white-space: nowrap; }
 .types { font-size: 13px; color: var(--muted); }
 .types code { font: 12px var(--mono); color: var(--fg); }
 .res { display: grid; gap: 6px; }
@@ -249,9 +277,18 @@ function go(n, fnTarget) {
   render(fnTarget);
 }
 
+// the rest of a function's comment: further paragraphs, then the parameter and return notes
+function docMore(it) {
+  if (!it) return '';
+  const paras = (it.x || '').split('\n').filter(Boolean).map(s => `<p>${esc(s)}</p>`).join('');
+  const rows = Object.entries(it.pa || {}).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('') + (it.r ? `<dt>returns</dt><dd>${esc(it.r)}</dd>` : '');
+  return paras || rows ? `<div class="docmore">${paras}${rows ? `<dl class="pdoc">${rows}</dl>` : ''}</div>` : '';
+}
+
 function itemRow(f, it) {
   const lines = it.e && it.e !== it.l ? `L${it.l}-${it.e}` : `L${it.l}`;
-  const doc = it.d ? `<p class="idoc">${esc(it.d)}${it.h === 'comment' ? '<span class="src">source comment</span>' : ''}</p>` : '<p class="idoc none">No description.</p>';
+  const more = docMore(it);
+  const doc = (it.d ? `<p class="idoc">${esc(it.d)}</p>` : '<p class="idoc none">No description.</p>') + (more ? `<details class="imore"><summary>Details</summary>${more}</details>` : '');
   const fid = fidOf(f, it.l);
   const name = B[fid] ? `<button type="button" class="fn" data-fid="${esc(fid)}" title="Open the function block">${esc(it.n)}</button>` : esc(it.n);
   return `<div class="it" id="${esc(rowId(f, it.n, it.l))}"><div class="iname">${name}<small>${lines}</small></div>${doc}<code class="isig">${esc(it.s)}</code></div>`;
@@ -288,9 +325,57 @@ function render(fnTarget) {
       <p class="trigger"><b>Runs on:</b> ${esc(N.trigger)}</p>
       <ol class="flow">${flow}</ol>
     </section>
+    ${paramsCard(N)}
     <section class="card"><h2>Source files and functions</h2>${filesHtml}</section>`;
   if (fnTarget) flash(fnTarget.f, fnTarget.n, fnTarget.l); else window.scrollTo({ top: 0 });
 }
+
+// ---------------------------------------------------------------- calibration values
+// N.params: {setups, hand, files, params: [{n, def, f, l, field, local, note, v: {setup: [value, source, differs]}, sync?, rb}]}
+function paramsCard(N) {
+  const P = N.params;
+  if (!P || !P.params.length) return '';
+  const setups = P.setups;
+  // one value column when every setup runs the node with the same values
+  const perSetup = setups.length > 1 && P.params.some(r => new Set(setups.map(s => r.v[s][0])).size > 1);
+  const cols = perSetup ? setups : (setups.length ? ['value'] : []);
+  const src = (s) => s === 'code' ? 'code default' : s;
+  const cell = (r, s) => {
+    const v = r.v[s === 'value' ? setups[0] : s];
+    if (!v) return '<td class="pv na">-</td>';
+    return `<td class="pv${v[2] ? ' ovr' : ''}" title="${esc((v[2] ? 'overrides the code default, from ' : 'from ') + src(v[1]))}">${esc(trunc(v[0], 48))}${v[2] ? `<small>${esc(v[1].split('/').pop())}</small>` : ''}</td>`;
+  };
+  const rows = P.params.map(r => {
+    const declFid = r.rb.find(f => B[f] && B[f].f === r.f && B[f].l <= r.l && r.l <= (B[f].e || B[f].l));
+    const readers = r.rb.filter(f => f !== declFid && B[f]);
+    const ovr = cols.some(c => (r.v[c === 'value' ? setups[0] : c] || [])[2]);
+    const sync = r.sync ? `<span class="sync" title="${esc(`duplicated by hand: must equal ${r.sync.owner} (${r.sync.rule} = ${r.sync.value}${r.sync.scale !== 1 ? ' x ' + r.sync.scale : ''}); scripts/check_param_sync.sh checks it`)}">sync: ${esc(r.sync.rule)}</span>` : '';
+    const note = r.note ? `<span class="pnote">${esc(r.note)}</span>` : '';
+    const def = declFid ? `<button type="button" data-fid="${esc(declFid)}" data-line="${r.l}" title="Open ${esc(B[declFid].n)} at line ${r.l}">${esc(trunc(r.def, 28))}</button>` : esc(trunc(r.def, 28));
+    const into = r.field ? r.field : (r.local ? `local ${r.local}` : '');
+    return `<tr data-q="${esc((r.n + ' ' + r.note + ' ' + (r.field || '')).toLowerCase())}" data-ovr="${ovr ? 1 : 0}">
+      <td><span class="pn">${esc(r.n)}</span>${sync}${note}</td>
+      ${cols.map(c => cell(r, c)).join('')}
+      <td class="pdef">${def}<small style="display:block">${esc(r.f.split('/').pop())} L${r.l}${into ? ' · ' + esc(into) : ''}</small></td>
+      <td><div class="chips">${readers.map(f => `<button type="button" class="chip" data-fid="${esc(f)}" title="${esc(B[f].n)}">${esc(shortName(B[f].n, 30))}</button>`).join('') || '<span class="flines">used where it is declared</span>'}</div></td></tr>`;
+  }).join('');
+  const nOvr = P.params.filter(r => cols.some(c => (r.v[c === 'value' ? setups[0] : c] || [])[2])).length;
+  const where = setups.length
+    ? `Runs in ${setups.join(', ')}${P.hand.length ? ` (started by the demo script in ${P.hand.join(', ')})` : ''}. Values: the code default, then ${P.files.length ? P.files.map(f => `<code>${esc(f.split('/').pop())}</code>`).join(', ') + ', then ' : ''}the launch overrides, as ROS applies them.`
+    : 'Not started by av_stack.launch.py or the demo: the values are the code defaults.';
+  return `<section class="card params">
+    <h2>Parameters (${P.params.length})</h2>
+    <p class="pintro">${where} A value in <span style="color:var(--k-state);font-weight:600">bold amber</span> overrides the code default; <span class="sync">sync</span> marks a value duplicated by hand from the robot model.</p>
+    <div class="ptools"><input type="search" class="pfilter" placeholder="Filter parameters" aria-label="Filter parameters">${nOvr ? `<label><input type="checkbox" class="povr"> only the ${nOvr} overridden</label>` : ''}</div>
+    <div class="ptable-wrap"><table class="ptable"><thead><tr><th>Parameter</th>${cols.map(c => `<th>${esc(c === 'value' ? (setups.length > 1 ? `value (all ${setups.length} setups)` : `value (${setups[0]})`) : c)}</th>`).join('')}<th>Code default</th><th>Read by</th></tr></thead><tbody>${rows}</tbody></table></div>
+  </section>`;
+}
+function filterParams(card) {
+  const q = card.querySelector('.pfilter').value.trim().toLowerCase();
+  const only = card.querySelector('.povr')?.checked;
+  card.querySelectorAll('tbody tr').forEach(tr => tr.classList.toggle('hide', (q && !tr.dataset.q.includes(q)) || (only && tr.dataset.ovr !== '1')));
+}
+$('main').addEventListener('input', (e) => { const c = e.target.closest('.card.params'); if (c) filterParams(c); });
 
 function flash(f, n, l) {
   const F = D.files[f];
@@ -304,8 +389,8 @@ function flash(f, n, l) {
 }
 
 $('main').addEventListener('click', (e) => {
-  const fnb = e.target.closest('button.fn[data-fid]');
-  if (fnb) { e.stopPropagation(); openBlock(fnb.dataset.fid, null, fnb); return; }
+  const fnb = e.target.closest('button.fn[data-fid], .params button[data-fid]');
+  if (fnb) { e.stopPropagation(); openBlock(fnb.dataset.fid, null, fnb, fnb.dataset.line ? Number(fnb.dataset.line) : undefined); return; }
   const b = e.target.closest('button[data-f]');
   if (b) {
     flash(b.dataset.f, b.dataset.n, b.dataset.l);
@@ -329,7 +414,7 @@ $('q').addEventListener('input', () => {
     seen.add(f);
     for (const it of D.files[f].items) {
       if (it.k !== 'fn') continue;
-      if ((it.n + ' ' + it.d + ' ' + f).toLowerCase().includes(q)) out.push({ node: D.files[f].users[0], f, it });
+      if ((it.n + ' ' + it.d + ' ' + (it.x || '') + ' ' + f).toLowerCase().includes(q)) out.push({ node: D.files[f].users[0], f, it });
     }
   }
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', 'false'));
@@ -466,7 +551,7 @@ function diagram(b) {
       const hx = side === 'in' ? px - 10 : px - BW / 2 + 2;
       const typ = p.fold ? p.t : (p.k === 'topic' && p.topics ? p.topics.join(', ') : p.t);
       pinsSvg += `<g class="pin${sel ? ' sel' : ''}" data-pin="${esc(p.id)}" tabindex="0" role="button" aria-label="${esc(`${side === 'in' ? 'Input' : 'Output'} ${KIND[p.k] || p.k} ${p.n}`)}">
-        <title>${esc(`${KIND[p.k] || p.k}: ${p.n}${typ ? '\n' + typ : ''}${p.note ? '\n' + p.note : ''}`)}</title>
+        <title>${esc(`${KIND[p.k] || p.k}: ${p.n}${typ ? '\n' + typ : ''}${p.doc ? '\n' + p.doc : ''}${p.pv ? '\n' + p.pv.map(x => x.join(' = ')).join('\n') : ''}${p.note ? '\n' + p.note : ''}`)}</title>
         <rect class="hit" x="${hx}" y="${cy - 15}" width="${BW / 2 + 8}" height="30" rx="4"/>
         <path d="${tri}" style="fill:${col}"/>
         <text class="pinlab" x="${tx}" y="${cy + (typ ? -1 : 4)}" text-anchor="${anchor}" style="fill:${col}">${esc(lab(p))}</text>
@@ -613,7 +698,7 @@ function miniBlock(fid, foci, x, y, near, isHere) {
       const tx = left ? px + 9 : px - 9;
       const clickable = !p.fold && p.k !== 'more';
       svg += `<g class="mpinrow${isF ? ' focus' : ''}"${clickable ? ` data-fid="${esc(fid)}" data-pid="${esc(p.id)}" tabindex="0" role="button" aria-label="${esc(`Go to ${b.n}, ${pinText(p)}`)}"` : ''}>
-        <title>${esc(`${KIND[p.k] || ''} ${p.n}${p.t ? '\n' + p.t : ''}`)}</title>
+        <title>${esc(`${KIND[p.k] || ''} ${p.n}${p.t ? '\n' + p.t : ''}${p.doc ? '\n' + p.doc : ''}`)}</title>
         ${p.k === 'more' ? '' : `<path d="${tri}" style="fill:${isF ? col(p) : 'var(--wire-dim)'}"/>`}
         <text class="mpin${isF ? ' focus' : ''}" x="${tx}" y="${cy + 4}" text-anchor="${left ? 'start' : 'end'}"${isF ? ` style="fill:${col(p)}"` : ''}>${esc(lab)}</text></g>`;
       if (!isF) return;
@@ -701,6 +786,8 @@ function drawBlock() {
   if (sel) {
     const key = `${sel.side}:${sel.k === 'ret' ? 'ret' : sel.k}`;
     panel = `<section class="pinpanel"><h3>${sel.side === 'in' ? 'Input' : 'Output'} ${esc(KIND[sel.k] || sel.k)} <code class="k-${sel.k}">${esc(sel.n)}</code>${sel.t ? ` <small class="flines">${esc(sel.t)}</small>` : ''}</h3>
+      ${sel.doc ? `<p class="pindoc">${esc(sel.doc)}</p>` : ''}
+      ${sel.pv ? `<dl class="pdoc">${sel.pv.map(([n, v]) => `<dt>${esc(n)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
       <p>${esc(EXPLAIN[key] || '')}${sel.note ? ' ' + esc(sel.note) + '.' : ''}</p>
       ${signalView(fid, sel)}
       <ul class="endlist">${sel.ends.map(e => endItem(b, e)).join('') || '<li class="nolink">No connection found in the scanned code.</li>'}</ul></section>`;
@@ -714,7 +801,7 @@ function drawBlock() {
     <div class="blk-head">
       <h2 class="blk-title" id="blkTitle">${esc(b.n)}</h2>
       <div class="blk-meta"><span>${esc(b.f)} ${lines}</span>${b.nodes.map(n => `<span class="chip${n === current ? ' here' : ''}">${esc(n)}</span>`).join('')}</div>
-      ${desc ? `<p class="blk-doc">${esc(desc)}</p>` : ''}
+      ${desc ? `<p class="blk-doc">${esc(desc)}</p>` : ''}${b.d ? '' : docMore(item)}
       ${item?.s ? `<code class="blk-sig">${esc(item.s)}</code>` : ''}
     </div>
     <div class="legend"><span class="k-param">parameter / return</span><span class="k-state">member state</span><span class="k-topic">topic</span><span class="k-trig">timer</span><span class="k-cfg">configuration</span><span style="color:var(--k-topic)">blue outline: another node</span></div>

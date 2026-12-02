@@ -277,6 +277,7 @@ nodes:
     - chain_stop_max_m
     - debug_image
     - debug_markers
+    - debug_tap
     - depth_stale_warn_s
     - depth_x_max
     - depth_x_min
@@ -365,6 +366,7 @@ nodes:
     - curve_kappa_min
     - curve_offcourse_max_m
     - curve_splice_enable
+    - debug_tap
     - lane_memory_behind_m
     - lane_memory_join_max_m
     - lane_stale_s
@@ -563,9 +565,9 @@ nodes:
     invariants: []
   overtake_manager:
     package: av_overtake_cpp
-    description: 'overtaking through the left lane: single owner of local_planner''s input path (passes the lane path
-      through, or shifts it left and back by a world-stable offset), lidar truck tracker with a blind-zone prediction,
-      state machine, required speed cap as a VelocityConstraint'
+    description: 'overtaking through the left lane: single owner of local_planner''s input path (passes the lane path through,
+      or shifts it left and back by a world-stable offset), lidar truck tracker with a blind-zone prediction, state machine,
+      required speed cap as a VelocityConstraint'
     source: src/av_overtake_cpp/src/overtake_manager.cpp
     publishes:
     - /feature/overtake/constraint VelocityConstraint
@@ -656,8 +658,8 @@ nodes:
     - quaternion-yaw-inline
   overtake_monitor:
     package: av_overtake_cpp
-    description: 'the overtake''s camera view (a view only, its own process): front RGB with the lane centre, the path
-      handed to local_planner as an ego-wide ribbon in the state colour, the tracked vehicle''s box and a status banner'
+    description: 'the overtake''s camera view (a view only, its own process): front RGB with the lane centre, the path handed
+      to local_planner as an ego-wide ribbon in the state colour, the tracked vehicle''s box and a status banner'
     source: src/av_overtake_cpp/src/overtake_monitor.cpp
     publishes:
     - /overtake/debug_image sensor_msgs/Image
@@ -798,7 +800,60 @@ nodes:
     - <self.lane_topic> Path
     - <self.odom_topic> Odometry
     - <self.sign_topic> String
-    parameters: []
+    parameters:
+    - board_lost_grace_s
+    - board_lost_s
+    - board_match_radius_m
+    - cam_pitch
+    - cam_x
+    - cam_z
+    - commit_dist_stop_m
+    - commit_dist_turn_m
+    - commit_dist_winding_m
+    - cruise_speed
+    - debug_image
+    - depth_topic
+    - engage_tol_rad
+    - exit_min_len_m
+    - hfov
+    - image_topic
+    - img_h
+    - img_w
+    - lane_topic
+    - maneuver_state_topic
+    - odom_topic
+    - out_topic
+    - px_stride
+    - release_dist_m
+    - sign_color_frac_min
+    - sign_color_gate
+    - sign_color_s_min
+    - sign_color_v_min
+    - sign_label_lock_dist_m
+    - sign_label_max_dist_m
+    - sign_label_min_dist_m
+    - sign_min_pts
+    - sign_reach_dist_m
+    - sign_red_h_hi_min
+    - sign_red_h_lo_max
+    - sign_roi_topic
+    - sign_topic
+    - sign_x_max_m
+    - sign_x_min_m
+    - sign_y_max_m
+    - sign_y_min_m
+    - sign_yellow_h_max
+    - sign_yellow_h_min
+    - sign_z_max_m
+    - sign_z_min_m
+    - stop_creep_cap
+    - stop_standoff_m
+    - straight_tol_rad
+    - target_speed_topic
+    - turn_speed_cap
+    - veh_front_overhang_m
+    - wait_for_vlm
+    - winding_speed_cap
     setups:
     - vlm
     plans:

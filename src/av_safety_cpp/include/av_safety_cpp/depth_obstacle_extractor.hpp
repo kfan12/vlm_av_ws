@@ -33,6 +33,8 @@ namespace av::safety
         int n_points = 0;
     };
 
+    // Wrap a 32FC1 depth image as a cv::Mat without copying (the Mat aliases the message buffer).
+    //
     // same zero-copy aliasing as av_perception_cpp/img_access.hpp::as_depth,
     // duplicated on purpose
     inline cv::Mat depth_as_mat(const sensor_msgs::msg::Image::ConstSharedPtr &m)
@@ -42,6 +44,7 @@ namespace av::safety
     }
 
     // Convert a vector of PointCluster to ObstacleCluster, keeping the nearest x
+    // @return one ObstacleCluster per PointCluster, its centroid x replaced by the nearest x
     inline std::vector<ObstacleCluster> to_obstacle_clusters(const std::vector<av::cloud::PointCluster> &in)
     {
         std::vector<ObstacleCluster> out;
@@ -57,6 +60,15 @@ namespace av::safety
         return out;
     }
 
+    // Back-project every stride-th depth pixel to base_link, keep points within the depth, lateral
+    // and height limits (the height floor is the larger of ground_removal_m and min_height_m), and
+    // cluster them on the voxel grid.
+    // @param depth_image 32FC1 depth in metres
+    // @param pin derived camera intrinsics
+    // @param T_base_cam optical frame to base_link
+    // @param fp filter and cluster limits
+    // @param stride pixel step in both directions
+    // @return clusters in base_link, centroid x = nearest point
     inline std::vector<ObstacleCluster> extract_clusters(
         const sensor_msgs::msg::Image::ConstSharedPtr &depth_image,
         const av::proj::Pinhole &pin,

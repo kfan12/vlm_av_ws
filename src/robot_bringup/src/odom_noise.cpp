@@ -34,6 +34,7 @@
 class OdomNoise : public rclcpp::Node
 {
 public:
+    // Declare the topics and noise levels and relay in_topic to out_topic through add_noise.
     OdomNoise() : rclcpp::Node("odom_noise"), gen_(std::random_device{}())
     {
         in_topic_ = declare_parameter("in_topic", std::string("/odom_wheel_raw"));
@@ -60,6 +61,10 @@ public:
     }
 
 private:
+    // Add Gaussian noise to vx, vy and the yaw rate and write the injected variance into the twist
+    // covariance, so the EKF weighs this source down.
+    // @param msg the wheel odometry, by value
+    // @return the noisy copy
     nav_msgs::msg::Odometry add_noise(nav_msgs::msg::Odometry msg)
     {
         msg.twist.twist.linear.x += dist_vx_(gen_);
@@ -86,6 +91,7 @@ private:
     rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr sub_;
 };
 
+// Spin the node.
 int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);

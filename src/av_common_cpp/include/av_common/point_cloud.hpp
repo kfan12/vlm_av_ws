@@ -29,7 +29,10 @@ namespace av::cloud
     // cluster per cell holding at least min_points. Height is ignored on
     // purpose: a pole and its base are one obstacle. Cells come out in
     // (ix, iy) order, so the result is deterministic.
-
+    // @param pts base_link points
+    // @param voxel_m cell size, metres
+    // @param min_points fewest points a cell needs to count
+    // @return one cluster per kept cell: mean point, nearest x and point count
     inline std::vector<PointCluster> voxel_clusters(const std::vector<Eigen::Vector3d> &pts,
                                                     double voxel_m, int min_points)
     {
@@ -76,6 +79,10 @@ namespace av::cloud
     // Sensor-frame cloud -> base_link points that survive the filter. The
     // sensor is mounted UNROTATED at (mount_x, 0, mount_z) in base_link, so the
     // transform is a translation
+    // @param cloud sensor-frame PointCloud2 with float x, y, z fields
+    // @param mount_x sensor x in base_link
+    // @param mount_z sensor z in base_link
+    // @param f range, lateral and height limits; non-finite points are dropped too
     inline std::vector<Eigen::Vector3d> cloud_points_base(const sensor_msgs::msg::PointCloud2 &cloud,
                                                           double mount_x, double mount_z, const CloudFilter &f)
     {
@@ -112,7 +119,9 @@ namespace av::cloud
     // cell), a vehicle or a facade comes out as one object, so its extent and
     // its nearest and farthest points mean something. Deterministic (cells are
     // visited in (ix, iy) order).
-
+    // @param pts base_link points
+    // @param voxel_m cell size, metres
+    // @return one list of indices into pts per object
     inline std::vector<std::vector<size_t>> connected_objects(const std::vector<Eigen::Vector3d> &pts,
                                                               double voxel_m)
     {

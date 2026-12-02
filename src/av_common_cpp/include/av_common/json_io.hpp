@@ -13,6 +13,10 @@ namespace av
 
     using json = nlohmann::json;
 
+    // Parse a std_msgs/String as JSON without throwing.
+    // @param msg the String message whose data is the JSON text
+    // @return the parsed value, or nullopt when the text is not valid JSON (the caller drops and
+    //        counts it)
     inline std::optional<json> parse_msg(const std_msgs::msg::String &msg)
     {
         json j = json::parse(msg.data, nullptr, /*allow_exceptions=*/false);
@@ -21,6 +25,7 @@ namespace av
         return j;
     }
 
+    // Serialize a JSON value into a std_msgs/String (compact dump).
     inline std_msgs::msg::String to_msg(const json &j)
     {
         std_msgs::msg::String m;
@@ -29,6 +34,10 @@ namespace av
     }
 
     // Tolerant field access (consumers must tolerate missing/extra fields).
+    // @param j the parsed message
+    // @param key field name
+    // @param def value used when the field is missing, null or of the wrong type
+    // @return the field converted to T, or def
     template <typename T>
     inline T get_or(const json &j, const char *key, T def)
     {

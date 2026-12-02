@@ -571,7 +571,7 @@ def kb_pages(sid):
     msg = '\n'.join(reports)
     if once('kb_pages', sid, msg):
         sys.stderr.write('[hook stop-check] a knowledge-base page was rebuilt and no longer matches the code:\n' + msg +
-                         '\nFix layout.py / descriptions.py (sync-knowledge-base skill, item 4), rebuild, then stop.\n')
+                         '\nFix layout.py / descriptions.py / the function comment (sync-knowledge-base skill, item 4), rebuild, then stop.\n')
         sys.exit(2)
 
 

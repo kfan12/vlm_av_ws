@@ -23,9 +23,8 @@ bash local/kb/source_guide/build.sh   # rebuild the map first: re-extracts extra
 python3 -c "import json,sys; print('\n'.join(json.load(open('local/kb/source_guide/extracted.json'))['nodes'][sys.argv[1]]['files']))" <node>
 # every function of one file: name, start and end line, signature
 python3 -c "import json,sys; [print(i['line'], i.get('end'), i['kind'], i['name']) for i in json.load(open('local/kb/source_guide/extracted.json'))['files'][sys.argv[1]]['items']]" <src/.../file.cpp>
-# the written role, setups, trigger and cycle (flow) of the node, and per-function descriptions
+# the written role, setups, trigger and cycle (flow) of the node (function descriptions are the comments above each function)
 grep -n -A 20 "^    '<node>': {" local/kb/source_guide/descriptions.py
-grep -n "'<file basename>::" local/kb/source_guide/descriptions.py
 ```
 
 Use this as a map: which files to open, which functions run in which order, where each one starts.
@@ -63,7 +62,7 @@ Plans carry dated "Revised" markers where the code deliberately differs; the not
 Say every difference explicitly ("the plan sets X to 0.5, the code uses 0.8") and never present a plan's rationale as applying to code that no longer does what the plan describes.
 Check `src/` for what exists before describing a planned part as built.
 
-Treat `descriptions.py` the same way: it is hand-written and can describe code that has since changed, while the function list and line ranges regenerate.
+Treat `descriptions.py` and the function comments the same way: they are hand-written and can describe code that has since changed, while the function list and line ranges regenerate.
 If the node's `flow` or a function's description no longer matches what the code does, say so and flag it at the end.
 `bash local/kb/source_guide/build.sh` lists the functions without a description and the flow steps that no longer resolve (it rewrites the generated page, nothing else).
 
