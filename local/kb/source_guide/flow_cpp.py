@@ -25,7 +25,7 @@ WS = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 CACHE = os.path.join(HERE, 'flow_cache')
 LIBCLANG = ['/usr/lib/llvm-20/lib/libclang.so', '/usr/lib/x86_64-linux-gnu/libclang-20.so.1']
 RESOURCE_DIR = '/usr/lib/llvm-20/lib/clang/20'
-VERSION = 3  # bump when the fact format changes, so stale cache entries are re-parsed
+VERSION = 4  # bump when the fact format changes, so stale cache entries are re-parsed
 
 # container and Eigen methods that change their object (a non-const call is not enough:
 # a range-for over a member in a non-const method calls the non-const begin())
@@ -341,6 +341,11 @@ def analyze_tu(job):
         reads, writes, param_written = {}, {}, set()
         pubs = []
         occ = []
+        at = {}  # pin id (or pub:<field>) -> every line of this body where the pin acts
+
+        def mark(key, line):
+            if line not in at.setdefault(key, []):
+                at[key].append(line)
         for n in nodes:
             f = this_field(n)
             if f:
@@ -367,10 +372,18 @@ def analyze_tu(job):
             if kind == 'field':
                 if 'r' in k:
                     reads.setdefault(nm, line)
+                    mark(f'i:s:{nm}', line)
                 if 'w' in k:
                     writes.setdefault(nm, line)
-            elif kind == 'param' and 'w' in k:
-                param_written.add(nm)
+                    mark(f'o:s:{nm}', line)
+            elif kind == 'param':
+                mark(f'i:p:{nm}', line)
+                if 'w' in k:
+                    param_written.add(nm)
+                    mark(f'o:p:{nm}', line)
+        for n in nodes:
+            if n.kind == K.RETURN_STMT and children(n):
+                mark('o:r', n.location.line)
 
         # publish calls: <field>->publish(x) or <field>.publish(x)
         pub_calls = {}
@@ -385,6 +398,7 @@ def analyze_tu(job):
                 if rt and rt[0] == 'field':
                     pubs.append((rt[1], n.location.line))
                     pub_calls[n.hash] = rt[1]
+                    mark(f'pub:{rt[1]}', n.location.line)
         pub_fields = {f for f, _ in pubs}
 
         # ---- data flow: origins of a value, sinks of a value
@@ -597,7 +611,7 @@ def analyze_tu(job):
         return {'reads': {k: v for k, v in reads.items() if not handle(k)},
                 'writes': {k: v for k, v in writes.items() if not handle(k)},
                 'param_written': sorted(param_written), 'pubs': pubs, 'calls': call_facts, 'callbacks': cb_facts,
-                'publishers': pub_fields_created}
+                'publishers': pub_fields_created, 'at': {k: sorted(v) for k, v in at.items()}}
 
     def iter_assigns(nodes):
         for n in nodes:

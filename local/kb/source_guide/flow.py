@@ -168,6 +168,16 @@ def build(src, files, log=print):
                 pin(fid, f'o:t:{topic}', 'out', 'topic', topic, v['type'])
                 for name, st in effective(fid, topic).items():
                     pub_of.setdefault(name, []).append((fid, f'o:t:{topic}', st))
+        # the lines of this body where each pin acts, highlighted in the page's source view
+        for pid, p in pins[fid].items():
+            lines = set(F.get('at', {}).get(pid, []))
+            if p['k'] == 'topic' and p['side'] == 'out':
+                for fld, _ in F['pubs']:
+                    v = class_pubs.get(F['cls'], {}).get(fld)
+                    if pid == f'o:t:{fld}' or (v and pid[4:] in resolve_topic(fid, v['topic'])):
+                        lines.update(F.get('at', {}).get(f'pub:{fld}', []))
+            if lines:
+                p['at'] = sorted(lines)
 
     def end(fid, pid, line, note=''):
         return [fid, pid if pid in pins.get(fid, {}) else '', line, note]

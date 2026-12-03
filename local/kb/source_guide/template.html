@@ -169,7 +169,12 @@ footer { color: var(--muted); font-size: 13px; }
 .diagram .end.note { cursor: default; }
 .diagram .end.more rect { fill: var(--chip); }
 .diagram .end .e1 { font-size: 11.5px; font-weight: 600; }
-.diagram .end .e2 { font-size: 10px; fill: var(--muted); }
+.diagram .end .e2, .diagram .subrow .e2 { font-size: 10px; fill: var(--muted); }
+.diagram .end .eline { font-size: 10px; font-weight: 400; fill: var(--muted); }
+.diagram .subrow { cursor: pointer; }
+.diagram .subrow .hit { fill: transparent; stroke: none; }
+.diagram .subrow:hover .hit, .diagram .subrow:focus-visible .hit { fill: color-mix(in srgb, var(--hl) 70%, transparent); }
+.diagram .subrow:hover .e2 { fill: var(--fg); }
 .diagram .end.note .e1 { font-weight: 400; fill: var(--muted); font-family: var(--body); }
 .diagram .sidecap { font: 600 10px var(--body); letter-spacing: .09em; fill: var(--muted); text-transform: uppercase; }
 .k-param { color: var(--k-param); } .k-state { color: var(--k-state); } .k-topic { color: var(--k-topic); } .k-trig { color: var(--k-trig); } .k-cfg { color: var(--k-cfg); } .k-ret { color: var(--k-param); }
@@ -207,7 +212,8 @@ footer { color: var(--muted); font-size: 13px; }
 .srchead { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 8px 12px; background: var(--code); border-bottom: 1px solid var(--line); }
 .srchead h3 { margin: 0; font: 600 14px var(--body); }
 .srchead span { font: 12px var(--mono); color: var(--muted); }
-.srccode { margin: 0; padding: 6px 0; overflow-x: auto; font: 12.5px/1.55 var(--mono); background: var(--panel); tab-size: 4; }
+/* a long function scrolls inside its own pane, so the block view above stays in place */
+.srccode { position: relative; margin: 0; padding: 6px 0; overflow: auto; max-height: min(60vh, 560px); overscroll-behavior: contain; font: 12.5px/1.55 var(--mono); background: var(--panel); tab-size: 4; }
 .srccode code { display: inline-block; min-width: 100%; }
 .srccode .ln { display: block; padding-right: 14px; white-space: pre; }
 .srccode .ln::before { content: attr(data-n); display: inline-block; width: 3.4em; padding-right: .8em; margin-right: .8em; text-align: right; color: var(--muted); border-right: 1px solid var(--line); user-select: none; }
@@ -506,13 +512,71 @@ function endBox(b, e, x, y, pinId, side) {
     <text class="e1" x="${x + 8}" y="${y - 2}">${esc(l1)}</text><text class="e2" x="${x + 8}" y="${y + 11}">${esc(l2)}</text></g>`;
 }
 
+// One row of the diagram per wire group. Every pin is its own group with one box per wire end,
+// except the parameters: one call passes all of them at once, so each call site is a single caller
+// box with one line (and one wire) per argument, instead of the same caller drawn once per parameter.
+function sideItems(arr, side) {
+  const params = arr.filter(p => p.k === 'param');
+  const items = [];
+  for (const p of arr) {
+    if (params.length > 1 && p.k === 'param') { if (p === params[0]) items.push(callItem(params, side)); continue; }
+    items.push({ key: p.id, pins: [p], srcs: p.ends.map(e => ({ e, rows: [{ p, e }] })) });
+  }
+  return items;
+}
+function callItem(params, side) {
+  const srcs = [], byKey = new Map();
+  params.forEach(p => p.ends.forEach((e, i) => {
+    const call = !!(e[0] && B[e[0]]);
+    const k = call ? `${e[0]}@${e[2]}` : `note:${p.id}:${i}`;
+    let s = byKey.get(k);
+    if (!s) { s = { e, rows: [], call }; byKey.set(k, s); srcs.push(s); }
+    s.rows.push({ p, e });
+  }));
+  return { key: 'call:' + side, pins: params, srcs, merged: true };
+}
+
+// a caller box of the merged parameter group: the caller and its call line on top, then one
+// clickable line per argument it passes (or, on the output side, gets back by reference);
+// returns the svg and the wire anchor y of each line
+function callBox(b, s, x, top, n, side) {
+  const arrow = side === 'in' ? '←' : '→';
+  const [fid, , line] = s.e;
+  const t = B[fid], xnode = !sharesNode(t, b), self = t === b;
+  const h = n * RH - 2, step = (h - 22) / n;
+  const ltxt = line ? `L${line}` : '';
+  const l1 = self ? '↺ this block (another call)' : shortName(t.n, 31 - ltxt.length);
+  let svg = `<g class="end${xnode ? ' xnode' : ''}" data-fid="${esc(fid)}" data-pid="" data-line="${line || ''}" tabindex="0" role="button" aria-label="${esc(`Go to ${t.n}`)}">
+    <title>${esc(t.n + (xnode ? '\n' + t.nodes.join(', ') : '') + (line ? `\nline ${line} of the caller` : ''))}</title>
+    <rect x="${x}" y="${top + 1}" width="${EW}" height="${h}" rx="5"/>
+    <text class="e1" x="${x + 8}" y="${top + 15}">${esc(l1)}</text>
+    ${ltxt ? `<text class="eline" x="${x + EW - 8}" y="${top + 15}" text-anchor="end">${ltxt}</text>` : ''}</g>`;
+  const ys = s.rows.map((r, i) => {
+    const cy = top + 22 + step * (i + 0.5);
+    const cp = r.e[1] ? pinOf(fid, r.e[1]) : null;
+    const src = cp ? pinText(cp) : (r.e[3] || '');
+    svg += `<g class="subrow" data-fid="${esc(fid)}" data-pid="${esc(r.e[1] || '')}" data-line="${line || ''}" tabindex="0" role="button" aria-label="${esc(`Go to ${t.n}, ${r.p.n} ${side === 'in' ? 'from' : 'to'} ${src}`)}">
+      <title>${esc(`${r.p.n} ${arrow} ${src}`)}</title>
+      <rect class="hit" x="${x + 3}" y="${cy - step / 2 + 1}" width="${EW - 6}" height="${step - 2}" rx="3"/>
+      <text class="e2" x="${x + 8}" y="${cy + 3.5}">${esc(trunc(`${r.p.n} ${arrow} ${src}`, 38))}</text></g>`;
+    return cy;
+  });
+  return { svg, ys };
+}
+
 function diagram(b) {
-  const ins = sidePins(b, 'in'), outs = sidePins(b, 'out');
-  const shown = (p) => { const n = p.ends.length; return (n > MAXE && !moreOpen.has(p.id)) ? MAXE : n; };
-  const rows = (p) => Math.max(1, shown(p) + (p.ends.length > shown(p) ? 1 : 0));
-  const total = (arr) => arr.reduce((a, p) => a + rows(p) * RH, 0) + Math.max(0, arr.length - 1) * GAP;
+  const ins = sideItems(sidePins(b, 'in'), 'in'), outs = sideItems(sidePins(b, 'out'), 'out');
+  const shownSrcs = (it) => (it.srcs.length > MAXE && !moreOpen.has(it.key)) ? it.srcs.slice(0, MAXE) : it.srcs;
+  const srcRows = (it, s) => it.merged && s.call ? s.rows.length : 1;
+  const rows = (it) => {
+    const sh = shownSrcs(it);
+    const n = sh.reduce((a, s) => a + srcRows(it, s), 0) + (it.srcs.length > sh.length ? 1 : 0);
+    return Math.max(it.pins.length, n, 1);
+  };
+  const total = (arr) => arr.reduce((a, it) => a + rows(it) * RH, 0) + Math.max(0, arr.length - 1) * GAP;
   const lab = (p) => trunc(p.n, 24);
-  const maxL = Math.max(0, ...ins.map(p => lab(p).length)), maxR = Math.max(0, ...outs.map(p => lab(p).length));
+  const pinsOf = (arr) => arr.flatMap(it => it.pins);
+  const maxL = Math.max(0, ...pinsOf(ins).map(p => lab(p).length)), maxR = Math.max(0, ...pinsOf(outs).map(p => lab(p).length));
   const title = trunc(b.n, 44);
   const BW = Math.max(200, (maxL + maxR) * CW + 64, title.length * 7.9 + 28);
   const HEAD = 30, PAD = 12;
@@ -524,38 +588,56 @@ function diagram(b) {
   let wires = '', ends = '', pinsSvg = '';
   const place = (arr, side) => {
     let y = by + HEAD + PAD + (H - PAD * 2 - total(arr)) / 2;
-    for (const p of arr) {
-      const gh = rows(p) * RH, cy = y + gh / 2;
+    for (const it of arr) {
+      const gh = rows(it) * RH;
       const px = side === 'in' ? bx : bx + BW;
-      const col = `var(--k-${p.k === 'ret' ? 'param' : p.k})`;
-      const sel = selPin === p.id;
-      const list = p.ends.slice(0, shown(p));
-      list.forEach((e, i) => {
-        const ey = y + i * RH + RH / 2;
-        const ex = side === 'in' ? 8 : bx + BW + WG;
+      const ex = side === 'in' ? 8 : bx + BW + WG;
+      const pinY = new Map(it.pins.map((p, j) => [p.id, y + (j + 0.5) * gh / it.pins.length]));
+      const wire = (p, ey) => {
+        const cy = pinY.get(p.id);
+        const col = `var(--k-${p.k === 'ret' ? 'param' : p.k})`;
         const x1 = side === 'in' ? ex + EW : px + 9, x2 = side === 'in' ? px - 9 : ex;
         const mx = (x1 + x2) / 2;
         // inputs converge: endpoint (ey) -> pin (cy); outputs fan out: pin (cy) -> endpoint (ey)
         const [y1, y2] = side === 'in' ? [ey, cy] : [cy, ey];
-        wires += `<path class="wire${selPin ? (sel ? ' sel' : ' dim') : ''}" style="stroke:${col}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/>`;
-        ends += endBox(b, e, ex, ey, p.id, side);
-      });
-      if (p.ends.length > list.length) {
-        const ey = y + list.length * RH + RH / 2, ex = side === 'in' ? 8 : bx + BW + WG;
-        ends += `<g class="end more" data-more="${esc(p.id)}" tabindex="0" role="button"><rect x="${ex}" y="${ey - 12}" width="${EW}" height="24" rx="5"/><text class="e1" x="${ex + 8}" y="${ey + 4}">+${p.ends.length - list.length} more</text></g>`;
+        wires += `<path class="wire${selPin ? (selPin === p.id ? ' sel' : ' dim') : ''}" style="stroke:${col}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/>`;
+      };
+      const sh = shownSrcs(it);
+      let sy = y;
+      for (const s of sh) {
+        const n = srcRows(it, s);
+        if (it.merged && s.call) {
+          const box = callBox(b, s, ex, sy, n, side);
+          ends += box.svg;
+          s.rows.forEach((r, i) => wire(r.p, box.ys[i]));
+        } else {
+          const ey = sy + RH / 2, r = s.rows[0];
+          ends += endBox(b, s.e, ex, ey, r.p.id, side);
+          wire(r.p, ey);
+        }
+        sy += n * RH;
       }
-      const tri = side === 'in'
-        ? `M${px - 9},${cy - 6} L${px},${cy} L${px - 9},${cy + 6} Z`
-        : `M${px},${cy - 6} L${px + 9},${cy} L${px},${cy + 6} Z`;
-      const tx = side === 'in' ? px + 10 : px - 10, anchor = side === 'in' ? 'start' : 'end';
-      const hx = side === 'in' ? px - 10 : px - BW / 2 + 2;
-      const typ = p.fold ? p.t : (p.k === 'topic' && p.topics ? p.topics.join(', ') : p.t);
-      pinsSvg += `<g class="pin${sel ? ' sel' : ''}" data-pin="${esc(p.id)}" tabindex="0" role="button" aria-label="${esc(`${side === 'in' ? 'Input' : 'Output'} ${KIND[p.k] || p.k} ${p.n}`)}">
-        <title>${esc(`${KIND[p.k] || p.k}: ${p.n}${typ ? '\n' + typ : ''}${p.doc ? '\n' + p.doc : ''}${p.pv ? '\n' + p.pv.map(x => x.join(' = ')).join('\n') : ''}${p.note ? '\n' + p.note : ''}`)}</title>
-        <rect class="hit" x="${hx}" y="${cy - 15}" width="${BW / 2 + 8}" height="30" rx="4"/>
-        <path d="${tri}" style="fill:${col}"/>
-        <text class="pinlab" x="${tx}" y="${cy + (typ ? -1 : 4)}" text-anchor="${anchor}" style="fill:${col}">${esc(lab(p))}</text>
-        ${typ ? `<text class="pintype" x="${tx}" y="${cy + 11}" text-anchor="${anchor}">${esc(trunc(typ, Math.floor((BW / 2 - 14) / 6.1)))}</text>` : ''}</g>`;
+      if (it.srcs.length > sh.length) {
+        const ey = sy + RH / 2;
+        ends += `<g class="end more" data-more="${esc(it.key)}" tabindex="0" role="button"><rect x="${ex}" y="${ey - 12}" width="${EW}" height="24" rx="5"/><text class="e1" x="${ex + 8}" y="${ey + 4}">+${it.srcs.length - sh.length} more${it.merged ? ' callers' : ''}</text></g>`;
+      }
+      for (const p of it.pins) {
+        const cy = pinY.get(p.id);
+        const col = `var(--k-${p.k === 'ret' ? 'param' : p.k})`;
+        const sel = selPin === p.id;
+        const tri = side === 'in'
+          ? `M${px - 9},${cy - 6} L${px},${cy} L${px - 9},${cy + 6} Z`
+          : `M${px},${cy - 6} L${px + 9},${cy} L${px},${cy + 6} Z`;
+        const tx = side === 'in' ? px + 10 : px - 10, anchor = side === 'in' ? 'start' : 'end';
+        const hx = side === 'in' ? px - 10 : px - BW / 2 + 2;
+        const typ = p.fold ? p.t : (p.k === 'topic' && p.topics ? p.topics.join(', ') : p.t);
+        pinsSvg += `<g class="pin${sel ? ' sel' : ''}" data-pin="${esc(p.id)}" tabindex="0" role="button" aria-label="${esc(`${side === 'in' ? 'Input' : 'Output'} ${KIND[p.k] || p.k} ${p.n}`)}">
+          <title>${esc(`${KIND[p.k] || p.k}: ${p.n}${typ ? '\n' + typ : ''}${p.doc ? '\n' + p.doc : ''}${p.pv ? '\n' + p.pv.map(x => x.join(' = ')).join('\n') : ''}${p.note ? '\n' + p.note : ''}`)}</title>
+          <rect class="hit" x="${hx}" y="${cy - 15}" width="${BW / 2 + 8}" height="30" rx="4"/>
+          <path d="${tri}" style="fill:${col}"/>
+          <text class="pinlab" x="${tx}" y="${cy + (typ ? -1 : 4)}" text-anchor="${anchor}" style="fill:${col}">${esc(lab(p))}</text>
+          ${typ ? `<text class="pintype" x="${tx}" y="${cy + 11}" text-anchor="${anchor}">${esc(trunc(typ, Math.floor((BW / 2 - 14) / 6.1)))}</text>` : ''}</g>`;
+      }
       y += gh + GAP;
     }
   };
@@ -621,6 +703,8 @@ function sourcePanel(fid, b) {
   const entry = hist[hpos], sel = selPin ? b.pins.find(p => p.id === selPin) : null;
   const marked = new Set();
   if (entry.line && entry.line >= from && entry.line <= to) marked.add(entry.line);
+  // a selected pin: the lines of this body where it acts (published, read, written, used, returned)
+  if (sel) for (const l of sel.at || []) if (l >= from && l <= to) marked.add(l);
   if (sel) for (const e of sel.ends) if (e[0] === fid && e[2] >= from && e[2] <= to) marked.add(e[2]);
   const rows = html.map((h, k) => {
     const n = from + k;
@@ -809,6 +893,9 @@ function drawBlock() {
     ${panel}
     ${sourcePanel(fid, b)}
     <div class="relcols">${rel(b.owner ? 'Registered in' : 'Called by', callers, byRos ? 'the ROS executor (a subscription or timer callback)' : '')}${rel('Calls (the blocks inside)', b.calls)}</div>`;
+  // bring the first highlighted line into view inside the code pane only (not the whole block view)
+  const pre = $('blkBody').querySelector('.srccode'), hl = pre && pre.querySelector('.ln.hl');
+  if (pre && hl) pre.scrollTop = Math.max(0, hl.offsetTop - pre.clientHeight / 3);
 }
 
 function blkActivate(t) {
@@ -816,6 +903,8 @@ function blkActivate(t) {
   if (mrow) { openBlock(mrow.dataset.fid, mrow.dataset.pid); return; }
   const mini = t.closest('.mini[data-fid]');
   if (mini) { if (mini.hasAttribute('tabindex')) openBlock(mini.dataset.fid, mini.dataset.pid || null, null, mini.dataset.line); return; }
+  const sub = t.closest('.subrow[data-fid]');
+  if (sub) { openBlock(sub.dataset.fid, sub.dataset.pid || null, null, sub.dataset.line); return; }
   const end = t.closest('.end[data-fid]');
   if (end) { openBlock(end.dataset.fid, end.dataset.pid || null, null, end.dataset.line); return; }
   const more = t.closest('.end.more');

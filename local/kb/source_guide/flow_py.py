@@ -163,12 +163,25 @@ def _fn_facts(path, F, qual, cls, cls_name, par, scope, classes, attr_cls, publi
     call_ix = {id(c): i for i, c in enumerate(calls)}
     pub_calls = {}
     pubs = []
+    at = {}  # pin id (or pub:<attribute>) -> every line of this body where the pin acts
+
+    def mark(key, line):
+        if line not in at.setdefault(key, []):
+            at[key].append(line)
     for n in body_nodes:
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == 'publish':
             a = _self_attr(n.func.value)
             if a:
                 pub_calls[id(n)] = a
                 pubs.append((a, n.lineno))
+                mark(f'pub:{a}', n.lineno)
+    for n in body_nodes:
+        if n in lambdas:
+            continue
+        if isinstance(n, ast.Name) and n.id in params:
+            mark(f'i:p:{n.id}', n.lineno)
+        elif isinstance(n, ast.Return) and n.value is not None:
+            mark('o:r', n.lineno)
 
     # local variable assignments (by name)
     assigns = {}  # name -> [value expr or ('ret', ix)]
@@ -333,8 +346,10 @@ def _fn_facts(path, F, qual, cls, cls_name, par, scope, classes, attr_cls, publi
             continue  # a bound method passed as a callback
         if 'r' in kind:
             reads.setdefault(a, n.lineno)
+            mark(f'i:s:{a}', n.lineno)
         if 'w' in kind:
             writes.setdefault(a, n.lineno)
+            mark(f'o:s:{a}', n.lineno)
 
     call_facts = []
     for c in calls:
@@ -366,4 +381,5 @@ def _fn_facts(path, F, qual, cls, cls_name, par, scope, classes, attr_cls, publi
              'cls': cls, 'cls_name': cls_name, 'ctor': F.name == '__init__',
              'params': [{'n': a, 't': ann.get(a, ''), 'w': False} for a in params], 'ret': ret,
              'reads': reads, 'writes': writes, 'param_written': [], 'pubs': pubs, 'calls': call_facts,
-             'callbacks': callbacks, 'publishers': publishers if F.name == '__init__' else {}}]
+             'callbacks': callbacks, 'publishers': publishers if F.name == '__init__' else {},
+             'at': {k: sorted(v) for k, v in at.items()}}]
