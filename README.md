@@ -81,7 +81,44 @@ The overtake debug image (top right in each snapshot) shows the camera view with
 | ![Overtake pass](docs/snapshots/Overtake_pass.png) | ![Overtake pull in](docs/snapshots/Overtake_pullin.png) |
 
 Beside the car the truck is outside the front lidar's view, so the decision to pull back in rests on a prediction of where the truck is, with a margin for the truck speeding up meanwhile.
-If the truck speeds up during the manoeuvre the car aborts, drops back behind it and waits before trying again; an obstacle standing in the left lane keeps it from pulling out until the obstacle is behind it. The manoeuvre assumes a straight road, which is why it runs on its own world.
+If the truck speeds up during the manoeuvre the car aborts, drops back behind it and waits before trying again; an obstacle standing in the left lane keeps it from pulling out until the obstacle is behind it.
+The manoeuvre assumes a straight road, which is why it runs on its own world.
+
+## Knowledge base
+
+Two generated HTML pages under `local/kb/` describe the code as it is now; open either in a browser.
+
+[`local/kb/architecture.html`](local/kb/architecture.html) is an interactive schematic of the nodes and topics.
+Pick a setup (vlm, aeb, lidar, acc) to see which nodes run and how sensor data, paths, speed caps and commands flow between them; click a node for its topics.
+
+[`local/kb/source_guide.html`](local/kb/source_guide.html) walks through each node: what one cycle does step by step, the source files it is built from, and every function with its line range and a short description, with a search over all functions.
+Click a function to open it as a Simulink-style block: inputs on the left (parameters, member state it reads, the topic or timer that triggers it), outputs on the right (return value, out-parameters, member state it writes, topics it publishes).
+Every pin is wired to the functions at the other end, also across nodes through topics and launch remaps, so a signal can be followed block by block, for example from `local_planner` through `/plan/path_odom` into the MPC.
+Each node also gets a parameter table: every calibration value with its code default and the value it actually runs with in each setup (from the package YAML and the launch overrides), the hand-synced extrinsics marked, and links to the functions that read it.
+Clicking a pin draws that signal alone, with the blocks it comes from and goes to, and the function's source sits under its block, with every call site linked to the called block.
+
+| architecture.html | source_guide.html |
+| --- | --- |
+| ![Architecture](docs/snapshots/architecture.png) | ![Source guide](docs/snapshots/source_guide.png) |
+
+The source guide's **Model** view draws the whole code base as nested block diagrams, like a Simulink model.
+The top level is the system: the node groups, Gazebo with its bridges, the EKF and the speed script, joined by the topics between them, so the closed loop from the sensors to `/cmd_vel` and back into the simulator is visible at a glance.
+Clicking a block opens the level inside it: a group shows its nodes, a node shows its entry points (subscription and timer callbacks, the constructor), and a function shows the functions it calls plus an "inline code" block for its own statements.
+Each level keeps going down until a leaf function that calls no other scanned function, which opens its function block and source.
+Every level shows its signal wires: topics between nodes, member state one callback writes and another reads, and inside a function the arguments, return values and member state handed from one call to the next in source order (inside `LaneNode::ingest`, the depth image goes from `as_depth` into `estimate_pitch`, then through the inline smoothing into `make_T_base_cam`).
+A wire that carries several signals is drawn thick like a Simulink bus, and clicking a wire or port lists its signals.
+A setup filter (vlm, aeb, lidar, acc, overtake) shows only what runs in that setup, launch remaps included; configuration wires (fields only the constructor writes) are hidden unless switched on; breadcrumbs, Backspace and shareable `#model=` links navigate the levels.
+The levels are built by `local/kb/source_guide/hier.py` from the same wiring as the function blocks.
+
+![Source guide model view, system level in the aeb setup: Gazebo, localization, EKF, perception, planning, control and AEB joined by their topics](docs/snapshots/source_guide_model_system.png)
+
+![Source guide model view, one level down in aeb_node: each sensor callback stores its input as member state, the timer callback reads it, runs the AEB logic and publishes the command and status](docs/snapshots/source_guide_model_node.png)
+
+Both pages are built from a scan of the code, not written by hand.
+The architecture page combines that scan with the node index (`local/kb/index.yaml`) and a layout file (`local/kb/architecture/layout.py`); the source guide adds the comment above each function (a summary, details, and `@param` / `@return` notes shown on the block's pins), the node write-ups (`local/kb/source_guide/descriptions.py`), and derives the block wiring from the C++ syntax tree (libclang, through the `clang` Python bindings: `pip3 install --user clang==20.1.5`) and the Python `ast` module.
+A Claude Code Stop hook (`.claude/hooks/hook.py`) rebuilds a page whenever any of its sources is newer than the page, so the pages follow the code without a manual step.
+When a build finds a gap, such as a topic edge with no route, a node with no position or a function with no description, the hook reports it so it gets filled in.
+To rebuild by hand: `python3 local/kb/architecture/build.py` and `bash local/kb/source_guide/build.sh`.
 
 ## How it works
 
@@ -327,42 +364,6 @@ Each writes its recording, metrics and plots under `data/`; the script headers l
 | `av_features_cpp` | lidar adaptive cruise control (`acc_node`) |
 | `av_overtake_cpp` | overtaking through the left lane (`overtake_manager`) and its camera view (`overtake_monitor`) |
 | `av_feature_msgs` | feature messages (`AebStatus`, `VelocityConstraint`, `OvertakeStatus`) |
-
-## Knowledge base
-
-Two generated HTML pages under `local/kb/` describe the code as it is now; open either in a browser.
-
-[`local/kb/architecture.html`](local/kb/architecture.html) is an interactive schematic of the nodes and topics.
-Pick a setup (vlm, aeb, lidar, acc) to see which nodes run and how sensor data, paths, speed caps and commands flow between them; click a node for its topics.
-
-[`local/kb/source_guide.html`](local/kb/source_guide.html) walks through each node: what one cycle does step by step, the source files it is built from, and every function with its line range and a short description, with a search over all functions.
-Click a function to open it as a Simulink-style block: inputs on the left (parameters, member state it reads, the topic or timer that triggers it), outputs on the right (return value, out-parameters, member state it writes, topics it publishes).
-Every pin is wired to the functions at the other end, also across nodes through topics and launch remaps, so a signal can be followed block by block, for example from `local_planner` through `/plan/path_odom` into the MPC.
-Each node also gets a parameter table: every calibration value with its code default and the value it actually runs with in each setup (from the package YAML and the launch overrides), the hand-synced extrinsics marked, and links to the functions that read it.
-Clicking a pin draws that signal alone, with the blocks it comes from and goes to, and the function's source sits under its block, with every call site linked to the called block.
-
-| architecture.html | source_guide.html |
-| --- | --- |
-| ![Architecture](docs/snapshots/architecture.png) | ![Source guide](docs/snapshots/source_guide.png) |
-
-The source guide's **Model** view draws the whole code base as nested block diagrams, like a Simulink model.
-The top level is the system: the node groups, Gazebo with its bridges, the EKF and the speed script, joined by the topics between them, so the closed loop from the sensors to `/cmd_vel` and back into the simulator is visible at a glance.
-Clicking a block opens the level inside it: a group shows its nodes, a node shows its entry points (subscription and timer callbacks, the constructor), and a function shows the functions it calls plus an "inline code" block for its own statements.
-Each level keeps going down until a leaf function that calls no other scanned function, which opens its function block and source.
-Every level shows its signal wires: topics between nodes, member state one callback writes and another reads, and inside a function the arguments, return values and member state handed from one call to the next in source order (inside `LaneNode::ingest`, the depth image goes from `as_depth` into `estimate_pitch`, then through the inline smoothing into `make_T_base_cam`).
-A wire that carries several signals is drawn thick like a Simulink bus, and clicking a wire or port lists its signals.
-A setup filter (vlm, aeb, lidar, acc, overtake) shows only what runs in that setup, launch remaps included; configuration wires (fields only the constructor writes) are hidden unless switched on; breadcrumbs, Backspace and shareable `#model=` links navigate the levels.
-The levels are built by `local/kb/source_guide/hier.py` from the same wiring as the function blocks.
-
-![Source guide model view, system level in the aeb setup: Gazebo, localization, EKF, perception, planning, control and AEB joined by their topics](docs/snapshots/source_guide_model_system.png)
-
-![Source guide model view, one level down in aeb_node: each sensor callback stores its input as member state, the timer callback reads it, runs the AEB logic and publishes the command and status](docs/snapshots/source_guide_model_node.png)
-
-Both pages are built from a scan of the code, not written by hand.
-The architecture page combines that scan with the node index (`local/kb/index.yaml`) and a layout file (`local/kb/architecture/layout.py`); the source guide adds the comment above each function (a summary, details, and `@param` / `@return` notes shown on the block's pins), the node write-ups (`local/kb/source_guide/descriptions.py`), and derives the block wiring from the C++ syntax tree (libclang, through the `clang` Python bindings: `pip3 install --user clang==20.1.5`) and the Python `ast` module.
-A Claude Code Stop hook (`.claude/hooks/hook.py`) rebuilds a page whenever any of its sources is newer than the page, so the pages follow the code without a manual step.
-When a build finds a gap, such as a topic edge with no route, a node with no position or a function with no description, the hook reports it so it gets filled in.
-To rebuild by hand: `python3 local/kb/architecture/build.py` and `bash local/kb/source_guide/build.sh`.
 
 ## Roadmap
 
