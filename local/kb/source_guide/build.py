@@ -119,10 +119,15 @@ for node, pr in par.items():
     nodes[node]['params'] = pr
 
 groups = [(g, [n for n in names if n in nodes]) for g, names in K.GROUPS]
+
+# the layered model (system, groups, nodes, functions) for the page's model view
+import hier  # noqa: E402
+model, model_problems = hier.build(blocks, src['nodes'], [x for x in groups if x[1]],
+                                   {n: (nodes[n].get('params') or {}).get('setups', []) for n in nodes})
 extra = sorted(n for n in nodes if n not in grouped)
 if extra:
     groups.append(('Not yet grouped', extra))
-data = {'groups': groups, 'nodes': nodes, 'files': files, 'blocks': blocks, 'built': __import__('datetime').date.today().isoformat()}
+data = {'groups': groups, 'nodes': nodes, 'files': files, 'blocks': blocks, 'model': model, 'built': __import__('datetime').date.today().isoformat()}
 n_fn = sum(1 for v in files.values() for i in v['items'] if i['k'] == 'fn')
 n_doc = sum(1 for v in files.values() for i in v['items'] if i['k'] == 'fn' and i['d'])
 print(f'nodes {len(nodes)}  files {len(files)}  functions {n_fn}  described {n_doc}')
@@ -149,7 +154,7 @@ full = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
 open(os.path.join(WS, 'local', 'kb', 'source_guide.html'), 'w', encoding='utf-8', newline='\n').write(full)
 print('wrote local/kb/source_guide.html', len(full), 'bytes')
 problems = ([f'node without a write-up: {n}' for n in no_meta] + [f'cycle step no longer resolves: {u}' for u in unresolved]
-            + [f'function without a description: {m}' for m in missing_desc] + flow_problems + par_problems)
+            + [f'function without a description: {m}' for m in missing_desc] + flow_problems + par_problems + model_problems)
 if problems:
     print(f'source guide: {len(problems)} problem(s)')
     print('\n'.join('  ' + p for p in problems))

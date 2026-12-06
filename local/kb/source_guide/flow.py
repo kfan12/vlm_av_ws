@@ -61,7 +61,7 @@ def build(src, files, log=print):
         if fid in blocks:  # two clang definitions inside one listed item (e.g. a local struct method)
             continue
         blocks[fid] = {'n': F['name'], 'f': F['file'], 'l': it['l'] if it else F['start'], 'e': F['end'],
-                       'x': 0 if it else 1, 'nodes': files[F['file']]['users']}
+                       'x': 0 if it else 1, 'nodes': files[F['file']]['users'], 'cls': F['cls'], 'ctor': bool(F['ctor'])}
         by_usr[F['usr']] = fid
         fact_of[fid] = F
         # callback lambdas: their own blocks
@@ -74,7 +74,7 @@ def build(src, files, log=print):
             lam.update({'usr': lid, 'file': F['file'], 'name': f"{F['cls_name'] or F['name']}::({what} callback)", 'cls': F['cls'],
                         'cls_name': F['cls_name'], 'ctor': False, 'start': lam['line'], 'callbacks': [], 'publishers': {}})
             blocks[lid] = {'n': lam['name'], 'f': F['file'], 'l': lam['line'], 'e': lam['end'], 'x': 1,
-                           'owner': fid, 'nodes': files[F['file']]['users']}
+                           'owner': fid, 'nodes': files[F['file']]['users'], 'cls': F['cls'], 'ctor': False}
             by_usr[lid] = lid
             fact_of[lid] = lam
 

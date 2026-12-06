@@ -1,6 +1,6 @@
 ---
 name: wsl-ros-ops
-description: This skill should be used whenever Claude runs ros2, colcon, Gazebo, python3 or a script under ~/vlm_av_ws, reads ROS topics in a pipe, launches or stops the simulator, or finds a sim left running; it holds the operating rules that failed repeatedly before. Claude Code runs inside WSL; the last section covers a legacy Windows-side session. Last verified 2026-12-02.
+description: This skill should be used whenever Claude runs ros2, colcon, Gazebo, python3 or a script under ~/vlm_av_ws, reads ROS topics in a pipe, launches or stops the simulator, or finds a sim left running; it holds the operating rules that failed repeatedly before. Claude Code runs inside WSL; the last section covers a legacy Windows-side session. Last verified 2026-12-06.
 ---
 
 # Operating the WSL workspace

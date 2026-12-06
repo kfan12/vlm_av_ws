@@ -223,14 +223,91 @@ footer { color: var(--muted); font-size: 13px; }
 .srccode .nu { color: var(--c-num); } .srccode .ty { color: var(--c-ty); }
 .srccode button.cl { all: unset; cursor: pointer; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .srccode button.cl:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 2px; }
+/* Model view: the code base as nested block diagrams, system -> group -> node -> function -> ... -> leaf functions. */
+.views { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.views button { font: 600 13px var(--body); border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 999px; padding: 5px 14px; cursor: pointer; }
+.views button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.views button:focus-visible, .mdl button:focus-visible, .mdl select:focus-visible, .mdl svg g[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mdl { display: grid; gap: 12px; min-width: 0; }
+body.model-view .wrap { max-width: none; }
+.mdl[hidden], .layout[hidden] { display: none; }
+.mdl-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; }
+.mdl-bar .crumbs { flex: 1 1 320px; }
+.mdl-bar button.ic { flex: none; font: 600 13px var(--body); background: var(--chip); color: var(--fg); border: 0; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+.mdl-bar button.ic:disabled { opacity: .4; cursor: default; }
+.mdl-bar .zoom { display: inline-flex; gap: 3px; }
+.mdl-bar label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.mdl-bar select { font: 13px var(--body); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.mdl-head { display: grid; gap: 6px; }
+.mdl-head .row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+.mdl-title { font: 600 22px var(--mono); margin: 0; overflow-wrap: anywhere; }
+.mdl-kind { font: 600 11px var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 2px 7px; }
+.mdl-sub { font: 12.5px var(--mono); color: var(--muted); }
+.mdl-doc { margin: 0; max-width: 90ch; }
+.mdl-head .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.mdl-head .acts button { font: 600 12.5px var(--body); background: var(--chip); color: var(--fg); border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.mdl-canvas { overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); background-image: radial-gradient(color-mix(in srgb, var(--line) 70%, transparent) 1px, transparent 1px); background-size: 16px 16px; padding: 12px; max-height: 78vh; }
+.mdl-canvas svg { display: block; margin: 0 auto; }
+.mdl-canvas text { font-family: var(--mono); fill: var(--fg); }
+.mdl-canvas .kid { cursor: pointer; }
+.mdl-canvas .kid .box { fill: var(--blk-bg); stroke: var(--fg); stroke-width: 1.3; }
+.mdl-canvas .kid .shadow { fill: var(--blk-bg); stroke: var(--fg); stroke-width: 1; opacity: .55; }
+.mdl-canvas .kid .head { fill: var(--blk-head); }
+.mdl-canvas .kid.leaf .box { stroke: var(--muted); }
+.mdl-canvas .kid.body .box { stroke-dasharray: 5 3; stroke: var(--muted); fill: transparent; }
+.mdl-canvas .kid.body .head { fill: transparent; }
+.mdl-canvas .kid.ext .box { stroke: var(--k-topic); fill: var(--panel); }
+.mdl-canvas .kid.ext .head { fill: color-mix(in srgb, var(--k-topic) 14%, var(--panel)); }
+.mdl-canvas .kid:hover .box, .mdl-canvas .kid:focus-visible .box, .mdl-canvas .kid.sel .box { stroke: var(--accent); stroke-width: 2.2; }
+.mdl-canvas .kid .t1 { font: 600 12.5px var(--mono); }
+.mdl-canvas .kid .t2 { font-size: 10px; fill: var(--muted); }
+.mdl-canvas .kid .badge { font: 600 9.5px var(--body); letter-spacing: .06em; fill: var(--muted); text-transform: uppercase; }
+.mdl-canvas .kid .info { cursor: pointer; }
+.mdl-canvas .kid .info circle { fill: var(--panel); stroke: var(--muted); }
+.mdl-canvas .kid .info:hover circle { stroke: var(--accent); fill: var(--accent-soft); }
+.mdl-canvas .kid .info text { font: 600 10px var(--body); fill: var(--muted); }
+.mdl-canvas .plab { font-size: 10.5px; }
+.mdl-canvas .bport { cursor: pointer; }
+.mdl-canvas .bport rect { fill: var(--panel); stroke-width: 1.4; }
+.mdl-canvas .bport text { font-size: 11px; }
+.mdl-canvas .bport .num { font: 600 10px var(--body); fill: var(--muted); }
+.mdl-canvas .bport:hover rect, .mdl-canvas .bport.sel rect { stroke-width: 2.4; }
+.mdl-canvas .w { fill: none; stroke-width: 1.4; }
+.mdl-canvas .w.bus { stroke-width: 2.6; }
+.mdl-canvas .w.dim { stroke: var(--wire-dim) !important; opacity: .7; }
+.mdl-canvas .w.sel { stroke-width: 3.2; }
+.mdl-canvas .wh { fill: none; stroke: transparent; stroke-width: 11; cursor: pointer; }
+.mdl-canvas .sidecap { font: 600 10px var(--body); letter-spacing: .09em; fill: var(--muted); text-transform: uppercase; }
+.mdl-panel { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--panel); }
+.mdl-panel h3 { margin: 0; font: 600 14px var(--body); }
+.mdl-panel p { margin: 0; font-size: 13px; color: var(--muted); }
+.mdl-panel ul { margin: 0; padding-left: 18px; display: grid; gap: 2px; font: 12.5px var(--mono); }
+.mdl-panel .st { font: 11px var(--body); color: var(--muted); margin-left: 6px; }
+.mdl-panel button.lnk { all: unset; cursor: pointer; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; font: 600 12.5px var(--mono); }
+.node-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.node-actions button, .blk-top button.ic.sub { font: 600 12.5px var(--body); background: var(--accent-soft); color: var(--accent); border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .it { transition: none; } }
 </style>
 
 <div class="wrap">
   <header>
     <h1>vlm_av_ws source guide</h1>
-    <p class="lede">For each node: what one cycle does, the source files it is built from, and every function in them with its line range. Shared headers from av_common appear under each node that includes them.</p>
+    <p class="lede">For each node: what one cycle does, the source files it is built from, and every function in them with its line range. Shared headers from av_common appear under each node that includes them. The model view draws the same code as nested block diagrams, from the whole stack down to single functions.</p>
+    <div class="views" role="group" aria-label="View"><button type="button" id="vModel" aria-pressed="false">Model</button><button type="button" id="vNodes" aria-pressed="true">Nodes and functions</button></div>
   </header>
+  <section class="mdl" id="mdl" hidden>
+    <div class="mdl-bar">
+      <button type="button" class="ic" id="mUp" title="Up one level (Backspace)">&uarr; Up</button>
+      <nav class="crumbs" id="mCrumbs" aria-label="Model levels"></nav>
+      <label>Setup <select id="mSetup"><option value="all">all setups</option></select></label>
+      <label title="Configuration (member fields only constructors write) reaches almost every block; its wires are hidden unless this is on. The config ports stay."><input type="checkbox" id="mCfg"> configuration wires</label>
+      <span class="zoom" role="group" aria-label="Zoom"><button type="button" class="ic" id="mZoomOut" title="Zoom out">&minus;</button><button type="button" class="ic" id="mZoomFit" title="Fit the diagram to the window width">Fit</button><button type="button" class="ic" id="mZoomIn" title="Zoom in">+</button><button type="button" class="ic" id="mZoom1" title="Actual size">100%</button></span>
+    </div>
+    <div class="mdl-head" id="mHead"></div>
+    <div class="legend" id="mLegend"></div>
+    <div class="mdl-canvas" id="mCanvas"></div>
+    <div class="mdl-panel" id="mPanel"></div>
+  </section>
   <div class="layout">
     <aside>
       <input class="search" id="q" type="search" placeholder="Search functions, e.g. corridor, profile" aria-label="Search functions">
@@ -246,6 +323,7 @@ footer { color: var(--muted); font-size: 13px; }
   <div class="blk-top">
     <button type="button" class="ic" id="blkBack" title="Back (Alt+Left)">&larr; Back</button>
     <nav class="crumbs" id="blkCrumbs" aria-label="Visited functions"></nav>
+    <button type="button" class="ic sub" id="blkModel" title="Close and open the functions this one calls as a block diagram">Open as subsystem</button>
     <button type="button" class="ic" id="blkList" title="Close and show this function in its node's list">Show in list</button>
     <button type="button" class="ic" id="blkClose" title="Close (Esc)">Close</button>
   </div>
@@ -325,6 +403,7 @@ function render(fnTarget) {
       <h2 class="node-title">${esc(current)}</h2>
       <div class="meta"><span><b>package</b> ${esc(N.pkg)}</span><span><b>setups</b> ${esc(N.setups)}</span><span><b>files</b> ${N.files.length}</span></div>
       <p class="role">${esc(N.role)}</p>
+      ${D.model && D.model['n:' + current] ? `<div class="node-actions"><button type="button" data-model="n:${esc(current)}">Open in the model (block diagram)</button></div>` : ''}
     </section>
     <section class="card">
       <h2>One cycle</h2>
@@ -395,6 +474,8 @@ function flash(f, n, l) {
 }
 
 $('main').addEventListener('click', (e) => {
+  const mb = e.target.closest('button[data-model]');
+  if (mb) { openModel(pathTo(mb.dataset.model)); return; }
   const fnb = e.target.closest('button.fn[data-fid], .params button[data-fid]');
   if (fnb) { e.stopPropagation(); openBlock(fnb.dataset.fid, null, fnb, fnb.dataset.line ? Number(fnb.dataset.line) : undefined); return; }
   const b = e.target.closest('button[data-f]');
@@ -482,7 +563,7 @@ function showEntry() {
 function closeBlock() {
   $('blk').classList.remove('open'); $('blkScrim').classList.remove('open');
   document.documentElement.style.overflow = '';
-  setHash(slug(current));
+  setHash(mView === 'model' ? 'model=' + mPath.map(encodeURIComponent).join('~') : slug(current));
   hist = []; hpos = -1;
   if (opener && document.contains(opener)) opener.focus();
   opener = null;
@@ -864,6 +945,7 @@ function drawBlock() {
   }).join('');
   $('blkCrumbs').querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   $('blkBack').disabled = hpos <= 0;
+  $('blkModel').hidden = !(D.model && D.model[fid]);
   const lines = b.e && b.e !== b.l ? `L${b.l}-${b.e}` : `L${b.l}`;
   const sel = selPin ? b.pins.find(p => p.id === selPin) : null;
   let panel;
@@ -932,11 +1014,19 @@ $('blkBody').addEventListener('keydown', (e) => {
 $('blkCrumbs').addEventListener('click', (e) => { const c = e.target.closest('button[data-hist]'); if (c) { hpos = Number(c.dataset.hist); showEntry(); } });
 $('blkBack').addEventListener('click', () => { if (hpos > 0) { hpos--; showEntry(); } });
 $('blkClose').addEventListener('click', closeBlock);
+$('blkModel').addEventListener('click', () => {
+  const fid = hist[hpos].fid;
+  // inside the model already: open it under the level being shown when it is one of its blocks
+  const here = mView === 'model' && M[mPath[mPath.length - 1]]?.kids.some(k => k.id === fid) ? [...mPath, fid] : pathTo(fid);
+  closeBlock();
+  openModel(here);
+});
 $('blkScrim').addEventListener('click', closeBlock);
 $('blkList').addEventListener('click', () => {
   const b = B[hist[hpos].fid];
   const target = b.owner ? B[b.owner] : b;
   closeBlock();
+  if (mView === 'model') setView('nodes');
   if (!target.nodes.includes(current) && target.nodes.length) go(target.nodes[0]);
   flash(target.f, target.n, target.l);
 });
@@ -947,9 +1037,425 @@ document.addEventListener('keydown', (e) => {
   else if (e.altKey && e.key === 'ArrowRight' && hpos < hist.length - 1) { e.preventDefault(); hpos++; showEntry(); }
 });
 
-let pendingFn = null;
+// ---------------------------------------------------------------- model view
+// D.model: level id -> {kind, title, sub, kids, ins, outs, e} (hier.py). A level is drawn left to
+// right: the level's inports, then its blocks in columns by signal flow, then its outports.
+// Clicking a block opens the level inside it; a function with no level of its own is a leaf and
+// opens its function block.
+const M = D.model || {};
+const MSETUPS = ['vlm', 'aeb', 'lidar', 'acc', 'overtake'];
+let mPath = ['sys'], mSetup = 'all', mSel = null, mView = 'nodes', mZoom = 1, mCfg = false;
+const KCOL = (k) => `var(--k-${k === 'ret' ? 'param' : k})`;
+const groupOfNode = (n) => (D.groups.find(([, ns]) => ns.includes(n)) || [])[0];
+
+function setView(v) {
+  mView = v;
+  $('vModel').setAttribute('aria-pressed', String(v === 'model'));
+  $('vNodes').setAttribute('aria-pressed', String(v === 'nodes'));
+  $('mdl').hidden = v !== 'model';
+  document.body.classList.toggle('model-view', v === 'model');
+  document.querySelector('.layout').hidden = v === 'model';
+  if (v === 'model') renderModel(); else setHash(slug(current));
+}
+// the default path to a level: system, group, node, then the function itself
+function pathTo(id) {
+  if (id === 'sys') return ['sys'];
+  if (id.startsWith('g:')) return ['sys', id];
+  if (id.startsWith('n:')) { const g = groupOfNode(id.slice(2)); return g ? ['sys', 'g:' + g, id] : ['sys', id]; }
+  const b = B[id];
+  const n = b && (b.nodes.includes(current) ? current : b.nodes[0]);
+  return n ? [...pathTo('n:' + n), id] : ['sys', id];
+}
+function openModel(path) {
+  mPath = path.filter(id => M[id]);
+  if (!mPath.length) mPath = ['sys'];
+  mSel = null;
+  if (mView !== 'model') setView('model'); else renderModel();
+  window.scrollTo({ top: 0 });
+}
+const sigOn = (s) => mSetup === 'all' || s[1] == null || s[1].includes(mSetup);
+const kidOn = (k) => mSetup === 'all' || k.st == null || k.st.includes(mSetup);
+const stText = (st) => st == null ? '' : !st.length ? 'no setup: started by hand or offline' : st.length === MSETUPS.length ? 'all setups' : st.join(', ');
+function kidTitle(k) {
+  if (k.k !== 'fn') return k.n;
+  const parts = k.n.split(/::|\./);
+  const last = parts[parts.length - 1];
+  if (parts.length > 1 && (last === parts[parts.length - 2] || last === '__init__')) return parts[parts.length - 2] + ' (constructor)';
+  return parts.length > 1 ? last : k.n;
+}
+function kidSub(k) {
+  if (k.k !== 'fn') return k.s || '';
+  const parts = k.n.split(/::|\./);
+  return (parts.length > 1 ? parts.slice(0, -1).join('::') + ' · ' : '') + k.s;
+}
+
+function levelDoc(id, L) {
+  if (id === 'sys') return 'The whole stack: every node group, the simulator with its bridges, the EKF and the speed script. A wire carries every topic between two blocks; pick a setup to see only what runs in it.';
+  if (L.kind === 'group') return `The nodes of the ${L.title} group. The ports on the left and right are the topics that cross the group's border.`;
+  if (L.kind === 'node') { const N = D.nodes[L.title]; return N ? `${N.role} Runs on: ${N.trigger}` : ''; }
+  const b = B[id];
+  const it = b && D.files[b.f]?.items.find(i => i.k === 'fn' && i.l === b.l);
+  return (b && b.d) || it?.d || '';
+}
+
+function modelLayout(L) {
+  // visible kids, edges and border ports
+  const kids = L.kids.filter(kidOn);
+  const kidIds = new Set(kids.map(k => k.id));
+  const edges = [];
+  L.e.forEach((e, i) => {
+    const sig = e.sig.filter(sigOn);
+    if (!sig.length) return;
+    if (e.s && !kidIds.has(e.s)) return;
+    if (e.d && !kidIds.has(e.d)) return;
+    edges.push({ ...e, sig, i });
+  });
+  const ins = L.ins.filter(p => edges.some(e => !e.s && e.sp === p.id) || (L.kind !== 'group' && L.kind !== 'system'));
+  const outs = L.outs.filter(p => edges.some(e => !e.d && e.dp === p.id) || (L.kind !== 'group' && L.kind !== 'system'));
+  const srcOf = (e) => e.s || 'in:' + e.sp, dstOf = (e) => e.d || 'out:' + e.dp;
+
+  // columns: longest path over the kids, back edges (found by a depth-first walk) left out
+  const succ = new Map(kids.map(k => [k.id, []])), pred = new Map(kids.map(k => [k.id, []]));
+  for (const e of edges) if (e.s && e.d && e.s !== e.d) { succ.get(e.s).push(e.d); pred.get(e.d).push(e.s); }
+  const back = new Set(), state = new Map();
+  const dfs = (u) => {
+    state.set(u, 1);
+    for (const v of succ.get(u)) {
+      if (state.get(v) === 1) back.add(u + '\u0000' + v);
+      else if (!state.get(v)) dfs(v);
+    }
+    state.set(u, 2);
+  };
+  // start from the kids fed by the level's inputs, then from the most source-like (more wires out
+  // than in), so a closed loop opens at its source: the simulator sits left, /cmd_vel feeds back
+  const fedByIn = kids.filter(k => edges.some(e => !e.s && e.d === k.id)).map(k => k.id);
+  const deg = (id) => succ.get(id).length - pred.get(id).length;
+  const bySource = kids.map((k, i) => [k.id, i]).sort((a, b) => deg(b[0]) - deg(a[0]) || a[1] - b[1]).map(x => x[0]);
+  for (const id of [...fedByIn, ...bySource]) if (!state.get(id)) dfs(id);
+  const isBack = (a, b) => back.has(a + '\u0000' + b);
+  const layer = new Map();
+  // without the back edges the graph is acyclic: plain memoised longest path
+  const lay = (u) => {
+    if (layer.has(u)) return layer.get(u);
+    layer.set(u, 1);
+    let l = 1;
+    for (const p of pred.get(u)) if (!isBack(p, u)) l = Math.max(l, lay(p) + 1);
+    layer.set(u, l);
+    return l;
+  };
+  kids.forEach(k => lay(k.id));
+  // a block nothing feeds sits just left of the first block it feeds
+  for (const k of kids) {
+    const fwdPred = pred.get(k.id).filter(p => !isBack(p, k.id));
+    if (fwdPred.length || edges.some(e => !e.s && e.d === k.id)) continue;
+    const s = succ.get(k.id).filter(v => !isBack(k.id, v)).map(v => layer.get(v));
+    if (s.length) layer.set(k.id, Math.max(1, Math.min(...s) - 1));
+  }
+  const maxL = Math.max(1, ...layer.values());
+  const cols = [];
+  for (let c = 0; c <= maxL + 1; c++) cols.push([]);
+  ins.forEach(p => cols[0].push('in:' + p.id));
+  kids.forEach(k => cols[layer.get(k.id)].push(k.id));
+  outs.forEach(p => cols[maxL + 1].push('out:' + p.id));
+  const colOf = (id) => id.startsWith('in:') ? 0 : id.startsWith('out:') ? maxL + 1 : layer.get(id);
+
+  // a forward wire across several columns gets a routing point in each column it crosses, so it
+  // runs through the gaps between blocks instead of over them (the usual layered-graph layout)
+  const nb = new Map();
+  const addNb = (a, b) => { (nb.get(a) || nb.set(a, []).get(a)).push(b); };
+  for (const e of edges) {
+    const a = srcOf(e), z = dstOf(e), ca = colOf(a), cz = colOf(z);
+    e.via = [];
+    if (cz > ca) for (let c = ca + 1; c < cz; c++) { const v = `v:${e.i}:${c}`; e.via.push(v); cols[c].push(v); }
+    const chain = [a, ...e.via, z];
+    for (let j = 0; j + 1 < chain.length; j++) { addNb(chain[j], chain[j + 1]); addNb(chain[j + 1], chain[j]); }
+  }
+  const pos = new Map();
+  const index = () => cols.forEach(col => col.forEach((id, i) => pos.set(id, i / Math.max(1, col.length - 1 || 1))));
+  index();
+  for (let sweep = 0; sweep < 6; sweep++) {
+    const order = sweep % 2 ? [...cols.keys()].reverse() : [...cols.keys()];
+    for (const c of order) {
+      const bc = (id) => { const n = nb.get(id) || []; return n.length ? n.reduce((a, x) => a + (pos.get(x) ?? 0.5), 0) / n.length : pos.get(id); };
+      cols[c].sort((a, b) => bc(a) - bc(b));
+      cols[c].forEach((id, i) => pos.set(id, i / Math.max(1, cols[c].length - 1)));
+    }
+  }
+
+  // ports on each kid: one per named port, one per edge where the level gives none
+  const kp = new Map(kids.map(k => [k.id, { in: new Map(), out: new Map() }]));
+  const portOf = (side, kid, key, e) => {
+    const m = kp.get(kid)[side];
+    if (!m.has(key)) m.set(key, { key, k: e.k, edges: [], names: new Set(), named: side === 'in' ? e.dp != null : e.sp != null });
+    const p = m.get(key);
+    p.edges.push(e);
+    e.sig.forEach(s => p.names.add(s[0]));
+    if (p.k !== e.k) p.k = e.k === 'state' || p.k === 'state' ? 'state' : p.k;
+    return p;
+  };
+  for (const e of edges) {
+    // an unnamed output port is shared by every wire carrying the same signals (a branch)
+    if (e.s) e.P1 = portOf('out', e.s, e.sp ?? '#' + e.sig.map(s => s[0]).sort().join('|'), e);
+    if (e.d) e.P2 = portOf('in', e.d, e.dp ?? '#' + e.i, e);
+  }
+  const plabel = (p, side) => {
+    const n = [...p.names];
+    if (!p.named) {
+      const peers = [...new Set(p.edges.map(e => e[side === 'in' ? 's' : 'd']))];
+      const pk = peers.length === 1 ? L.kids.find(k => k.id === peers[0]) : null;
+      const what = n.length === 1 ? n[0] : `${n.length} topics`;
+      return what + (pk && n.length > 1 ? (side === 'in' ? ' from ' : ' to ') + kidTitle(pk) : '');
+    }
+    if ((p.key === 'state' || p.key === 'config') && n.length) return n.length === 1 ? n[0] : `${p.key} (${n.length})`;
+    return p.key;
+  };
+  return { kids, edges, ins, outs, cols, kp, plabel, srcOf, dstOf, isBack, layer, maxL, colOf };
+}
+
+function drawModel(id, L) {
+  const G = modelLayout(L);
+  const CWm = 6.5, PH = 19, HEAD = 40, GX = 120, GY = 22, TOP = 26;
+  const kidById = new Map(G.kids.map(k => [k.id, k]));
+  const box = new Map();
+  // sizes
+  for (const k of G.kids) {
+    const P = G.kp.get(k.id);
+    const li = Math.max(0, ...[...P.in.values()].map(p => trunc(G.plabel(p, 'in'), 26).length));
+    const lo = Math.max(0, ...[...P.out.values()].map(p => trunc(G.plabel(p, 'out'), 26).length));
+    const t1 = trunc(kidTitle(k), 34).length, t2 = trunc(kidSub(k), 44).length;
+    const w = Math.min(400, Math.max(150, t1 * 7.7 + 96, t2 * 6.1 + 24, (li + lo) * CWm + 44));
+    const h = HEAD + Math.max(P.in.size, P.out.size, 1) * PH + 8;
+    box.set(k.id, { w, h, k });
+  }
+  const bl = (p) => trunc(p.k === 'state' || p.k === 'cfg' ? `${p.n}` : p.n, 30);
+  for (const p of G.ins) box.set('in:' + p.id, { w: Math.max(90, bl(p).length * 6.7 + 34), h: 26, port: p, side: 'in' });
+  for (const p of G.outs) box.set('out:' + p.id, { w: Math.max(90, bl(p).length * 6.7 + 34), h: 26, port: p, side: 'out' });
+  for (const col of G.cols) for (const idc of col) if (idc.startsWith('v:')) box.set(idc, { w: 0, h: 4, v: true });
+  // coordinates: columns left to right, each column centred on the tallest; routing points sit
+  // closer together than blocks
+  const gapAfter = (col, j) => j + 1 < col.length ? (box.get(col[j]).v || box.get(col[j + 1]).v ? 9 : GY) : 0;
+  const colW = G.cols.map(col => Math.max(0, ...col.map(id => box.get(id).w)));
+  const colH = G.cols.map(col => col.reduce((a, id, j) => a + box.get(id).h + gapAfter(col, j), 0));
+  const H0 = Math.max(80, ...colH);
+  const colX = [];
+  let x = 10;
+  G.cols.forEach((col, c) => {
+    if (!col.length) { colX.push(x); return; }
+    if (!colW[c]) colW[c] = 24;          // a column of routing points only
+    colX.push(x);
+    let y = TOP + (H0 - colH[c]) / 2;
+    col.forEach((idc, j) => {
+      const bx = box.get(idc);
+      if (bx.v) { bx.x = x; bx.w = colW[c]; }
+      else bx.x = c === 0 ? x + colW[c] - bx.w : c === G.cols.length - 1 ? x : x + (colW[c] - bx.w) / 2;
+      bx.y = y; bx.c = c;
+      y += bx.h + gapAfter(col, j);
+    });
+    x += colW[c] + GX;
+  });
+  const W = x - GX + 10;
+  // port order on each kid: by the height of the other end, so wires cross less
+  const endY = (idc) => { const b = box.get(idc); return b.y + b.h / 2; };
+  for (const k of G.kids) {
+    const b = box.get(k.id), P = G.kp.get(k.id);
+    const sortSide = (m, side) => [...m.values()].sort((a, c) => {
+      const ya = a.edges.reduce((s, e) => s + endY(side === 'in' ? G.srcOf(e) : G.dstOf(e)), 0) / a.edges.length;
+      const yc = c.edges.reduce((s, e) => s + endY(side === 'in' ? G.srcOf(e) : G.dstOf(e)), 0) / c.edges.length;
+      return ya - yc;
+    });
+    b.pin = sortSide(P.in, 'in'); b.pout = sortSide(P.out, 'out');
+    const n = Math.max(b.pin.length, b.pout.length, 1);
+    const yAt = (i, cnt) => b.y + HEAD + (i + 0.5) * (n * PH) / cnt;
+    b.pin.forEach((p, i) => { p.x = b.x; p.y = yAt(i, b.pin.length); });
+    b.pout.forEach((p, i) => { p.x = b.x + b.w; p.y = yAt(i, b.pout.length); });
+  }
+  const anchor = (e, side) => {
+    if (side === 'out') {
+      if (e.s) return { x: e.P1.x + 8, y: e.P1.y };
+      const b = box.get('in:' + e.sp); return { x: b.x + b.w, y: b.y + b.h / 2 };
+    }
+    if (e.d) return { x: e.P2.x - 8, y: e.P2.y };
+    const b = box.get('out:' + e.dp); return { x: b.x, y: b.y + b.h / 2 };
+  };
+  // wires: forward ones as curves, back ones routed below the blocks
+  const bottom = Math.max(...[...box.values()].map(b => b.y + b.h));
+  let lane = 0, wires = '';
+  const selE = mSel && mSel.t === 'e' ? mSel.i : null;
+  const selP = mSel && (mSel.t === 'p' || mSel.t === 'k') ? mSel : null;
+  const touches = (e) => selE != null ? e.i === selE
+    : selP.t === 'k' ? (e.s === selP.id || e.d === selP.id)
+    : selP.side === 'in' ? !e.s && e.sp === selP.id : !e.d && e.dp === selP.id;
+  for (const e of G.edges) {
+    const a = anchor(e, 'out'), z = anchor(e, 'in');
+    const sa = G.srcOf(e), sz = G.dstOf(e);
+    const cA = box.get(sa).c, cZ = box.get(sz).c;
+    let d;
+    if (cZ > cA) {
+      // curve from gap to gap, straight through each crossed column at its routing point
+      const pts = [];
+      for (const v of e.via) { const b = box.get(v); pts.push([b.x, b.y + 2], [b.x + b.w, b.y + 2]); }
+      d = `M${a.x},${a.y}`;
+      let px = a.x, py = a.y;
+      const curve = (qx, qy) => { const m = (px + qx) / 2; d += ` C${m},${py} ${m},${qy} ${qx},${qy}`; px = qx; py = qy; };
+      for (let j = 0; j < pts.length; j += 2) { curve(pts[j][0], pts[j][1]); d += ` H${pts[j + 1][0]}`; px = pts[j + 1][0]; }
+      curve(z.x, z.y);
+    } else {
+      const ly = bottom + 18 + lane * 9, ox = 14 + (lane % 6) * 5;
+      lane++;
+      d = `M${a.x},${a.y} H${a.x + ox} V${ly} H${z.x - ox} V${z.y} H${z.x}`;
+    }
+    if (e.k === 'cfg' && !mCfg && !(mSel && touches(e))) continue;   // configuration: ports only, unless asked
+    const cls = 'w' + (e.sig.length > 1 ? ' bus' : '') + (mSel ? (touches(e) ? ' sel' : ' dim') : '');
+    const tip = e.sig.map(s => s[0] + (s[1] ? `  [${stText(s[1])}]` : '')).join('\n');
+    wires += `<g data-e="${e.i}"><path class="${cls}" style="stroke:${KCOL(e.k)}" d="${d}"/><path class="wh" d="${d}"><title>${esc(tip)}</title></path></g>`;
+  }
+  const SH = bottom + (lane ? 26 + lane * 9 : 16);
+  // kids
+  let kidsSvg = '';
+  for (const k of G.kids) {
+    const b = box.get(k.id);
+    const drill = !!M[k.id] && k.k !== 'body';
+    const cls = 'kid ' + (k.k === 'body' ? 'body' : k.k === 'ext' ? 'ext' : drill ? 'sub' : 'leaf') + (mSel && mSel.t === 'k' && mSel.id === k.id ? ' sel' : '');
+    const what = k.k === 'body' ? 'inline code: open the function block' : k.k === 'ext' ? 'outside the scanned code' : drill ? 'open the subsystem' : 'leaf function: open its function block';
+    let s = `<g class="${cls}" data-kid="${esc(k.id)}" tabindex="0" role="button" aria-label="${esc(`${k.n}: ${what}`)}"><title>${esc(k.n + '\n' + (k.d || kidSub(k)) + (k.st ? `\nruns in: ${stText(k.st)}` : '') + '\n' + what)}</title>`;
+    if (drill) s += `<rect class="shadow" x="${b.x + 4}" y="${b.y + 4}" width="${b.w}" height="${b.h}" rx="6"/>`;
+    s += `<rect class="box" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="6"/>`;
+    s += `<path class="head" d="M${b.x + 0.7},${b.y + HEAD - 6} V${b.y + 6} Q${b.x + 0.7},${b.y + 0.7} ${b.x + 6},${b.y + 0.7} H${b.x + b.w - 6} Q${b.x + b.w - 0.7},${b.y + 0.7} ${b.x + b.w - 0.7},${b.y + 6} V${b.y + HEAD - 6} Z"/>`;
+    s += `<text class="t1" x="${b.x + 9}" y="${b.y + 16}">${esc(trunc(kidTitle(k), 34))}</text>`;
+    s += `<text class="t2" x="${b.x + 9}" y="${b.y + 29}">${esc(trunc(kidSub(k), Math.floor((b.w - 18) / 6.1)))}</text>`;
+    const info = k.k === 'fn' && drill && B[k.id];
+    const badge = drill ? `${M[k.id].kids.length} inside` : k.k === 'fn' ? 'leaf' : '';
+    if (badge) s += `<text class="badge" x="${b.x + b.w - (info ? 26 : 8)}" y="${b.y + 16}" text-anchor="end">${esc(badge)}</text>`;
+    if (info) s += `<g class="info" data-info="${esc(k.id)}"><title>Open the function block (inputs, outputs, source)</title><circle cx="${b.x + b.w - 12}" cy="${b.y + 13}" r="8"/><text x="${b.x + b.w - 12}" y="${b.y + 16.5}" text-anchor="middle">i</text></g>`;
+    for (const p of b.pin) {
+      const lab = trunc(G.plabel(p, 'in'), 26);
+      s += `<path d="M${p.x - 8},${p.y - 5} L${p.x},${p.y} L${p.x - 8},${p.y + 5} Z" style="fill:${KCOL(p.k)}"/><text class="plab" x="${p.x + 6}" y="${p.y + 3.5}" style="fill:${KCOL(p.k)}">${esc(lab)}</text>`;
+    }
+    for (const p of b.pout) {
+      const lab = trunc(G.plabel(p, 'out'), 26);
+      s += `<path d="M${p.x},${p.y - 5} L${p.x + 8},${p.y} L${p.x},${p.y + 5} Z" style="fill:${KCOL(p.k)}"/><text class="plab" x="${p.x - 6}" y="${p.y + 3.5}" text-anchor="end" style="fill:${KCOL(p.k)}">${esc(lab)}</text>`;
+    }
+    kidsSvg += s + '</g>';
+  }
+  // the level's own inports and outports (Simulink's numbered ovals)
+  let portsSvg = '';
+  const bp = (arr, side) => arr.forEach((p, i) => {
+    const b = box.get((side === 'in' ? 'in:' : 'out:') + p.id);
+    const sel = mSel && mSel.t === 'p' && mSel.side === side && mSel.id === p.id;
+    const tip = `${side === 'in' ? 'Input' : 'Output'} ${p.n}${p.t ? '\n' + p.t : ''}${p.st ? '\nruns in: ' + stText(p.st) : ''}`;
+    portsSvg += `<g class="bport${sel ? ' sel' : ''}" data-bp="${esc(p.id)}" data-side="${side}" tabindex="0" role="button" aria-label="${esc(tip)}"><title>${esc(tip)}</title>
+      <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="13" style="stroke:${KCOL(p.k)}"/>
+      <text class="num" x="${side === 'in' ? b.x + 10 : b.x + b.w - 10}" y="${b.y + 17}" text-anchor="${side === 'in' ? 'start' : 'end'}">${i + 1}</text>
+      <text x="${side === 'in' ? b.x + 24 : b.x + b.w - 24}" y="${b.y + 17}" text-anchor="${side === 'in' ? 'start' : 'end'}" style="fill:${KCOL(p.k)}">${esc(bl(p))}</text></g>`;
+  });
+  bp(G.ins, 'in'); bp(G.outs, 'out');
+  const caps = (G.ins.length ? `<text class="sidecap" x="10" y="14">inputs</text>` : '') + (G.outs.length ? `<text class="sidecap" x="${W - 10}" y="14" text-anchor="end">outputs</text>` : '');
+  const empty = !G.kids.length ? `<text class="t2" x="${W / 2}" y="${TOP + 30}" text-anchor="middle">nothing of this level runs in the ${esc(mSetup)} setup</text>` : '';
+  return { W: Math.max(W, 300), H: SH, svg: `<svg viewBox="0 0 ${Math.max(W, 300)} ${SH}" width="${Math.round(Math.max(W, 300) * mZoom)}" height="${Math.round(SH * mZoom)}" role="img" aria-label="${esc(`Block diagram of ${L.title}`)}">${caps}${wires}${kidsSvg}${portsSvg}${empty}</svg>`, G };
+}
+
+function modelPanel(L, G) {
+  if (!mSel) return `<p>Click a block to open the level inside it (a stacked block is a subsystem, <b>leaf</b> marks a function that calls no other scanned function and opens its function block, the dashed <b>inline code</b> block is the function's own statements). Click a wire or a port to list its signals; Backspace goes up a level.</p>`;
+  const row = (s) => `<li>${esc(s[0])}${s[1] ? `<span class="st">${esc(stText(s[1]))}</span>` : ''}</li>`;
+  const nm = (idk) => { const k = L.kids.find(x => x.id === idk); return k ? kidTitle(k) : idk; };
+  const end = (e, side) => side === 'out' ? (e.s ? nm(e.s) : 'input ' + (L.ins.find(p => p.id === e.sp)?.n || e.sp)) : (e.d ? nm(e.d) : 'output ' + (L.outs.find(p => p.id === e.dp)?.n || e.dp));
+  if (mSel.t === 'e') {
+    const e = G.edges.find(x => x.i === mSel.i);
+    if (!e) return '';
+    return `<h3>${esc(end(e, 'out'))} &rarr; ${esc(end(e, 'in'))}</h3><p>${esc({ topic: 'Topics', param: 'Values passed as arguments or returned', state: 'Member state: written by the first block, read by the second', cfg: 'Configuration (member fields only the constructor writes)', trig: 'Trigger' }[e.k] || e.k)} (${e.sig.length}):</p><ul>${e.sig.map(row).join('')}</ul>`;
+  }
+  const es = G.edges.filter(e => mSel.t === 'k' ? (e.s === mSel.id || e.d === mSel.id) : mSel.side === 'in' ? !e.s && e.sp === mSel.id : !e.d && e.dp === mSel.id);
+  const title = mSel.t === 'k' ? nm(mSel.id) : `${mSel.side === 'in' ? 'Input' : 'Output'} ${(mSel.side === 'in' ? L.ins : L.outs).find(p => p.id === mSel.id)?.n || ''}`;
+  const port = mSel.t === 'p' ? (mSel.side === 'in' ? L.ins : L.outs).find(p => p.id === mSel.id) : null;
+  return `<h3>${esc(title)}</h3>${port && port.t ? `<p>${esc(port.t)}</p>` : ''}<ul>${es.map(e => `<li><button type="button" class="lnk" data-sel-e="${e.i}">${esc(end(e, 'out'))} &rarr; ${esc(end(e, 'in'))}</button> <span class="st">${esc(e.sig.map(s => s[0]).slice(0, 6).join(', ') + (e.sig.length > 6 ? ` +${e.sig.length - 6}` : ''))}</span></li>`).join('') || '<li>no wires</li>'}</ul>`;
+}
+
+function renderModel() {
+  const id = mPath[mPath.length - 1], L = M[id];
+  setHash('model=' + mPath.map(encodeURIComponent).join('~'));
+  $('mUp').disabled = mPath.length <= 1;
+  $('mCrumbs').innerHTML = mPath.map((p, i) => {
+    const t = M[p];
+    const lab = p === 'sys' ? 'System' : t.kind === 'fn' ? shortName(t.title, 34) : t.title;
+    return `${i ? '<span class="sep">›</span>' : ''}<button type="button" data-mi="${i}" aria-current="${i === mPath.length - 1}">${esc(lab)}</button>`;
+  }).join('');
+  $('mCrumbs').querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const kindName = { system: 'system', group: 'node group', node: 'node', fn: 'function' }[L.kind];
+  const acts = [];
+  if (L.kind === 'node') acts.push(`<button type="button" data-goto-node="${esc(L.title)}">Node page: cycle, parameters, functions</button>`);
+  if (L.kind === 'fn' && B[id]) acts.push(`<button type="button" data-info="${esc(id)}">Function block and source</button>`);
+  $('mHead').innerHTML = `<div class="row"><span class="mdl-kind">${kindName}</span><h2 class="mdl-title">${esc(L.title)}</h2><span class="mdl-sub">${esc(L.sub || '')}</span></div>
+    <p class="mdl-doc">${esc(levelDoc(id, L))}</p>${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}`;
+  $('mLegend').innerHTML = '<span class="k-topic">topic</span><span class="k-param">argument / return</span><span class="k-state">member state</span><span class="k-cfg">configuration</span><span class="k-trig">timer</span><span>thick wire: several signals (a bus)</span>';
+  const { svg, G } = drawModel(id, L);
+  $('mCanvas').innerHTML = svg;
+  $('mZoom1').textContent = Math.round(mZoom * 100) + '%';
+  $('mPanel').innerHTML = modelPanel(L, G);
+}
+
+function modelEnter(kidId) {
+  const id = mPath[mPath.length - 1], L = M[id];
+  const k = L.kids.find(x => x.id === kidId);
+  if (!k) return;
+  if (k.k === 'body') { openBlock(k.of, null, null); return; }
+  if (M[kidId]) { mPath = [...mPath, kidId]; mSel = null; renderModel(); $('mCanvas').scrollTo({ top: 0, left: 0 }); return; }
+  if (B[kidId]) { openBlock(kidId, null, null); return; }
+  mSel = mSel && mSel.t === 'k' && mSel.id === kidId ? null : { t: 'k', id: kidId };
+  renderModel();
+}
+function modelActivate(t) {
+  const info = t.closest('[data-info]');
+  if (info) { openBlock(info.dataset.info, null, null); return; }
+  const kid = t.closest('[data-kid]');
+  if (kid) { modelEnter(kid.dataset.kid); return; }
+  const bport = t.closest('[data-bp]');
+  if (bport) {
+    const s = { t: 'p', id: bport.dataset.bp, side: bport.dataset.side };
+    mSel = mSel && mSel.t === 'p' && mSel.id === s.id && mSel.side === s.side ? null : s;
+    renderModel(); return;
+  }
+  const w = t.closest('[data-e]');
+  if (w) { const i = Number(w.dataset.e); mSel = mSel && mSel.t === 'e' && mSel.i === i ? null : { t: 'e', i }; renderModel(); return; }
+  if (t.closest('svg') && mSel) { mSel = null; renderModel(); }
+}
+$('mCanvas').addEventListener('click', (e) => modelActivate(e.target));
+$('mCanvas').addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('g[tabindex]')) { e.preventDefault(); modelActivate(e.target); }
+});
+$('mHead').addEventListener('click', (e) => {
+  const n = e.target.closest('[data-goto-node]');
+  if (n) { setView('nodes'); go(n.dataset.gotoNode); return; }
+  const i = e.target.closest('[data-info]');
+  if (i) openBlock(i.dataset.info, null, i);
+});
+$('mPanel').addEventListener('click', (e) => { const b = e.target.closest('[data-sel-e]'); if (b) { mSel = { t: 'e', i: Number(b.dataset.selE) }; renderModel(); } });
+$('mCrumbs').addEventListener('click', (e) => { const c = e.target.closest('button[data-mi]'); if (c) { mPath = mPath.slice(0, Number(c.dataset.mi) + 1); mSel = null; renderModel(); } });
+const zoomTo = (z) => { mZoom = Math.min(2, Math.max(0.25, z)); renderModel(); };
+$('mZoomIn').addEventListener('click', () => zoomTo(mZoom * 1.25));
+$('mZoomOut').addEventListener('click', () => zoomTo(mZoom / 1.25));
+$('mZoom1').addEventListener('click', () => zoomTo(1));
+$('mZoomFit').addEventListener('click', () => {
+  const svg = $('mCanvas').querySelector('svg');
+  if (svg) zoomTo(($('mCanvas').clientWidth - 26) / svg.viewBox.baseVal.width);
+});
+$('mUp').addEventListener('click', () => { if (mPath.length > 1) { mPath.pop(); mSel = null; renderModel(); } });
+for (const s of MSETUPS) { const o = document.createElement('option'); o.value = s; o.textContent = s; $('mSetup').appendChild(o); }
+$('mCfg').addEventListener('change', () => { mCfg = $('mCfg').checked; renderModel(); });
+$('mSetup').addEventListener('change', () => { mSetup = $('mSetup').value; mSel = null; renderModel(); });
+$('vModel').addEventListener('click', () => openModel(mPath));
+$('vNodes').addEventListener('click', () => setView('nodes'));
+document.addEventListener('keydown', (e) => {
+  if (mView !== 'model' || $('blk').classList.contains('open')) return;
+  if (e.target.matches('input, select, textarea')) return;
+  if ((e.key === 'Backspace' || (e.altKey && e.key === 'ArrowUp')) && mPath.length > 1) { e.preventDefault(); mPath.pop(); mSel = null; renderModel(); }
+  else if (e.key === 'Escape' && mSel) { mSel = null; renderModel(); }
+});
+
+let pendingFn = null, pendingModel = null;
 function fromHash() {
-  const h = decodeURIComponent((location.hash || '').slice(1));
+  const raw = (location.hash || '').slice(1);
+  if (raw.startsWith('model=')) { pendingModel = raw.slice(6).split('~').map(decodeURIComponent); return; }
+  const h = decodeURIComponent(raw);
   if (h.startsWith('fn=')) {
     const fid = h.slice(3);
     if (B[fid]) { pendingFn = fid; if (B[fid].nodes.length && !B[fid].nodes.includes(current)) current = B[fid].nodes[0]; }
@@ -959,11 +1465,15 @@ function fromHash() {
   if (n && D.nodes[n]) current = n;
 }
 window.addEventListener('hashchange', () => {
-  fromHash(); render();
+  fromHash();
+  if (pendingModel) { const p = pendingModel; pendingModel = null; if (p.join('~') !== mPath.join('~') || mView !== 'model') openModel(p); return; }
+  if (mView === 'model' && !(location.hash || '').startsWith('#fn=')) setView('nodes');
+  render();
   if (pendingFn) { const f = pendingFn; pendingFn = null; openBlock(f); }
   else if ($('blk').classList.contains('open')) closeBlock();
 });
 fromHash();
 render();
+if (pendingModel) { const p = pendingModel; pendingModel = null; openModel(p); }
 if (pendingFn) { const f = pendingFn; pendingFn = null; openBlock(f); }
 </script>

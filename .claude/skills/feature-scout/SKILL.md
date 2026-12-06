@@ -1,6 +1,6 @@
 ---
 name: feature-scout
-description: "This skill should be used when the user asks to \"research new features\", \"what features can we add\", \"scout features for the stack\", \"what should we build next\", \"find ADAS features to implement\", \"rank candidate features\", or otherwise wants candidate driving features found in outside sources (ADAS taxonomies, test protocols, open-source AV stacks, papers) and scored against what the vlm_av_ws stack can support. It researches and ranks; it never builds. Last verified against the code 2026-12-02."
+description: "This skill should be used when the user asks to \"research new features\", \"what features can we add\", \"scout features for the stack\", \"what should we build next\", \"find ADAS features to implement\", \"rank candidate features\", or otherwise wants candidate driving features found in outside sources (ADAS taxonomies, test protocols, open-source AV stacks, papers) and scored against what the vlm_av_ws stack can support. It researches and ranks; it never builds. Last verified against the code 2026-12-06."
 ---
 
 # Scouting new features for vlm_av_ws
