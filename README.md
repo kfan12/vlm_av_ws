@@ -14,8 +14,8 @@ This project is a continuation of [kfan12/vlm_robot_public](https://github.com/k
 | [**vlm**](#vlm-road-signs-set-the-speed) | Qwen2.5-VL reads road signs and turns them into speed caps and a stop | `urban_course` |
 | [**aeb**](#aeb-emergency-braking-on-the-depth-camera) | emergency braking for a barrier in the lane, from the depth camera | `urban_course_roadblock` |
 | [**lidar**](#lidar-emergency-braking-on-the-front-lidar) | the same emergency braking from a front lidar | `urban_course_roadblock` |
-| [**acc**](#acc-adaptive-cruise-behind-a-lead-truck-in-development) | adaptive cruise control following a lead truck | `urban_course` |
-| [**overtake**](#overtake-passing-a-slow-truck-through-the-left-lane-in-development) | overtaking a slower truck through the left lane | `urban_straight` |
+| [**acc**](#acc-adaptive-cruise-behind-a-lead-truck) | adaptive cruise control following a lead truck | `urban_course` |
+| [**overtake**](#overtake-passing-a-slow-truck-through-the-left-lane) | overtaking a slower truck through the left lane | `urban_straight` |
 
 The modes never run together; each is one command (see [Running the demos](#running-the-demos)).
 The car steers by lane following; the features only ever limit its speed or stop it.
@@ -344,6 +344,19 @@ Clicking a pin draws that signal alone, with the blocks it comes from and goes t
 | architecture.html | source_guide.html |
 | --- | --- |
 | ![Architecture](docs/snapshots/architecture.png) | ![Source guide](docs/snapshots/source_guide.png) |
+
+The source guide's **Model** view draws the whole code base as nested block diagrams, like a Simulink model.
+The top level is the system: the node groups, Gazebo with its bridges, the EKF and the speed script, joined by the topics between them, so the closed loop from the sensors to `/cmd_vel` and back into the simulator is visible at a glance.
+Clicking a block opens the level inside it: a group shows its nodes, a node shows its entry points (subscription and timer callbacks, the constructor), and a function shows the functions it calls plus an "inline code" block for its own statements.
+Each level keeps going down until a leaf function that calls no other scanned function, which opens its function block and source.
+Every level shows its signal wires: topics between nodes, member state one callback writes and another reads, and inside a function the arguments, return values and member state handed from one call to the next in source order (inside `LaneNode::ingest`, the depth image goes from `as_depth` into `estimate_pitch`, then through the inline smoothing into `make_T_base_cam`).
+A wire that carries several signals is drawn thick like a Simulink bus, and clicking a wire or port lists its signals.
+A setup filter (vlm, aeb, lidar, acc, overtake) shows only what runs in that setup, launch remaps included; configuration wires (fields only the constructor writes) are hidden unless switched on; breadcrumbs, Backspace and shareable `#model=` links navigate the levels.
+The levels are built by `local/kb/source_guide/hier.py` from the same wiring as the function blocks.
+
+![Source guide model view, system level in the aeb setup: Gazebo, localization, EKF, perception, planning, control and AEB joined by their topics](docs/snapshots/source_guide_model_system.png)
+
+![Source guide model view, one level down in aeb_node: each sensor callback stores its input as member state, the timer callback reads it, runs the AEB logic and publishes the command and status](docs/snapshots/source_guide_model_node.png)
 
 Both pages are built from a scan of the code, not written by hand.
 The architecture page combines that scan with the node index (`local/kb/index.yaml`) and a layout file (`local/kb/architecture/layout.py`); the source guide adds the comment above each function (a summary, details, and `@param` / `@return` notes shown on the block's pins), the node write-ups (`local/kb/source_guide/descriptions.py`), and derives the block wiring from the C++ syntax tree (libclang, through the `clang` Python bindings: `pip3 install --user clang==20.1.5`) and the Python `ast` module.
