@@ -192,9 +192,9 @@ def build(blocks, src_nodes, groups, node_setups, log=print):
         same = lambda C: bool(cls) and blocks[C].get('cls') == cls
         kid_if = {C: iface(C) if same(C) else (set(), set(), iface(C)[2]) for C in kids}
         for C in kids:
-            for f in kid_if[C][0]:
+            for f in sorted(kid_if[C][0]):  # sorted: set order changes between runs
                 ev.append((first.get(C, b['l']), 0, 'r', f, C, None))
-            for f in kid_if[C][1]:
+            for f in sorted(kid_if[C][1]):
                 ev.append((first.get(C, b['l']), 1, 'w', f, C, None))
         for p in b['pins']:
             if p['k'] not in ('state', 'cfg'):
