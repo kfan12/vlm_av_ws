@@ -122,12 +122,87 @@ groups = [(g, [n for n in names if n in nodes]) for g, names in K.GROUPS]
 
 # the layered model (system, groups, nodes, functions) for the page's model view
 import hier  # noqa: E402
-model, model_problems = hier.build(blocks, src['nodes'], [x for x in groups if x[1]],
-                                   {n: (nodes[n].get('params') or {}).get('setups', []) for n in nodes})
+model, model_problems, topic_dir = hier.build(blocks, src['nodes'], [x for x in groups if x[1]],
+                                              {n: (nodes[n].get('params') or {}).get('setups', []) for n in nodes})
+
+# the hover cards: per topic its message type and the line from descriptions.py TOPICS (who publishes
+# and subscribes comes from hier.py); per class field the comment at its declaration in the code
+import yaml  # noqa: E402
+sys.path.insert(0, os.path.join(WS, 'local', 'kb', 'architecture'))
+import layout as Lo  # noqa: E402
+ttype = {}
+for nd in yaml.safe_load(open(os.path.join(WS, 'local', 'kb', 'index.yaml')))['nodes'].values():
+    for x in (nd.get('publishes') or []) + (nd.get('subscribes') or []):
+        t, _, ty = x.partition(' ')
+        if t.startswith('/') and ty:
+            ttype.setdefault(t, ty if '/' in ty else ttype.get(t, ty))
+for ext in Lo.EXTERNAL.values():
+    for path, _ in ext.get('bridges', []):
+        for br in yaml.safe_load(open(os.path.join(WS, path))):
+            ttype.setdefault(br['ros_topic_name'], br['ros_type_name'])
+for b in blocks.values():  # topics only a placeholder names in the index: the type at the code's pin
+    for p in b['pins']:
+        if p['k'] == 'topic' and p.get('t'):
+            for t in p.get('topics') or [p['n']]:
+                ttype.setdefault(t, p['t'].replace('::msg::', '/'))
+for t, row in topic_dir['topics'].items():
+    row['ty'] = ttype.get(t, '')
+    row['d'] = K.TOPICS.get(t, '')
+topic_problems = ([f'topic without a description (descriptions.py TOPICS): {t}' for t in topic_dir['topics'] if t not in K.TOPICS]
+                  + [f'TOPICS entry no longer in the code: {t}' for t in K.TOPICS if t not in topic_dir['topics']])
+
+
+def field_docs():
+    """{class: {field: comment}}: the comment on a member field's declaration line, or the comment
+    lines right above it (C++ members; Python self.<field> assignments, first one in the file)"""
+    out, n_f, n_d = {}, 0, 0
+    for b in blocks.values():
+        cls = b.get('cls')
+        if not cls:
+            continue
+        for p in b['pins']:
+            if p['k'] not in ('state', 'cfg') or p['n'] in out.get(cls, {}):
+                continue
+            f = p['n']
+            py = b['f'].endswith('.py')
+            cand = [b['f']] + [x for n in b['nodes'] for x in src['nodes'][n]['files'] if x != b['f'] and x.endswith('.py') == py]
+            if py:
+                rx = re.compile(r'^\s*self\.' + re.escape(f) + r'\s*(?::[^=]+)?=[^#\n]*(?:#\s*(.*))?$')
+                cm = '#'
+            else:
+                rx = re.compile(r'^\s*(?:static\s+|mutable\s+|const\s+|constexpr\s+)*[A-Za-z_][\w:<>,\s\*&]*?[\s\*&]'
+                                + re.escape(f) + r'\s*(?:\{[^;]*\}|=[^;]*)?;\s*(?://+\s*(.*))?$')
+                cm = '//'
+            doc = None
+            for path in dict.fromkeys(cand):
+                lines = open(os.path.join(WS, path), encoding='utf-8').read().split('\n')
+                for i, line in enumerate(lines):
+                    m = rx.match(line)
+                    if not m:
+                        continue
+                    doc = m.group(1)
+                    if not doc:  # the comment block right above
+                        j, above = i - 1, []
+                        while j >= 0 and lines[j].strip().startswith(cm) and not re.match(r'^\s*' + re.escape(cm) + r'\s*[-=]{3,}', lines[j]):
+                            above.insert(0, lines[j].strip()[len(cm):].strip())
+                            j -= 1
+                        doc = ' '.join(above) or None
+                    break
+                if doc is not None or any(rx.match(x) for x in lines):
+                    break
+            n_f += 1
+            out.setdefault(cls, {})[f] = clean(doc, 300) if doc else ''
+            n_d += bool(doc)
+    print(f'member fields {n_f}  with a comment at the declaration {n_d}')
+    return {c: {f: d for f, d in v.items() if d} for c, v in out.items()}
+
+
+fields = field_docs()
 extra = sorted(n for n in nodes if n not in grouped)
 if extra:
     groups.append(('Not yet grouped', extra))
-data = {'groups': groups, 'nodes': nodes, 'files': files, 'blocks': blocks, 'model': model, 'built': __import__('datetime').date.today().isoformat()}
+data = {'groups': groups, 'nodes': nodes, 'files': files, 'blocks': blocks, 'model': model, 'topics': topic_dir['topics'],
+        'parties': topic_dir['parties'], 'fields': fields, 'built': __import__('datetime').date.today().isoformat()}
 n_fn = sum(1 for v in files.values() for i in v['items'] if i['k'] == 'fn')
 n_doc = sum(1 for v in files.values() for i in v['items'] if i['k'] == 'fn' and i['d'])
 print(f'nodes {len(nodes)}  files {len(files)}  functions {n_fn}  described {n_doc}')
@@ -155,7 +230,7 @@ full = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
 open(os.path.join(WS, 'local', 'kb', 'source_guide.html'), 'w', encoding='utf-8', newline='\n').write(full)
 print('wrote local/kb/source_guide.html', len(full), 'bytes')
 problems = ([f'node without a write-up: {n}' for n in no_meta] + [f'cycle step no longer resolves: {u}' for u in unresolved]
-            + [f'function without a description: {m}' for m in missing_desc] + flow_problems + par_problems + model_problems)
+            + [f'function without a description: {m}' for m in missing_desc] + flow_problems + par_problems + model_problems + topic_problems)
 if problems:
     print(f'source guide: {len(problems)} problem(s)')
     print('\n'.join('  ' + p for p in problems))

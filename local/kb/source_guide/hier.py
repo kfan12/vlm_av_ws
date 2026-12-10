@@ -56,7 +56,8 @@ def _join(a, b):
 
 def build(blocks, src_nodes, groups, node_setups, log=print):
     """blocks: flow.py's blocks; src_nodes: extracted.json nodes; groups: [(group, [node])];
-    node_setups: node -> [setup] (empty: started by hand or offline). Returns (levels, problems)."""
+    node_setups: node -> [setup] (empty: started by hand or offline). Returns (levels, problems,
+    {topics, parties}): the topic directory the hover cards read."""
     problems = []
     H = {}
     short = lambda n: n.split('::')[-1] if '::' in n else n.split('.')[-1]
@@ -260,8 +261,10 @@ def build(blocks, src_nodes, groups, node_setups, log=print):
         remaps.setdefault((n, _norm(a)), []).append((_norm(bb), _st(st)))
 
     def effective(node, topic):
-        """[(name, setups or None)] after the launch remaps"""
-        own = node_setups.get(node) or None
+        """[(name, setups or None)] after the launch remaps; a topic the node only uses in some
+        setups (layout.py ONLY_IN: chosen by a parameter at runtime) is restricted to them"""
+        only = Lo.ONLY_IN.get((node, topic))
+        own = _meet(node_setups.get(node) or None, _st(only) if only else None)
         out, taken = [], set()
         for to, st in remaps.get((node, topic), []):
             s = _meet(own, st)
@@ -302,18 +305,20 @@ def build(blocks, src_nodes, groups, node_setups, log=print):
             alt = [f'{to} in {", ".join(st)}' for to, st in effective(N, t) if to != t]
             return ('remapped: ' + '; '.join(alt)) if alt else ''
 
+        # a name ending in '/' is completed with the node's name (debug_tap's /debug/<node name>)
+        full = lambda t: t + N if t.endswith('/') else t  # noqa: E731
         ifs = {R: iface(R) for R in roots}
         for R in roots:
             for p in blocks[R]['pins']:
                 if p['side'] == 'in' and p['k'] == 'topic':
-                    for t in p.get('topics', [p['n']]):
+                    for t in map(full, p.get('topics', [p['n']])):
                         subs[t] = 1
                         port(ins, 'i:t:' + t, t, 'topic', remap_note(t))
                         edge(E, '', 'i:t:' + t, R, t, 'topic', [t])
                 elif p['side'] == 'in' and p['k'] == 'trig':
                     port(ins, 'i:timer', 'timer', 'trig', 'run by the executor')
                     edge(E, '', 'i:timer', R, 'timer', 'trig', [p.get('note', 'timer')])
-            for t in sorted(ifs[R][2]):
+            for t in sorted(map(full, ifs[R][2])):
                 pubs_all[t] = 1
                 port(outs, 'o:t:' + t, t, 'topic', remap_note(t))
                 edge(E, R, t, '', 'o:t:' + t, 'topic', [t])
@@ -341,7 +346,9 @@ def build(blocks, src_nodes, groups, node_setups, log=print):
     for N in src_nodes:
         own = node_setups.get(N) or None
         parties['n:' + N] = {'pub': [x for t in node_pub[N] for x in effective(N, t)],
-                             'sub': [x for t in node_sub[N] for x in effective(N, t)], 'st': own}
+                             'sub': [x for t in node_sub[N] for x in effective(N, t)]
+                             # inputs only a setup's own config adds (layout.py EXTRA_SUBS)
+                             + [(e.split()[0], _st(st)) for e, st in Lo.EXTRA_SUBS.get(N, [])], 'st': own}
     ext_meta = {}
     for xid, ext in Lo.EXTERNAL.items():
         pub, sub = [], []
@@ -452,6 +459,17 @@ def build(blocks, src_nodes, groups, node_setups, log=print):
         K = [{'id': 'n:' + n, 'k': 'node', 'n': n, 's': src_nodes[n]['package'], 'st': kid_st(n)} for n in names if n in src_nodes]
         H['g:' + g] = {'kind': 'group', 'title': g, 'sub': f'{len(K)} node' + ('s' if len(K) != 1 else ''), 'kids': K, 'ins': ins, 'outs': outs, 'e': E}
 
+    # topic directory for the hover cards: every topic with its publishers and subscribers (node or
+    # external party, setups), after the launch remaps, and a display name per party
+    topics = {}
+    for pid, P in parties.items():
+        for side in ('pub', 'sub'):
+            for t, st in P[side]:
+                row = topics.setdefault(t, {'pub': [], 'sub': []})[side]
+                if not any(r[0] == pid and r[1] == st for r in row):
+                    row.append([pid, st])
+    party_names = {pid: (pid[2:] if pid.startswith('n:') else ext_meta[pid]['n']) for pid in parties}
+
     n_e = sum(len(v['e']) for v in H.values())
     log(f'model: {len(H)} levels ({sum(1 for k in H if k not in ("sys",) and not k.startswith(("g:", "n:")))} function levels), {n_e} wires')
-    return H, problems
+    return H, problems, {'topics': dict(sorted(topics.items())), 'parties': party_names}

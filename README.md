@@ -107,6 +107,7 @@ Clicking a block opens the level inside it: a group shows its nodes, a node show
 Each level keeps going down until a leaf function that calls no other scanned function, which opens its function block and source.
 Every level shows its signal wires: topics between nodes, member state one callback writes and another reads, and inside a function the arguments, return values and member state handed from one call to the next in source order (inside `LaneNode::ingest`, the depth image goes from `as_depth` into `estimate_pitch`, then through the inline smoothing into `make_T_base_cam`).
 A wire that carries several signals is drawn thick like a Simulink bus, and clicking a wire or port lists its signals.
+Hovering a block shows a card with its summary, what it does, what calls it and what it calls; hovering a port or a wire shows each signal's description, its type, where it comes from and every consumer (for a topic, its publishers and subscribers across the stack in the chosen setup).
 A setup filter (vlm, aeb, lidar, acc, overtake) shows only what runs in that setup, launch remaps included; configuration wires (fields only the constructor writes) are hidden unless switched on; breadcrumbs, Backspace and shareable `#model=` links navigate the levels.
 The levels are built by `local/kb/source_guide/hier.py` from the same wiring as the function blocks.
 
