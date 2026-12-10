@@ -82,7 +82,7 @@ lint_python() {  # flake8 with the repo's .flake8 over every Python file git tra
     git ls-files -z --cached --others --exclude-standard '*.py' | xargs -0 python3 -m flake8
 }
 run "Python lint (flake8, .flake8)" lint_python
-lint_shell() {  # shellcheck with the repo's .shellcheckrc over every shell script git tracks or would track
+lint_shell() {  # the shell linter with the repo's .shellcheckrc over every shell script git tracks or would track
     git ls-files -z --cached --others --exclude-standard '*.sh' | xargs -0 shellcheck
 }
 if command -v shellcheck > /dev/null; then run "shell lint (shellcheck, .shellcheckrc)" lint_shell
@@ -123,10 +123,10 @@ fi
 echo "== evals"
 if [ -f local/harness/evals/results.jsonl ]; then
     last=$(tail -1 local/harness/evals/results.jsonl | python3 -c 'import json,sys; print(json.loads(sys.stdin.read()).get("harness_commit", ""))')
-    paths=$(git ls-files .claude ':(glob)**/CLAUDE.md' 2>/dev/null | head -400)
-    behind=$(git rev-list --count "$last"..HEAD -- .claude 2>/dev/null || echo "?")
-    dirty=$(git status --porcelain -- .claude | wc -l)
-    echo "INFO  evals last ran at $last: $behind commit(s) and $dirty uncommitted file(s) under .claude/ since then"
+    harness=(.claude ':(glob)**/CLAUDE.md')   # what the evals exercise: skills, hooks, agents and the rules
+    behind=$(git rev-list --count "$last"..HEAD -- "${harness[@]}" 2>/dev/null || echo "?")
+    dirty=$(git status --porcelain -- "${harness[@]}" | wc -l)
+    echo "INFO  evals last ran at $last: $behind commit(s) and $dirty uncommitted file(s) in .claude/ and the CLAUDE.md files since then"
     echo "      (bash local/harness/run_evals.sh --trials 3; about 50 short sessions for three trials)"
 else
     echo "INFO  no eval result recorded yet (local/harness/evals/results.jsonl)"

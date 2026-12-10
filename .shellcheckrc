@@ -1,0 +1,7 @@
+# Shell lint settings for shellcheck (run over every *.sh by .claude/hooks/check_harness.sh).
+# Anything else a script does on purpose is marked on its own line with the reason.
+
+# SC1091 (cannot follow a sourced file): the scripts source the ROS setup, the colcon overlay and
+# the VLM venv at run time, and their own helpers through a path computed from $0; none of these
+# can be resolved statically, and the helpers are linted as files of their own.
+disable=SC1091

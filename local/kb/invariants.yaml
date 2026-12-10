@@ -226,3 +226,14 @@ invariants:
       - {file: .claude/skills/check-hand-build/SKILL.md, anchor: "it never edits the code"}
       - {file: .claude/skills/write-plan-step/SKILL.md, anchor: "never implements it"}
     enforced_by: ["hook: guard-edit asks before an edit of a hand-build target", "eval: plan-first"]
+  lint-clean:
+    statement: every C++ package compiles with -Wall -Wextra -Wpedantic, Python is flake8-clean and shell shellcheck-clean; a new warning is fixed, not silenced, unless the line is deliberate and says why
+    owner: CLAUDE.md
+    anchor: "a new warning is fixed, not silenced"
+    restated_in:
+      - {file: scripts/CLAUDE.md, anchor: "**Lint:**"}
+      - {file: tools/avkit/CLAUDE.md, anchor: "flake8-clean under the repo's `.flake8`"}
+      - {file: .claude/skills/add-av-feature/SKILL.md, anchor: "`-Wall -Wextra -Wpedantic`"}
+      - {file: .claude/skills/check-hand-build/SKILL.md, anchor: "must set `-Wall -Wextra -Wpedantic`"}
+      - {file: .claude/agents/invariant-reviewer.md, anchor: "a new warning under `-Wall -Wextra -Wpedantic`"}
+    enforced_by: ["script: .claude/hooks/check_harness.sh", "agent: invariant-reviewer"]

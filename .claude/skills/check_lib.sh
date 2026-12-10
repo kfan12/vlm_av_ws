@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # check_lib.sh - sourced by every skill's check.sh.
 # A check asserts what its skill claims about the code and exits non-zero when a
 # claim no longer holds, so a stale skill is found by a script, not by a reader.

@@ -69,7 +69,8 @@ elif [ "$MODE" != novlm ]; then
     echo "MODE must be novlm or vlm"; exit 2
 fi
 
-ros2 launch robot_bringup av_stack.launch.py world:="$WORLD" rviz:=false gz_gui:=false aeb:="$AEB" gz_gl:="${GZ_GL:-software}" $STACK_ARGS > "$LOG/stack.log" 2>&1 &   # STACK_ARGS unquoted: word-split into args
+read -ra stack_args <<< "${STACK_ARGS:-}"   # STACK_ARGS is one string of launch args: split on spaces
+ros2 launch robot_bringup av_stack.launch.py world:="$WORLD" rviz:=false gz_gui:=false aeb:="$AEB" gz_gl:="${GZ_GL:-software}" "${stack_args[@]}" > "$LOG/stack.log" 2>&1 &
 sleep 26   # lane_node / local_planner / mpc_tracker_v2 (+ aeb_node / arbiter) up (launched at 12 s)
 echo "aeb_node instances: $(pgrep -fc 'av_safety_cpp/aeb_node')  arbiter: $(pgrep -fc 'av_control_cpp/control_arbiter_node')"
 

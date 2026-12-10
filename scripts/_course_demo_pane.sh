@@ -147,6 +147,7 @@ case "$MODE:${1:-}" in
       # publisher; every way out of this pane stops all three (the lead model
       # itself goes with Gazebo, which pane 2 stops).
       stop_lead() {
+          # shellcheck disable=SC2046  # job ids are plain numbers: one argument each
           kill $(jobs -p) 2>/dev/null
           pkill -f 'lead_vehicle.py drive' 2>/dev/null
           pkill -f '/model/lead_vehicle/cmd_vel@' 2>/dev/null

@@ -46,12 +46,12 @@ source "$WS/install/setup.bash"
 source "$WS/scripts/_av_stack_common.sh"
 cd "$WS" || exit 1
 
-S=45; LAT=""; BRAKES=1
+S=45; LAT=(); BRAKES=1
 case "$ROW" in
     inlane)       ;;
-    outlane)      LAT="--lateral -4.7"; BRAKES=0 ;;
-    outlane_left) LAT="--lateral 1.75"; BRAKES=0 ;;
-    partial)      LAT="--lateral -0.9" ;;
+    outlane)      LAT=(--lateral -4.7); BRAKES=0 ;;
+    outlane_left) LAT=(--lateral 1.75); BRAKES=0 ;;
+    partial)      LAT=(--lateral -0.9) ;;
     curve)        S=74 ;;
     sudden)       ;;
     mpc_timeout)  S="" ;;
@@ -69,9 +69,9 @@ sim_lock   # exit 75 when another simulator run holds the lock
 av_cleanup
 av_launch urban_course || exit 1
 
-OBST=""; [ -n "$S" ] && OBST="--obstacle aeb_test_box"
+OBST=(); [ -n "$S" ] && OBST=(--obstacle aeb_test_box)
 "$WS/scripts/record_aeb_scenario.sh" --label "$LABEL" --duration "$DUR" --world urban_course \
-    --target-speed "$V" $OBST > "$LOG/rec.log" 2>&1 &
+    --target-speed "$V" "${OBST[@]}" > "$LOG/rec.log" 2>&1 &
 REC=$!
 T0=$(date +%s)
 sleep 3
@@ -92,10 +92,10 @@ case "$ROW" in
         # (an extra `ign service -l`), so the box appears close to the trigger
         PYTHONUNBUFFERED=1 timeout 90 ros2 topic echo --no-daemon /odom_truth nav_msgs/msg/Odometry \
             --field pose.pose.position.x 2>/dev/null | awk -v x="$X" '$1+0 >= x {exit}'
-        "$WS/scripts/spawn_aeb_obstacle.sh" --s "$S" $LAT --world urban_course ;;
+        "$WS/scripts/spawn_aeb_obstacle.sh" --s "$S" "${LAT[@]}" --world urban_course ;;
     sensor_dropout)
         sleep 7
-        "$WS/scripts/spawn_aeb_obstacle.sh" --s "$S" $LAT
+        "$WS/scripts/spawn_aeb_obstacle.sh" --s "$S" "${LAT[@]}"
         sleep 8
         # only the lidar's own bridge: /clock, /cmd_vel and the camera stay up
         T_KILL=$(date +%s.%N)
@@ -104,7 +104,7 @@ case "$ROW" in
         printf '{"kill_wall": %.3f}\n' "$T_KILL" > "$LOG/dropout.json" ;;
     *)
         sleep 7
-        "$WS/scripts/spawn_aeb_obstacle.sh" --s "$S" $LAT ;;
+        "$WS/scripts/spawn_aeb_obstacle.sh" --s "$S" "${LAT[@]}" ;;
 esac
 
 if [ -n "$S" ]; then

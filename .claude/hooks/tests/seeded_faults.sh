@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2016  # the seeded faults are literal text: their $ and backticks must not expand here
 # seeded_faults.sh - every checker must catch the fault it exists for.
 # A checker that has only ever run on a clean tree proves nothing; here each one is
 # pointed at a scratch copy of the workspace with one known fault planted, and must

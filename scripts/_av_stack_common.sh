@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # _av_stack_common.sh - sourced by the scenario runners (run_aeb_scenario.sh,
 # run_acc_scenario.sh, run_overtake_scenario.sh): stack lifecycle with a health
 # gate, so every runner kills, launches and checks the stack the same way.
@@ -57,8 +58,9 @@ sim_sec() {
 stack_healthy() {
     local c1 c2 n
     c1=$(sim_sec); sleep 4; c2=$(sim_sec)
-    [ -n "$c1" ] && [ -n "$c2" ] && awk -v a="$c1" -v b="$c2" 'BEGIN{exit !(b - a > 1.0)}' || {
-        echo "sim time not advancing ($c1 -> $c2)"; return 1; }
+    if ! { [ -n "$c1" ] && [ -n "$c2" ] && awk -v a="$c1" -v b="$c2" 'BEGIN{exit !(b - a > 1.0)}'; }; then
+        echo "sim time not advancing ($c1 -> $c2)"; return 1
+    fi
     timeout 10 ros2 topic echo --no-daemon --once /odom_truth nav_msgs/msg/Odometry --field header.stamp > /dev/null 2>&1 || {
         echo "no /odom_truth"; return 1; }
     timeout 10 ros2 topic echo --no-daemon --once /camera/front/depth/image_raw sensor_msgs/msg/Image --field header.stamp \

@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2016  # test cases and fixtures are literal text: their $ and backticks must not expand here
 # Tests of .claude/hooks/hook.py. Hermetic: every case runs against a scratch repository
 # (VLM_AV_WS) and a scratch marker directory (VLM_AV_HOOK_TMP); the real workspace is
 # only read. One PASS or FAIL line per case, exit 1 on any failure.
