@@ -68,6 +68,25 @@ run "invariant registry" python3 .claude/hooks/invariants.py --check
 run "node index" python3 tools/avkit/kb_index.py --check
 run "duplicated parameters" bash scripts/check_param_sync.sh
 run "no cv_bridge" bash scripts/check_no_cv_bridge.sh
+warnings_on() {  # every package that compiles C++ turns the compiler warnings on
+    local bad=0 f
+    for f in src/*/CMakeLists.txt; do
+        if grep -qE '^\s*add_(executable|library)\(' "$f" && ! grep -q -- '-Wall -Wextra -Wpedantic' "$f"; then
+            echo "$f compiles C++ without add_compile_options(-Wall -Wextra -Wpedantic)"; bad=1
+        fi
+    done
+    return $bad
+}
+run "C++ compiler warnings on in every package" warnings_on
+lint_python() {  # flake8 with the repo's .flake8 over every Python file git tracks or would track
+    git ls-files -z --cached --others --exclude-standard '*.py' | xargs -0 python3 -m flake8
+}
+run "Python lint (flake8, .flake8)" lint_python
+lint_shell() {  # shellcheck with the repo's .shellcheckrc over every shell script git tracks or would track
+    git ls-files -z --cached --others --exclude-standard '*.sh' | xargs -0 shellcheck
+}
+if command -v shellcheck > /dev/null; then run "shell lint (shellcheck, .shellcheckrc)" lint_shell
+else skip "shell lint (shellcheck, .shellcheckrc)" "shellcheck not installed: sudo apt install shellcheck"; fi
 run "architecture page builds" python3 local/kb/architecture/build.py
 run "source guide builds" bash local/kb/source_guide/build.sh
 order() {  # decisions.md: newest at the bottom

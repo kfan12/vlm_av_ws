@@ -5,6 +5,10 @@ if(NOT CMAKE_CXX_STANDARD)
   set(CMAKE_CXX_STANDARD 17)
 endif()
 
+if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
+
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(std_msgs REQUIRED)
@@ -20,8 +24,8 @@ target_include_directories(av_common INTERFACE
 target_link_libraries(av_common INTERFACE
   nlohmann_json::nlohmann_json Eigen3::Eigen)
 
-# Smoke target: forces every header to actually compile.
-# TODO: re-enable once src/header_check.cpp is written.
+# Smoke target: forces every header to actually compile (src/header_check.cpp includes each one),
+# so the compiler warnings above cover the headers too.
 add_executable(header_check src/header_check.cpp)
 target_link_libraries(header_check av_common)
 ament_target_dependencies(header_check rclcpp std_msgs sensor_msgs)

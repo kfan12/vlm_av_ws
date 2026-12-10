@@ -27,7 +27,7 @@ OBSTACLE_DIR = os.path.expanduser('~/vlm_av_ws/data/aeb_obstacles')
 def main():
     if len(sys.argv) < 3:
         sys.exit(__doc__)
-    rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+    rows = [json.loads(line) for line in open(sys.argv[1]) if line.strip()]
     print('| box s [m] | true range [m] | depth seen | depth range | depth err | depth pts | depth stale | '
           'lidar seen | lidar range | lidar err | lidar pts | lidar stale | depth ms | lidar ms |')
     print('|' + '---|' * 14)
@@ -60,6 +60,7 @@ def main():
             f = fresh[sensor]
             cells.append(f"{statistics.median(x['ms'] for x in f):.1f}" if f else '-')
         print('| ' + ' | '.join(cells) + ' |')
+
 
 if __name__ == '__main__':
     main()

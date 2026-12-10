@@ -15,11 +15,13 @@ def strip(src):
         if src.startswith('//', i):
             j = src.find('\n', i)
             j = n if j < 0 else j
-            out.append(' ' * (j - i)); i = j
+            out.append(' ' * (j - i))
+            i = j
         elif src.startswith('/*', i):
             j = src.find('*/', i + 2)
             j = n if j < 0 else j + 2
-            out.append(re.sub(r'[^\n]', ' ', src[i:j])); i = j
+            out.append(re.sub(r'[^\n]', ' ', src[i:j]))
+            i = j
         elif c == '"' or c == "'":
             if c == '"' and src[i - 1:i] == 'R' and src.startswith('R"(', i - 1):
                 j = src.find(')"', i)
@@ -29,13 +31,16 @@ def strip(src):
                 while j < n and src[j] != c:
                     j += 2 if src[j] == '\\' else 1
                 j += 1
-            out.append(c + re.sub(r'[^\n]', ' ', src[i + 1:j - 1]) + c if j - i >= 2 else src[i:j]); i = j
+            out.append(c + re.sub(r'[^\n]', ' ', src[i + 1:j - 1]) + c if j - i >= 2 else src[i:j])
+            i = j
         elif c == '#' and (i == 0 or src[i - 1] == '\n'):
             j = src.find('\n', i)
             j = n if j < 0 else j
-            out.append(' ' * (j - i)); i = j
+            out.append(' ' * (j - i))
+            i = j
         else:
-            out.append(c); i += 1
+            out.append(c)
+            i += 1
     return ''.join(out)
 
 
@@ -47,7 +52,8 @@ def comment_above(lines, idx):
     while j >= 0 and lines[j].strip().startswith(('//', '*', '/*')):
         s = re.sub(r'^(///?|/\*+|\*+/?)', '', lines[j].strip())
         s = s[1:] if s.startswith(' ') else s
-        out.insert(0, s.rstrip().rstrip('*/').rstrip()); j -= 1
+        out.insert(0, s.rstrip().rstrip('*/').rstrip())
+        j -= 1
     return docparse.parse(out)
 
 

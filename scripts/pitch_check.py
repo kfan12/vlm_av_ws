@@ -7,12 +7,14 @@ from sensor_msgs.msg import Image
 CAM_Z = 1.4      # cam_z from sedan.urdf.xacro:35
 FX, FY, CX, CY = 310.7886722081518, 310.7886722081518, 320.0, 180.0
 
+
 def solve_pitch(cam_z, depth, k):
     C = cam_z / depth
     R = math.hypot(1.0, k)
     phi = math.atan2(k, 1.0)
     arg = max(-1.0, min(1.0, C / R))
     return math.asin(arg) - phi
+
 
 class Check(Node):
     def __init__(self):
@@ -38,6 +40,7 @@ class Check(Node):
                 print(f"u={u:4d} v={v:4d}  d={d:8.4f}  "
                       f"p_if_Zdepth={p_zdepth:+.5f}  p_if_range={p_range:+.5f}")
         rclpy.shutdown()
+
 
 rclpy.init()
 rclpy.spin(Check())

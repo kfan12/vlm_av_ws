@@ -35,6 +35,7 @@ from collections import deque
 
 SIGN_LABELS = ('left', 'right', 'winding', 'stop')
 
+
 class SignLabelLatch:
     def __init__(self, min_dist_m=3.3, max_dist_m=5.0,
                  history_sec=10.0, match_tol_sec=0.5):
@@ -68,6 +69,7 @@ class SignLabelLatch:
         latched label (nothing to protect)."""
         if self.label is not None:
             self.locked = True
+
     def clear_board(self):
         """The latched board passed behind: next board gets a fresh identity
         and an empty label. Frames already recorded keep the OLD identity, so

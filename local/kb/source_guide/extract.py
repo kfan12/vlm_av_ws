@@ -7,8 +7,8 @@ import re
 import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import cpp_scan
-import docparse
+import cpp_scan  # noqa: E402  (after the path setup above)
+import docparse  # noqa: E402
 
 WS = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 os.chdir(WS)

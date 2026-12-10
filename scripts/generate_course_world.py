@@ -45,8 +45,8 @@ COURSE = [
                                       # seconds of straight-line approach to read
                                       # "winding" before the S begins.
     ("arc", 18.0, +math.pi / 4),      # winding S: left 45
-    ("arc", 18.0, -math.pi / 2),      #            right 90
-    ("arc", 18.0, +math.pi / 4),      #            left 45 (net straight again)
+    ("arc", 18.0, -math.pi / 2),      # winding S: right 90
+    ("arc", 18.0, +math.pi / 4),      # winding S: left 45 (net straight again)
     ("straight", 45.0),               # 15->45 m: the left board sits SIGN_LEAD_M
                                       # (18 m) before the left 90, so at 15 m it
                                       # landed ~3 m INSIDE the winding S tail -
@@ -210,6 +210,7 @@ SIGN_BOARD_M = 2.0      # urban board face size (the mesh quad is 1x1 m)
 SIGN_BOARD_Z = 2.2      # board center height
 SIGN_POST_LEN = 1.5
 
+
 def emit_sign_models():
     """Write sign_<kind>_urban model dirs into src/urban_gazebo/models/.
     From-empty deviation: each model references ITS OWN meshes/sign.obj
@@ -280,12 +281,12 @@ def main():
     ap.add_argument("--out", default="urban_course")
     ap.add_argument("--buildings", type=int, default=20)
     ap.add_argument("--turn-radius-m", type=float, default=None,
-                     help="override the two 90-deg turn radii (default 15.0, "
-                          "baked into COURSE) to load the front tires enough "
-                          "for wheel-odom slip to show up. The sedan's min "
-                          "turn radius is wheelbase/tan(steering_limit) = "
-                          "2.7/tan(0.50) ~= 4.9 m - stay above that with margin "
-                          "(e.g. 6-8 m). Leaves the 18 m winding-S arcs alone.")
+                    help="override the two 90-deg turn radii (default 15.0, "
+                         "baked into COURSE) to load the front tires enough "
+                         "for wheel-odom slip to show up. The sedan's min "
+                         "turn radius is wheelbase/tan(steering_limit) = "
+                         "2.7/tan(0.50) ~= 4.9 m - stay above that with margin "
+                         "(e.g. 6-8 m). Leaves the 18 m winding-S arcs alone.")
     ap.add_argument("--road-block", default=None, metavar="S[,LATERAL]",
                     help="AEB test prop: drop a static lane-blocking barrier "
                          "at arc length S (m) along the course, centred "

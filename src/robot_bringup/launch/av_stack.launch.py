@@ -115,8 +115,7 @@ def setup(context):
     if not mpc_config:
         pkg_behavior = get_package_share_directory('av_behavior_cpp')
         mpc_config = os.path.join(pkg_behavior, 'config', 'mpc_params.yaml')
-        
-    
+
     aeb_config = context.launch_configurations['aeb_config']
     if not aeb_config:
         pkg_safety = get_package_share_directory('av_safety_cpp')
@@ -256,7 +255,6 @@ def setup(context):
 
     setup_name = 'vlm' if not aeb else ('lidar' if aeb_sensor == 'lidar' else 'aeb')
 
-
     return [
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(world_launch),
@@ -315,7 +313,7 @@ def generate_launch_description():
         DeclareLaunchArgument('aeb_config', default_value='',
                               description='aeb_node params yaml; empty = av_safety_cpp/config/aeb_params.yaml'),
         DeclareLaunchArgument('arbiter_config', default_value='',
-                              description='control_arbiter params yaml; empty = av_control_cpp/config/control_arbiter_params.yaml'), 
+                              description='control_arbiter params yaml; empty = av_control_cpp/config/control_arbiter_params.yaml'),
         DeclareLaunchArgument('lane_debug_tap', default_value='false',
                               description='lane_node: enable av::DebugTap dump'),
         DeclareLaunchArgument('lane_debug_markers', default_value='true',

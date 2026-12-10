@@ -50,6 +50,7 @@ from vlm_planner_py.img_convert import img_msg_to_bgr, bgr_to_img_msg
 from vlm_planner_py.vlm_prompts import SIGN_PROMPT
 from vlm_planner_py.json_parser import parse_sign_class
 
+
 class VlmSignNode(Node):
     def __init__(self):
         """Declare parameters, subscribe to the camera and the sign ROI, create the label and
@@ -86,7 +87,7 @@ class VlmSignNode(Node):
         # Crops narrower than this get a 2x cubic upscale before inference
         # (more vision tokens on the board).
         self.roi_upscale_below_px = int(self.declare_parameter('roi_upscale_below_px', 220).value)
-        
+
         # subscription and publisher
         self.sign_pub = self.create_publisher(String, self.sign_topic, 10)
         self.sign_image_pub = self.create_publisher(Image, self.sign_image_topic, 10)
@@ -102,7 +103,6 @@ class VlmSignNode(Node):
         self._qwen = None
         self._last_raw = ''
         self.latest_sign = None
-
 
         # Inference runs in a plain thread (see the module docstring for why
         # not an executor callback); the single-threaded executor in main()
@@ -158,7 +158,6 @@ class VlmSignNode(Node):
         self._stop.set()
         return super().destroy_node()
 
-
     def _image_cb(self, msg):
         """Store the latest camera frame."""
         self.latest_image = msg
@@ -173,7 +172,7 @@ class VlmSignNode(Node):
                 self.latest_roi = d
         except (ValueError, TypeError):
             pass
-    
+
     def _crop_for_inference(self, bgr, img_stamp_sec):
         """Return (image-for-Qwen, roi_used). Crops to the board ROI when it is
         fresh relative to THIS frame (both stamps are sim time), upscaling
@@ -247,7 +246,7 @@ class VlmSignNode(Node):
         if self.vlm_conf_min > 0.0 and conf is not None and conf < self.vlm_conf_min:
             return None
         return result
-    
+
     def _sign_tick(self):
         """One read of the latest frame. Returns True if a read ran."""
         if not self._query_enabled():

@@ -200,13 +200,13 @@ def build(blocks, src_nodes, groups, node_setups, log=print):
                 continue
             f = p['n']
             if p['side'] == 'in':
-                for l in p.get('at') or [b['l']]:
-                    if (f, l) not in arg_at:
-                        ev.append((l, 0, 'r', f, BODY, None))
+                for ln in p.get('at') or [b['l']]:
+                    if (f, ln) not in arg_at:
+                        ev.append((ln, 0, 'r', f, BODY, None))
             else:
-                for l in p.get('at') or [b['e']]:
-                    if (f, l) not in store_at:
-                        ev.append((l, 1, 'w', f, BODY, None))
+                for ln in p.get('at') or [b['e']]:
+                    if (f, ln) not in store_at:
+                        ev.append((ln, 1, 'w', f, BODY, None))
         last = {}
         for line, _, rw, f, C, pt in sorted(ev, key=lambda x: (x[0], x[1])):
             k = fkind(G, f)
@@ -382,10 +382,13 @@ def build(blocks, src_nodes, groups, node_setups, log=print):
                 links.append((a, 'x:sink', t, sa))
     for c, Cp in parties.items():
         for t, sc in Cp['sub']:
-            if not any(l[1] == c and l[2] == t for l in links):
+            if not any(lk[1] == c and lk[2] == t for lk in links):
                 links.append(('x:tools', c, t, sc))
-    ext_meta['x:sink'] = {'n': 'RViz, recorders, tools', 's': 'no subscriber in the scanned code', 'd': 'Topics nothing in the scanned code subscribes to: debug and visualisation outputs read by RViz, the recorders and the analysis tools.'}
-    ext_meta['x:tools'] = {'n': 'scripts and tools', 's': 'no publisher in the scanned code', 'd': 'Topics nothing in the scanned code publishes: started by hand, by a scenario script, or by a tool.'}
+    ext_meta['x:sink'] = {'n': 'RViz, recorders, tools', 's': 'no subscriber in the scanned code',
+                          'd': 'Topics nothing in the scanned code subscribes to: debug and visualisation outputs read by RViz, '
+                               'the recorders and the analysis tools.'}
+    ext_meta['x:tools'] = {'n': 'scripts and tools', 's': 'no publisher in the scanned code',
+                           'd': 'Topics nothing in the scanned code publishes: started by hand, by a scenario script, or by a tool.'}
 
     group_of = {'n:' + n: g for g, names in groups for n in names}
     for x in ext_meta:

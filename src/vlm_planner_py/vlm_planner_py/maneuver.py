@@ -83,6 +83,7 @@ def path_heading_change(pts):
         prev_h = h
     return total, length
 
+
 class ManeuverStateMachine:
     """Tracks the current maneuver. See module docstring for the logic."""
     def __init__(self, engage_tol_rad=0.35, straight_tol_rad=0.20,
@@ -165,7 +166,3 @@ class ManeuverStateMachine:
                 self._straight_dist = 0.0
         else:
             self._straight_dist = 0.0
-            
-
-    
-    

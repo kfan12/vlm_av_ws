@@ -189,7 +189,7 @@ def main():
         sess = os.path.join(args.sessions_root, sess)
     sess = os.path.normpath(sess)   # a trailing '/' would make basename() empty
 
-    L ={n: load_jsonl(os.path.join(sess, n + '.jsonl')) for n in STREAMS}
+    L = {n: load_jsonl(os.path.join(sess, n + '.jsonl')) for n in STREAMS}
     meta = {}
     if os.path.exists(os.path.join(sess, 'meta.json')):
         with open(os.path.join(sess, 'meta.json')) as f:

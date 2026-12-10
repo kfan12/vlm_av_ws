@@ -126,7 +126,8 @@ class Lint:
             self.checked += 1
             return None if word.rstrip('/') in self.src else f'topic `{word}` occurs in no source file'
         if '/' in word:
-            if not re.fullmatch(r'[\w./#:+-]+', word) or re.fullmatch(r'[\w]+/msg/\w+', word) or re.fullmatch(r'\w+/\w+', word) and not word.endswith(FILE_EXT) and word.split('/')[0] not in self.names:
+            if (not re.fullmatch(r'[\w./#:+-]+', word) or re.fullmatch(r'[\w]+/msg/\w+', word)
+                    or (re.fullmatch(r'\w+/\w+', word) and not word.endswith(FILE_EXT) and word.split('/')[0] not in self.names)):
                 return None  # a message type, a ratio, a pair of words
             self.checked += 1
             return None if self.path_exists(word, doc_dir) else f'path `{word}` does not exist'

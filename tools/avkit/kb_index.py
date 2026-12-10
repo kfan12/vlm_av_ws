@@ -49,6 +49,8 @@ def py_params(text):
     for alias in set(PY_PARAM_ALIAS.findall(text)):
         names |= set(re.findall(rf"(?<![\w.]){re.escape(alias)}\(\s*['\"]([^'\"]+)['\"]", text))
     return sorted(names)
+
+
 # a remapping tuple anywhere in the launch file: ('from', '/to'), the target always absolute
 REMAP = re.compile(r"\(\s*'([^']+)'\s*,\s*'(/[^']+)'\s*\)")
 

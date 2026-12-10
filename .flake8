@@ -1,0 +1,11 @@
+# Python lint settings for flake8 (python3 -m flake8, run by .claude/hooks/check_harness.sh).
+[flake8]
+# the code base's own line length; flake8's default of 79 flags most lines
+max-line-length = 160
+# E731 (a lambda bound to a name): short named lambdas are used on purpose
+extend-ignore = E731
+per-file-ignores =
+    # hand-written prose and SVG drawing data, long by nature
+    local/kb/source_guide/descriptions.py: E501
+    local/kb/architecture/layout.py: E501
+exclude = .git,build,install,log,__pycache__

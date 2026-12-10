@@ -49,8 +49,9 @@ from std_msgs.msg import Float64, String
 import cv2
 
 from vlm_planner_py.sign_latch import SignLabelLatch, SIGN_LABELS
-from vlm_planner_py.maneuver import ManeuverStateMachine, STRAIGHT, LEFT, RIGHT, WINDING, STOP
+from vlm_planner_py.maneuver import ManeuverStateMachine, LEFT, RIGHT, WINDING, STOP
 from vlm_planner_py.img_convert import img_msg_to_bgr, img_msg_to_depth, bgr_to_img_msg
+
 
 def depth_msg_to_m(msg):
     """sensor_msgs/Image depth → float32 metres array (row-padding aware).
@@ -59,6 +60,7 @@ def depth_msg_to_m(msg):
         msg: depth image, 32FC1 metres or 16UC1 millimetres
     """
     return img_msg_to_depth(msg)
+
 
 class SignManeuverNode(Node):
     def __init__(self):
@@ -192,8 +194,7 @@ class SignManeuverNode(Node):
         self.color_rejects = []      # blobs the colour gate dropped, for the overlay
         self.rgb_bgr = None          # last decoded camera frame (detect + overlay)
         self.roi_px = None           # last ROI box handed to Qwen (x0, y0, x1, y1)
-        self.vlm_last = None         # newest /vlm/sign read: dict(label, accepted,
-                                     # why, t_recv) - raw Qwen action, pre-latch
+        self.vlm_last = None         # newest /vlm/sign read: dict(label, accepted, why, t_recv) - raw Qwen action, pre-latch
 
         self.pub_out = self.create_publisher(String, self.out_topic, 10)
         self.pub_roi = self.create_publisher(String, self.roi_topic, 10)
@@ -251,8 +252,8 @@ class SignManeuverNode(Node):
         if label in SIGN_LABELS:
             self.get_logger().info(f'label {label!r}: {"ACCEPTED" if acc else "rejected"} ({why})')
 
-
     # ------------------------------------------------------------- geometry
+
     def _base_to_odom(self, bx, by):
         """Transform a base_link point into odom with the current pose.
 
@@ -636,4 +637,3 @@ def main(args=None):
 
 if __name__ == '__main__':
     main()
-

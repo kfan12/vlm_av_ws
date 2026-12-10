@@ -2,12 +2,12 @@ import torch
 
 from transformers import SmolVLMProcessor, SmolVLMForConditionalGeneration
 from PIL import Image
-import numpy as np
 import time
 
 
 _model = None
 _processor = None
+
 
 def load_vlm_model(model_name: str, device: str = 'cuda', torch_dtype: str = 'float16',
                    do_image_splitting: bool = False):
@@ -25,7 +25,7 @@ def load_vlm_model(model_name: str, device: str = 'cuda', torch_dtype: str = 'fl
     dtype = torch.float16 if torch_dtype == 'float16' else torch.float32
 
     print(f"Loading VLM model: {model_name} on device: {device} with dtype: {dtype}")
-    _processor = SmolVLMProcessor.from_pretrained(model_name) 
+    _processor = SmolVLMProcessor.from_pretrained(model_name)
     # SmolVLM tiles each image into several sub-images by default, which multiplies
     # the vision tokens and dominates the prefill latency. For our simple scene
     # (a few large cones) disabling the split is a big speedup at little accuracy
@@ -48,6 +48,7 @@ def load_vlm_model(model_name: str, device: str = 'cuda', torch_dtype: str = 'fl
     print(f"VRAM used: {torch.cuda.memory_allocated(device) / 1e9:.2f} GB")
 
     return _model, _processor
+
 
 def run_vlm_inference(
     model,

@@ -174,11 +174,9 @@ def analyze_tu(job):
     def analyze_fn(F, body, params, cls_usrs, name, kind_extra):
         refs = {}          # decl hash -> [DeclRef nodes]
         decls = {}         # decl hash -> decl cursor (locals and params)
-        assigns = []       # (lhs node, rhs node, compound)
         calls = []         # project CALL_EXPR nodes in source order
         callbacks = []     # (lambda or method ref, kind, topic expr node, type text)
         skip = set()
-        field_access = []  # (field name, node)
         param_hashes = {p.hash: p for p in params}
 
         # callback lambdas become their own blocks: find them first and skip their bodies here
