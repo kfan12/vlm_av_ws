@@ -14,6 +14,7 @@ needs, keyed so a lookup is one dictionary access:
   fields     per class member ("Class::field"): the comment at its declaration, its writers and
              readers, and the ROS parameter that fills it
   sources    sha1 of every file the facts come from, so a reader can tell when the file is stale
+             (no commit id: it would change the file on every commit without a code change)
 
 Nothing here is hand-written: the descriptions are the ones the page shows (code comments,
 descriptions.py), everything else is derived from the scan.
@@ -21,7 +22,6 @@ descriptions.py), everything else is derived from the scan.
 import hashlib
 import json
 import os
-import subprocess
 
 SCHEMA = 1
 
@@ -172,11 +172,7 @@ def write(path, ws, *, nodes, files, blocks, src_nodes, topic_dir, fields, remap
     # ---------------------------------------------------------------- staleness
     src_files = sorted(set(files) | set(extra_sources))
     sources = {f: _sha1(os.path.join(ws, f)) for f in src_files if os.path.exists(os.path.join(ws, f))}
-    try:
-        head = subprocess.run(['git', '-C', ws, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
-    except OSError:
-        head = ''
-    data = {'schema': SCHEMA, 'built': built, 'head': head,
+    data = {'schema': SCHEMA, 'built': built,
             'generated_by': 'local/kb/source_guide/build.sh (export.py); query with tools/avkit/kb_query.py',
             'setups': ['vlm', 'aeb', 'lidar', 'acc', 'overtake'],
             'nodes': nd, 'functions': funcs, 'topics': topics, 'fields': dict(sorted(fld.items())), 'sources': sources}

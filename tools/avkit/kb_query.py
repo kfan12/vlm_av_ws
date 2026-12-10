@@ -59,7 +59,7 @@ def stale(d):
 def warn_stale(d):
     s = stale(d)
     if s:
-        sys.stderr.write(f'warning: {len(s)} source file(s) changed since kb_data.json was built ({d["built"]}, {d["head"]}): '
+        sys.stderr.write(f'warning: {len(s)} source file(s) changed since kb_data.json was built ({d["built"]}): '
                          + ', '.join(s[:5]) + (' ...' if len(s) > 5 else '')
                          + '\n  line numbers and wiring may be off; rebuild: bash local/kb/source_guide/build.sh\n')
 
@@ -139,11 +139,11 @@ def wrap(label, text, width=100):
 # ---------------------------------------------------------------- commands
 def cmd_status(d, a):
     s = stale(d)
-    out = {'built': d['built'], 'head': d['head'], 'nodes': len(d['nodes']), 'functions': len(d['functions']),
+    out = {'built': d['built'], 'nodes': len(d['nodes']), 'functions': len(d['functions']),
            'topics': len(d['topics']), 'fields': len(d['fields']), 'sources': len(d['sources']), 'stale': s}
     if a.json:
         return out
-    lines = [f"built {d['built']} at {d['head']}: {out['nodes']} nodes, {out['functions']} functions, {out['topics']} topics, "
+    lines = [f"built {d['built']}: {out['nodes']} nodes, {out['functions']} functions, {out['topics']} topics, "
              f"{out['fields']} member fields, from {out['sources']} source files"]
     lines.append('fresh: no source changed since the build' if not s else
                  f'STALE: {len(s)} source file(s) changed since the build; rebuild: bash local/kb/source_guide/build.sh\n  ' + '\n  '.join(s))
