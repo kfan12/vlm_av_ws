@@ -1,6 +1,6 @@
 ---
 name: explain-av-code
-description: This skill should be used when the user asks to "explain this code", "explain how X works", "walk me through <file/node/function>", "why is it implemented this way", "what does this parameter do", "how does lane_node / local_planner / the MPC / AEB / the lidar / ACC / the coordinator / the VLM sign chain work", or otherwise wants to understand an implementation in the vlm_av_ws stack, including the design reasoning and theory from the project's notes and plans. Last verified against the code 2026-12-10.
+description: This skill should be used when the user asks to "explain this code", "explain how X works", "walk me through <file/node/function>", "why is it implemented this way", "what does this parameter do", "how does lane_node / local_planner / the MPC / AEB / the lidar / ACC / the coordinator / the VLM sign chain work", or otherwise wants to understand an implementation in the vlm_av_ws stack, including the design reasoning and theory from the project's notes and plans. Last verified against the code 2026-12-11.
 ---
 
 # Explaining vlm_av_ws code with the knowledge base
@@ -31,7 +31,7 @@ python3 tools/avkit/kb_query.py search <text>               # anything whose nam
 Use this as a map: which files to open, which functions run in which order, where each one starts.
 Then read the file(s) in full, plus what the explanation needs: headers, `CMakeLists.txt`/`package.xml`, the launch block and YAML that set its parameters, and the topics it publishes and subscribes.
 The code decides; the map only tells you where to look.
-The build exits 1 when it reports a gap (a function without a description, a cycle step that no longer resolves, a node without a write-up); `extracted.json` is still current then, so carry on and list the gaps with the flags at the end of the explanation.
+The build exits 1 when it reports a gap (a function without a description, a cycle step that no longer resolves, a node without a write-up or not in `GROUPS`); `extracted.json` is still current then, so carry on and list the gaps with the flags at the end of the explanation.
 Take line references for the answer from the file itself, since a file edited after the rebuild moves them.
 The directory's own `CLAUDE.md` lists the invariants that code participates in.
 

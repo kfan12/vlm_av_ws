@@ -14,7 +14,7 @@ import descriptions as K  # noqa: E402  (after the path setup above)
 src = json.load(open(os.path.join(HERE, 'extracted.json')))
 EM = chr(0x2014)
 
-# nodes in GROUPS order (ungrouped last, by name), not in the order extract.py found them: the page's
+# nodes in GROUPS order (the ones it does not name last, by name), not in the order extract.py found them: the page's
 # search lists hits in this order and links a shared header to the first node that includes it
 _rank = {n: i for i, n in enumerate(n for _, names in K.GROUPS for n in names)}
 src['nodes'] = dict(sorted(src['nodes'].items(), key=lambda kv: (_rank.get(kv[0], len(_rank)), kv[0])))
@@ -56,15 +56,12 @@ for f, v in src['files'].items():
 nodes = {}
 unresolved = []
 no_meta = []
-grouped = {n for _, names in K.GROUPS for n in names}
 for node, r in src['nodes'].items():
     meta = K.NODES.get(node)
     if meta is None:
         no_meta.append(node)
         meta = {'role': 'No description yet (add it to local/kb/source_guide/descriptions.py NODES).',
                 'setups': '-', 'trigger': '-', 'flow': []}
-    if node not in grouped:
-        no_meta.append(f'{node} (not in GROUPS)')
     flow = []
     for fn, text in meta['flow']:
         hit = None
@@ -118,16 +115,19 @@ for node, pr in par.items():
         row['rb'] = list(dict.fromkeys(rb))
     nodes[node]['params'] = pr
 
-groups = [(g, [n for n in names if n in nodes]) for g, names in K.GROUPS]
+# GROUPS, plus every node it does not name placed by folder, then by topics (groups.py)
+import groups as Gr  # noqa: E402
+import yaml  # noqa: E402
+groups, placed = Gr.place(list(nodes), {n: r['package'] for n, r in src['nodes'].items()}, K.GROUPS,
+                          yaml.safe_load(open(os.path.join(WS, 'local', 'kb', 'index.yaml')))['nodes'])
 
 # the layered model (system, groups, nodes, functions) for the page's model view
 import hier  # noqa: E402
-model, model_problems, topic_dir = hier.build(blocks, src['nodes'], [x for x in groups if x[1]],
+model, model_problems, topic_dir = hier.build(blocks, src['nodes'], groups,
                                               {n: (nodes[n].get('params') or {}).get('setups', []) for n in nodes})
 
 # the hover cards: per topic its message type and the line from descriptions.py TOPICS (who publishes
 # and subscribes comes from hier.py); per class field the comment at its declaration in the code
-import yaml  # noqa: E402
 sys.path.insert(0, os.path.join(WS, 'local', 'kb', 'architecture'))
 import layout as Lo  # noqa: E402
 ttype = {}
@@ -198,10 +198,7 @@ def field_docs():
 
 
 fields = field_docs()
-extra = sorted(n for n in nodes if n not in grouped)
-if extra:
-    groups.append(('Not yet grouped', extra))
-data = {'groups': groups, 'nodes': nodes, 'files': files, 'blocks': blocks, 'model': model, 'topics': topic_dir['topics'],
+data = {'groups': groups, 'placed': placed, 'nodes': nodes, 'files': files, 'blocks': blocks, 'model': model, 'topics': topic_dir['topics'],
         'parties': topic_dir['parties'], 'fields': fields, 'built': __import__('datetime').date.today().isoformat()}
 n_fn = sum(1 for v in files.values() for i in v['items'] if i['k'] == 'fn')
 n_doc = sum(1 for v in files.values() for i in v['items'] if i['k'] == 'fn' and i['d'])
@@ -241,7 +238,9 @@ n_fn, n_t, n_fl = export.write(os.path.join(WS, 'local', 'kb', 'kb_data.json'), 
                                extra_sources=cfg_files | launch_files | bridge_files | {
                                    'local/kb/source_guide/descriptions.py', 'local/kb/architecture/layout.py', 'local/kb/index.yaml'})
 print(f'wrote local/kb/kb_data.json ({n_fn} functions, {n_t} topics, {n_fl} fields)')
-problems = ([f'node without a write-up: {n}' for n in no_meta] + [f'cycle step no longer resolves: {u}' for u in unresolved]
+problems = ([f'node without a write-up: {n}' for n in no_meta]
+            + [f'node not in descriptions.py GROUPS: {n}, placed in "{g}" ({why})'
+               for n, (g, why) in placed.items()] + [f'cycle step no longer resolves: {u}' for u in unresolved]
             + [f'function without a description: {m}' for m in missing_desc] + flow_problems + par_problems + model_problems + topic_problems)
 if problems:
     print(f'source guide: {len(problems)} problem(s)')

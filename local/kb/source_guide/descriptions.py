@@ -2,6 +2,9 @@
 Function descriptions are not kept here: they are the comments above each function in the code
 (docparse.py reads them)."""
 
+# The node groups of the page and its model view, names and members as written here. A node missing
+# from them is still drawn: groups.py places it by package, then by topics, and the build reports it
+# until it is added here.
 GROUPS = [
     ('Perception', ['lane_node']),
     ('Planning', ['local_planner', 'trajectory_coordinator_node', 'constraint_from_maneuver_node']),

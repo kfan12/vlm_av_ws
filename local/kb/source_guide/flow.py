@@ -164,6 +164,8 @@ def build(src, files, log=print):
             topics = resolve_topic(fid, v['topic']) if v else []
             if not topics:
                 pin(fid, f'o:t:{fld}', 'out', 'topic', fld, note='publisher whose topic the scan could not resolve')
+            if not v:  # resolve_topic reports its own failures; this is a publisher the scan never saw created
+                problems.append(f'flow: {blocks[fid]["f"]}:{blocks[fid]["l"]} publishes on {fld}, created where the scan does not look')
             for topic in topics:
                 pin(fid, f'o:t:{topic}', 'out', 'topic', topic, v['type'])
                 for name, st in effective(fid, topic).items():

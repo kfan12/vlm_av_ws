@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "built": "2026-12-10",
+ "built": "2026-12-11",
  "generated_by": "local/kb/source_guide/build.sh (export.py); query with tools/avkit/kb_query.py",
  "setups": [
   "vlm",
@@ -10682,12 +10682,19 @@
     "tools/avkit/aeb_obstacle.py:234",
     "tools/avkit/lead_vehicle.py:132",
     "tools/avkit/lead_vehicle.py:156",
-    "tools/avkit/lead_vehicle.py:183",
     "tools/avkit/lead_vehicle.py:194",
-    "tools/avkit/lead_vehicle.py:276"
+    "tools/avkit/lead_vehicle.py:232",
+    "tools/avkit/lead_vehicle.py:240",
+    "tools/avkit/lead_vehicle.py:251",
+    "tools/avkit/lead_vehicle.py:293"
    ],
-   "subscribes": [],
-   "publishes": [],
+   "subscribes": [
+    "/lead/odom_truth",
+    "/overtake/status"
+   ],
+   "publishes": [
+    "/lead/cmd_vel"
+   ],
    "parameters": []
   },
   "mpc_closed_loop_sim": {
@@ -20143,33 +20150,6 @@
     "src/vlm_planner_py/vlm_planner_py/json_parser.py:7"
    ]
   },
-  "src/vlm_planner_py/vlm_planner_py/maneuver.py:50": {
-   "name": "path_heading_change",
-   "file": "src/vlm_planner_py/vlm_planner_py/maneuver.py",
-   "lines": [
-    50,
-    84
-   ],
-   "class": null,
-   "nodes": [
-    "sign_maneuver_node"
-   ],
-   "summary": "Total absolute heading change and arc length of a base_link (x, y) polyline.",
-   "details": "Returns (total_abs_dheading_rad, length_m). The heading change is the sum of |dheading| between consecutive segments, which is rotation-invariant, so the base_link frame is fine (no need to transform to odom). A straight path returns a near-zero heading change; a 90 deg corner returns ~pi/2; an S-bend accumulates both bends. Fewer than 3 points returns (0.0, length).",
-   "args": {
-    "pts": {
-     "doc": "base_link (x, y) points"
-    }
-   },
-   "returns": {
-    "type": "value",
-    "doc": "(total |heading change| in rad, arc length in m)"
-   },
-   "calls": [],
-   "callers": [
-    "src/vlm_planner_py/vlm_planner_py/maneuver.py:141"
-   ]
-  },
   "src/vlm_planner_py/vlm_planner_py/maneuver.py:89": {
    "name": "ManeuverStateMachine.__init__",
    "file": "src/vlm_planner_py/vlm_planner_py/maneuver.py",
@@ -20300,6 +20280,33 @@
     "_engaged",
     "_straight_dist",
     "state"
+   ]
+  },
+  "src/vlm_planner_py/vlm_planner_py/maneuver.py:50": {
+   "name": "path_heading_change",
+   "file": "src/vlm_planner_py/vlm_planner_py/maneuver.py",
+   "lines": [
+    50,
+    84
+   ],
+   "class": null,
+   "nodes": [
+    "sign_maneuver_node"
+   ],
+   "summary": "Total absolute heading change and arc length of a base_link (x, y) polyline.",
+   "details": "Returns (total_abs_dheading_rad, length_m). The heading change is the sum of |dheading| between consecutive segments, which is rotation-invariant, so the base_link frame is fine (no need to transform to odom). A straight path returns a near-zero heading change; a 90 deg corner returns ~pi/2; an S-bend accumulates both bends. Fewer than 3 points returns (0.0, length).",
+   "args": {
+    "pts": {
+     "doc": "base_link (x, y) points"
+    }
+   },
+   "returns": {
+    "type": "value",
+    "doc": "(total |heading change| in rad, arc length in m)"
+   },
+   "calls": [],
+   "callers": [
+    "src/vlm_planner_py/vlm_planner_py/maneuver.py:141"
    ]
   },
   "src/vlm_planner_py/vlm_planner_py/model_runner.py:12": {
@@ -20592,33 +20599,6 @@
    ],
    "writes": [
     "label"
-   ]
-  },
-  "src/vlm_planner_py/vlm_planner_py/sign_maneuver_node.py:56": {
-   "name": "depth_msg_to_m",
-   "file": "src/vlm_planner_py/vlm_planner_py/sign_maneuver_node.py",
-   "lines": [
-    56,
-    62
-   ],
-   "class": null,
-   "nodes": [
-    "sign_maneuver_node"
-   ],
-   "summary": "sensor_msgs/Image depth → float32 metres array (row-padding aware).",
-   "args": {
-    "msg": {
-     "doc": "depth image, 32FC1 metres or 16UC1 millimetres"
-    }
-   },
-   "returns": {
-    "type": "value"
-   },
-   "calls": [
-    "src/vlm_planner_py/vlm_planner_py/img_convert.py:46"
-   ],
-   "callers": [
-    "src/vlm_planner_py/vlm_planner_py/sign_maneuver_node.py:363"
    ]
   },
   "src/vlm_planner_py/vlm_planner_py/sign_maneuver_node.py:66": {
@@ -21152,6 +21132,33 @@
     "board_seen_t",
     "latch",
     "roi_px"
+   ]
+  },
+  "src/vlm_planner_py/vlm_planner_py/sign_maneuver_node.py:56": {
+   "name": "depth_msg_to_m",
+   "file": "src/vlm_planner_py/vlm_planner_py/sign_maneuver_node.py",
+   "lines": [
+    56,
+    62
+   ],
+   "class": null,
+   "nodes": [
+    "sign_maneuver_node"
+   ],
+   "summary": "sensor_msgs/Image depth → float32 metres array (row-padding aware).",
+   "args": {
+    "msg": {
+     "doc": "depth image, 32FC1 metres or 16UC1 millimetres"
+    }
+   },
+   "returns": {
+    "type": "value"
+   },
+   "calls": [
+    "src/vlm_planner_py/vlm_planner_py/img_convert.py:46"
+   ],
+   "callers": [
+    "src/vlm_planner_py/vlm_planner_py/sign_maneuver_node.py:363"
    ]
   },
   "src/vlm_planner_py/vlm_planner_py/sign_maneuver_node.py:624": {
@@ -21804,6 +21811,105 @@
    ],
    "callers": []
   },
+  "tools/avkit/lead_vehicle.py:216": {
+   "name": "drive.Driver.__init__",
+   "file": "tools/avkit/lead_vehicle.py",
+   "lines": [
+    216,
+    230
+   ],
+   "class": "drive.Driver",
+   "nodes": [
+    "lead_vehicle"
+   ],
+   "summary": "Create the lead_driver node: the /lead/cmd_vel publisher, the /lead/odom_truth subscription, the /overtake/status subscription when a second profile is armed, and the drive timer at --rate.",
+   "calls": [],
+   "callers": [
+    "tools/avkit/lead_vehicle.py:194"
+   ],
+   "writes": [
+    "i",
+    "odom",
+    "switched_t",
+    "t0"
+   ]
+  },
+  "tools/avkit/lead_vehicle.py:232": {
+   "name": "drive.Driver._odom",
+   "file": "tools/avkit/lead_vehicle.py",
+   "lines": [
+    232,
+    238
+   ],
+   "class": "drive.Driver",
+   "nodes": [
+    "lead_vehicle"
+   ],
+   "summary": "Keep the newest ground-truth pose of the truck; tick waits for the first one.",
+   "calls": [],
+   "callers": [],
+   "subscribes": [
+    "/lead/odom_truth"
+   ],
+   "writes": [
+    "odom"
+   ]
+  },
+  "tools/avkit/lead_vehicle.py:240": {
+   "name": "drive.Driver._overtake",
+   "file": "tools/avkit/lead_vehicle.py",
+   "lines": [
+    240,
+    249
+   ],
+   "class": "drive.Driver",
+   "nodes": [
+    "lead_vehicle"
+   ],
+   "summary": "Note the time the follower first reports --switch-on-state; from then on tick drives the second profile, timed from that moment.",
+   "calls": [],
+   "callers": [],
+   "subscribes": [
+    "/overtake/status"
+   ],
+   "reads": [
+    "switched_t"
+   ],
+   "writes": [
+    "switched_t"
+   ]
+  },
+  "tools/avkit/lead_vehicle.py:251": {
+   "name": "drive.Driver.tick",
+   "file": "tools/avkit/lead_vehicle.py",
+   "lines": [
+    251,
+    279
+   ],
+   "class": "drive.Driver",
+   "nodes": [
+    "lead_vehicle"
+   ],
+   "summary": "One drive step: the profile speed at the elapsed time, the nearest lane point (only ever moving forward), the lookahead point, and the pure-pursuit yaw rate, published on /lead/cmd_vel.",
+   "trigger": "timer created in drive.Driver.__init__ (L230)",
+   "calls": [
+    "tools/avkit/lead_vehicle.py:183"
+   ],
+   "callers": [],
+   "publishes": [
+    "/lead/cmd_vel"
+   ],
+   "reads": [
+    "i",
+    "odom",
+    "switched_t",
+    "t0"
+   ],
+   "writes": [
+    "i",
+    "t0"
+   ]
+  },
   "tools/avkit/lead_vehicle.py:49": {
    "name": "_visual",
    "file": "tools/avkit/lead_vehicle.py",
@@ -22008,14 +22114,16 @@
     "type": "value"
    },
    "calls": [],
-   "callers": []
+   "callers": [
+    "tools/avkit/lead_vehicle.py:251"
+   ]
   },
   "tools/avkit/lead_vehicle.py:194": {
    "name": "drive",
    "file": "tools/avkit/lead_vehicle.py",
    "lines": [
     194,
-    273
+    290
    ],
    "class": null,
    "nodes": [
@@ -22031,16 +22139,17 @@
     "tools/avkit/aeb_obstacle.py:41",
     "tools/avkit/aeb_obstacle.py:58",
     "tools/avkit/lead_vehicle.py:122",
-    "tools/avkit/lead_vehicle.py:171"
+    "tools/avkit/lead_vehicle.py:171",
+    "tools/avkit/lead_vehicle.py:216"
    ],
    "callers": []
   },
-  "tools/avkit/lead_vehicle.py:276": {
+  "tools/avkit/lead_vehicle.py:293": {
    "name": "main",
    "file": "tools/avkit/lead_vehicle.py",
    "lines": [
-    276,
-    297
+    293,
+    314
    ],
    "class": null,
    "nodes": [
@@ -22714,7 +22823,15 @@
   "/lead/cmd_vel": {
    "type": "Twist",
    "description": "Drive command for the lead truck, from the lead_vehicle tool, bridged into the simulator.",
-   "publishers": [],
+   "publishers": [
+    {
+     "by": "lead_vehicle",
+     "setups": null,
+     "functions": [
+      "tools/avkit/lead_vehicle.py:251"
+     ]
+    }
+   ],
    "subscribers": [
     {
      "by": "Gazebo Fortress",
@@ -22739,7 +22856,15 @@
      "external": true
     }
    ],
-   "subscribers": []
+   "subscribers": [
+    {
+     "by": "lead_vehicle",
+     "setups": null,
+     "functions": [
+      "tools/avkit/lead_vehicle.py:232"
+     ]
+    }
+   ]
   },
   "/lidar/front/points": {
    "type": "sensor_msgs/PointCloud2",
@@ -23413,6 +23538,13 @@
      ],
      "functions": [
       "src/av_overtake_cpp/src/overtake_monitor.cpp:101:cb"
+     ]
+    },
+    {
+     "by": "lead_vehicle",
+     "setups": null,
+     "functions": [
+      "tools/avkit/lead_vehicle.py:240"
      ]
     }
    ]
@@ -30206,12 +30338,61 @@
      "value": "0.0"
     }
    ]
+  },
+  "drive.Driver::i": {
+   "class": "drive.Driver",
+   "kind": "state",
+   "doc": "nearest lane index, monotone along the course",
+   "writers": [
+    "tools/avkit/lead_vehicle.py:216",
+    "tools/avkit/lead_vehicle.py:251"
+   ],
+   "readers": [
+    "tools/avkit/lead_vehicle.py:251"
+   ]
+  },
+  "drive.Driver::odom": {
+   "class": "drive.Driver",
+   "kind": "state",
+   "doc": "",
+   "writers": [
+    "tools/avkit/lead_vehicle.py:216",
+    "tools/avkit/lead_vehicle.py:232"
+   ],
+   "readers": [
+    "tools/avkit/lead_vehicle.py:251"
+   ]
+  },
+  "drive.Driver::switched_t": {
+   "class": "drive.Driver",
+   "kind": "state",
+   "doc": "when the follower's overtake state first matched",
+   "writers": [
+    "tools/avkit/lead_vehicle.py:216",
+    "tools/avkit/lead_vehicle.py:240"
+   ],
+   "readers": [
+    "tools/avkit/lead_vehicle.py:240",
+    "tools/avkit/lead_vehicle.py:251"
+   ]
+  },
+  "drive.Driver::t0": {
+   "class": "drive.Driver",
+   "kind": "state",
+   "doc": "",
+   "writers": [
+    "tools/avkit/lead_vehicle.py:216",
+    "tools/avkit/lead_vehicle.py:251"
+   ],
+   "readers": [
+    "tools/avkit/lead_vehicle.py:251"
+   ]
   }
  },
  "sources": {
   "local/kb/architecture/layout.py": "4686864c835e",
   "local/kb/index.yaml": "85b7034af8c5",
-  "local/kb/source_guide/descriptions.py": "72fff17585c2",
+  "local/kb/source_guide/descriptions.py": "220d56b3d933",
   "src/av_behavior_cpp/config/mpc_params.yaml": "e5d9d9d1d717",
   "src/av_behavior_cpp/src/local_planner.cpp": "a501d7b5069e",
   "src/av_behavior_cpp/src/mpc/mpc_closed_loop_sim.cpp": "8fcd0601a23a",
@@ -30268,6 +30449,6 @@
   "src/vlm_planner_py/vlm_planner_py/vlm_prompts.py": "fda2fd4188b5",
   "src/vlm_planner_py/vlm_planner_py/vlm_sign_node.py": "26bc90f05274",
   "tools/avkit/aeb_obstacle.py": "d6c49a0855f7",
-  "tools/avkit/lead_vehicle.py": "9e266b192fcb"
+  "tools/avkit/lead_vehicle.py": "44cc8784af93"
  }
 }

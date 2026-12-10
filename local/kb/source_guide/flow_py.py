@@ -49,6 +49,22 @@ def _topic(n):
     return '<' + _text(n)[:60] + '>'
 
 
+def classes_of(tree):
+    """Every class of a module with its qualified name: the module-level classes, and the classes
+    defined inside a module-level function (a node class built inside the function that runs it).
+
+    @param tree the module's ast
+    @return [(qualified name, ClassDef)] in source order; a nested class is named function.Class
+    """
+    out = []
+    for top in tree.body:
+        if isinstance(top, ast.ClassDef):
+            out.append((top.name, top))
+        elif isinstance(top, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            out += [(f'{top.name}.{n.name}', n) for n in ast.walk(top) if isinstance(n, ast.ClassDef)]
+    return out
+
+
 def scan_files(paths, ws):
     """facts for every function of the given Python files"""
     trees = {}
@@ -59,12 +75,10 @@ def scan_files(paths, ws):
     for p, t in trees.items():
         d = {}
         for n in t.body:
-            if isinstance(n, ast.FunctionDef):
+            if isinstance(n, (ast.FunctionDef, ast.ClassDef)):
                 d[n.name] = f'py:{p}:{n.name}'
-            elif isinstance(n, ast.ClassDef):
-                d[n.name] = f'py:{p}:{n.name}'
-                classes[f'py:{p}:{n.name}'] = {m.name: f'py:{p}:{n.name}.{m.name}' for m in n.body
-                                               if isinstance(m, ast.FunctionDef)}
+        for q, c in classes_of(t):
+            classes[f'py:{p}:{q}'] = {m.name: f'py:{p}:{q}.{m.name}' for m in c.body if isinstance(m, ast.FunctionDef)}
         defs[p] = d
     for p, t in trees.items():
         imp, d = {}, os.path.dirname(p)
@@ -98,33 +112,37 @@ def scan_files(paths, ws):
             v = scope.get(name)
             return v if isinstance(v, str) and v in classes else None
 
-        for top in t.body:
-            if isinstance(top, ast.ClassDef):
-                cls = f'py:{p}:{top.name}'
-                # attribute -> class it was built from, and publisher attribute -> topic
-                attr_cls, publishers = {}, {}
-                for n in ast.walk(top):
-                    if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call):
+        for q, top in classes_of(t):
+            # a class inside a function is called by its bare name there; a module-level name wins
+            if '.' in q and top.name not in scope:
+                scope[top.name] = f'py:{p}:{q}'
+        for q, top in classes_of(t):
+            cls = f'py:{p}:{q}'
+            # attribute -> class it was built from, and publisher attribute -> topic
+            attr_cls, publishers = {}, {}
+            for n in ast.walk(top):
+                if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call):
+                    for tg in n.targets:
+                        a = _self_attr(tg) if isinstance(tg, ast.Attribute) else None
+                        if not a:
+                            continue
+                        fn = n.value.func
+                        if isinstance(fn, ast.Name) and resolve_class(fn.id):
+                            attr_cls[a] = resolve_class(fn.id)
+                if isinstance(n, ast.Assign):
+                    call = n.value
+                    if isinstance(call, ast.IfExp):
+                        call = call.body
+                    if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and call.func.attr == 'create_publisher':
                         for tg in n.targets:
-                            a = _self_attr(tg) if isinstance(tg, ast.Attribute) else None
-                            if not a:
-                                continue
-                            fn = n.value.func
-                            if isinstance(fn, ast.Name) and resolve_class(fn.id):
-                                attr_cls[a] = resolve_class(fn.id)
-                    if isinstance(n, ast.Assign):
-                        call = n.value
-                        if isinstance(call, ast.IfExp):
-                            call = call.body
-                        if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and call.func.attr == 'create_publisher':
-                            for tg in n.targets:
-                                a = _self_attr(tg)
-                                if a and len(call.args) >= 2:
-                                    publishers[a] = {'topic': _topic(call.args[1]), 'type': _text(call.args[0])}
-                for m in top.body:
-                    if isinstance(m, ast.FunctionDef):
-                        fns += _fn_facts(p, m, f'{top.name}.{m.name}', cls, top.name, par, scope, classes, attr_cls, publishers)
-            elif isinstance(top, ast.FunctionDef):
+                            a = _self_attr(tg)
+                            if a and len(call.args) >= 2:
+                                publishers[a] = {'topic': _topic(call.args[1]), 'type': _text(call.args[0])}
+            for m in top.body:
+                if isinstance(m, ast.FunctionDef):
+                    fns += _fn_facts(p, m, f'{q}.{m.name}', cls, top.name, par, scope, classes, attr_cls, publishers)
+        for top in t.body:
+            if isinstance(top, ast.FunctionDef):
                 fns += _fn_facts(p, top, top.name, None, None, par, scope, classes, {}, {})
     return fns
 
@@ -133,7 +151,8 @@ def _fn_facts(path, F, qual, cls, cls_name, par, scope, classes, attr_cls, publi
     params = [a.arg for a in F.args.args if a.arg != 'self'] + [a.arg for a in F.args.kwonlyargs]
     ann = {a.arg: _text(a.annotation) if a.annotation is not None else '' for a in F.args.args + F.args.kwonlyargs}
     usr = f'py:{path}:{qual}'
-    body_nodes = [n for n in ast.walk(F) if n is not F]
+    nested = {id(x) for c in ast.walk(F) if isinstance(c, ast.ClassDef) for x in ast.walk(c)}
+    body_nodes = [n for n in ast.walk(F) if n is not F and id(n) not in nested]
     lambdas = set()
     for n in body_nodes:
         if isinstance(n, (ast.Lambda, ast.FunctionDef)):

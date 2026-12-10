@@ -214,6 +214,9 @@ def drive(a):
 
     class Driver(Node):
         def __init__(self):
+            """Create the lead_driver node: the /lead/cmd_vel publisher, the /lead/odom_truth
+            subscription, the /overtake/status subscription when a second profile is armed, and the
+            drive timer at --rate."""
             super().__init__('lead_driver')
             self.odom = None
             self.t0 = None
@@ -227,14 +230,28 @@ def drive(a):
             self.create_timer(1.0 / a.rate, self.tick)
 
         def _odom(self, m):
+            """Keep the newest ground-truth pose of the truck; tick waits for the first one.
+
+            Args:
+                m: /lead/odom_truth message
+            """
             self.odom = m
 
         def _overtake(self, m):
+            """Note the time the follower first reports --switch-on-state; from then on tick drives the
+            second profile, timed from that moment.
+
+            Args:
+                m: /overtake/status message from the follower
+            """
             if self.switched_t is None and m.state_name == a.switch_on_state:
                 self.switched_t = self.get_clock().now().nanoseconds * 1e-9
                 self.get_logger().info(f'follower in {m.state_name}: switching to --switch-profile')
 
         def tick(self):
+            """One drive step: the profile speed at the elapsed time, the nearest lane point (only ever
+            moving forward), the lookahead point, and the pure-pursuit yaw rate, published on
+            /lead/cmd_vel."""
             if self.odom is None:
                 return
             now = self.get_clock().now().nanoseconds * 1e-9

@@ -363,7 +363,7 @@ let current = 'lane_node';
 const nav = $('nav'), picker = $('picker');
 for (const [g, names] of D.groups) {
   const sec = document.createElement('div');
-  sec.innerHTML = `<h3>${esc(g)}</h3><ul>${names.map(n => `<li><button type="button" data-node="${n}">${esc(n)}</button></li>`).join('')}</ul>`;
+  sec.innerHTML = `<h3>${esc(g)}</h3><ul>${names.map(n => `<li><button type="button" data-node="${n}"${D.placed && D.placed[n] ? ` title="placed by the build: ${esc(D.placed[n][1])}"` : ''}>${esc(n)}${D.placed && D.placed[n] ? ' <i>(auto)</i>' : ''}</button></li>`).join('')}</ul>`;
   nav.appendChild(sec);
   const og = document.createElement('optgroup');
   og.label = g;
@@ -1467,7 +1467,10 @@ function blockTip(k) {
   }
   if (k.k === 'group') {
     const names = (D.groups.find(([g]) => g === k.n) || [, []])[1];
-    return `<span class="tk">node group</span><div class="tt">${esc(k.n)}</div><dl>${listRow('Nodes', names)}${st}${listRow('Reads from', peers(into, 'out'))}${listRow('Feeds', peers(outof, 'in'))}</dl><div class="more">Click to open its nodes.</div>`;
+    // nodes descriptions.py GROUPS does not name, placed here by the build (groups.py), with the reason
+    const auto = names.filter(n => D.placed && D.placed[n]).map(n => `${n}: ${D.placed[n][1]}`);
+    const autoRow = auto.length ? `<dt>Placed by the build</dt><dd>${auto.map(esc).join('<br>')}<br><i>not in GROUPS yet</i></dd>` : '';
+    return `<span class="tk">node group</span><div class="tt">${esc(k.n)}</div><dl>${listRow('Nodes', names)}${autoRow}${st}${listRow('Reads from', peers(into, 'out'))}${listRow('Feeds', peers(outof, 'in'))}</dl><div class="more">Click to open its nodes.</div>`;
   }
   return `<span class="tk">outside the scanned code</span><div class="tt">${esc(k.n)}</div><div class="ts">${esc(k.s || '')}</div>${k.d ? `<p>${esc(k.d)}</p>` : ''}<dl>${st}${listRow('Reads from', peers(into, 'out'))}${listRow('Feeds', peers(outof, 'in'))}</dl>`;
 }

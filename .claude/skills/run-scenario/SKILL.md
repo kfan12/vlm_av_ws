@@ -1,6 +1,6 @@
 ---
 name: run-scenario
-description: "This skill should be used when the user asks to \"run the inlane row\", \"run an AEB scenario\", \"run the lidar dropout test\", \"run the ACC follow scenario\", \"run the pass_1_0 overtake row\", \"rerun row X\", \"run the matrix\", or wants one recorded AEB, ACC or overtake scenario executed end to end and judged against the published reference row. Args: aeb|acc|overtake ROW [SPEED] [depth|lidar]. Last verified against the code 2026-12-10."
+description: "This skill should be used when the user asks to \"run the inlane row\", \"run an AEB scenario\", \"run the lidar dropout test\", \"run the ACC follow scenario\", \"run the pass_1_0 overtake row\", \"rerun row X\", \"run the matrix\", or wants one recorded AEB, ACC or overtake scenario executed end to end and judged against the published reference row. Args: aeb|acc|overtake ROW [SPEED] [depth|lidar]. Last verified against the code 2026-12-11."
 ---
 
 # Run one scenario and judge it

@@ -1,6 +1,6 @@
 ---
 name: sync-knowledge-base
-description: This skill should be used at the end of any change to AEB, lidar, ACC, coordinator, launch or tooling code, or when the user asks to "update the notes", "sync the docs", "update CLAUDE.md status", "keep the knowledge base in sync", or when the stop-check hook or the session-start hook asks for it. Last verified 2026-12-10.
+description: This skill should be used at the end of any change to AEB, lidar, ACC, coordinator, launch or tooling code, or when the user asks to "update the notes", "sync the docs", "update CLAUDE.md status", "keep the knowledge base in sync", or when the stop-check hook or the session-start hook asks for it. Last verified 2026-12-11.
 ---
 
 # Keeping the knowledge base in sync with the code
@@ -18,10 +18,10 @@ When the change is a plan task the user built by hand, use `check-hand-build`: i
 4. **Index**: `python3 tools/avkit/kb_index.py --update` for new or changed topics, parameters and launch remaps; hand-edit the `plans`, `notes`, `reports`, `invariants` fields of new nodes, and the `packages` section for new code that is not a node; `--check` must pass (it also fails for a report that no entry names).
    Then rebuild the two generated pages (the Stop hook does it too, when a source is newer than a page); both must exit 0:
    `python3 local/kb/architecture/build.py` reports an edge with no route, a node in a demo setup with no position, a launch remap with no rule, or a planned node that now exists; fix it in `local/kb/architecture/layout.py` (a planned node drops `planned=True` and its `EXTERNAL` entry once built).
-   `bash local/kb/source_guide/build.sh` reports a node without a write-up, a cycle step that no longer resolves, a function without a description, or a topic without a description (or a `TOPICS` entry no longer in the code); a node's write-up and a topic's one line go into `local/kb/source_guide/descriptions.py`, a function's description is the comment above it in the code (a summary paragraph, then optional detail paragraphs and `@param name` / `@return` lines; `Args:` / `Returns:` in a Python docstring), written from reading the code.
+   `bash local/kb/source_guide/build.sh` reports a node without a write-up, a node not in `GROUPS` (the page places it by package, then by topics, until it is added), a cycle step that no longer resolves, a function without a description, or a topic without a description (or a `TOPICS` entry no longer in the code); a node's write-up, its group and a topic's one line go into `local/kb/source_guide/descriptions.py`, a function's description is the comment above it in the code (a summary paragraph, then optional detail paragraphs and `@param name` / `@return` lines; `Args:` / `Returns:` in a Python docstring), written from reading the code.
    A function added or changed by hand without that comment shows up here.
    A `params:` line is a YAML or launch value the node never declares (ROS ignores it silently): fix the key or the declaration.
-   A `flow:` line is a wiring gap in the function blocks: a topic expression to add to `RUNTIME_TOPICS` in `flow.py` (or to a literal default the resolver can find), a listed function with no block, or missing clang bindings.
+   A `flow:` line is a wiring gap in the function blocks (a publisher "created where the scan does not look" means the Python scanner missed where it is made): a topic expression to add to `RUNTIME_TOPICS` in `flow.py` (or to a literal default the resolver can find), a listed function with no block, or missing clang bindings.
    When a launch file, a topic or a remap changed: `bash local/harness/graph_check/run.sh aeb|lidar|acc` compares the running graph with the index (simulator, about 3 minutes per setup).
 5. **Sync rules**: a new duplicated number (an extrinsic, a length mirrored in a tool) gets an entry in `tools/avkit/param_sync_rules.yaml`; `scripts/check_param_sync.sh` must pass.
 6. **Per-directory `CLAUDE.md`**: a new invariant, pitfall or required check goes into the directory's file, not the root; the root only gets a new pointer if a new directory appears.

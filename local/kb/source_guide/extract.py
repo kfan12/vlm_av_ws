@@ -9,6 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cpp_scan  # noqa: E402  (after the path setup above)
 import docparse  # noqa: E402
+from flow_py import classes_of  # noqa: E402
 
 WS = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 os.chdir(WS)
@@ -111,14 +112,25 @@ def py_functions(path):
     def args(n):
         return ', '.join(a.arg for a in n.args.args)
 
+    def cls(q, n):
+        out.append({'kind': 'class', 'name': q, 'line': n.lineno, 'end': n.end_lineno, 'sig': f'class {n.name}', **doc(n)})
+        for m in n.body:
+            if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                out.append({'kind': 'fn', 'name': f'{q}.{m.name}', 'line': m.lineno, 'end': m.end_lineno, 'sig': f'def {m.name}({args(m)})', **doc(m)})
+
+    # module-level classes and functions, and after each function the classes defined inside it
+    # (classes_of, shared with flow_py.py so the listed items and the function blocks agree)
+    nested = {}
+    for q, c in classes_of(tree):
+        if '.' in q:
+            nested.setdefault(q.split('.', 1)[0], []).append((q, c))
     for n in tree.body:
         if isinstance(n, ast.ClassDef):
-            out.append({'kind': 'class', 'name': n.name, 'line': n.lineno, 'end': n.end_lineno, 'sig': f'class {n.name}', **doc(n)})
-            for m in n.body:
-                if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    out.append({'kind': 'fn', 'name': f'{n.name}.{m.name}', 'line': m.lineno, 'end': m.end_lineno, 'sig': f'def {m.name}({args(m)})', **doc(m)})
+            cls(n.name, n)
         elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
             out.append({'kind': 'fn', 'name': n.name, 'line': n.lineno, 'end': n.end_lineno, 'sig': f'def {n.name}({args(n)})', **doc(n)})
+            for q, c in nested.get(n.name, []):
+                cls(q, c)
     return out, (ast.get_docstring(tree) or '').strip()
 
 
