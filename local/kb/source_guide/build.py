@@ -229,6 +229,18 @@ full = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         + note + page[:head_end] + '\n<style>body{margin:0}</style>\n</head>\n<body>' + page[head_end:] + '\n</body>\n</html>\n')
 open(os.path.join(WS, 'local', 'kb', 'source_guide.html'), 'w', encoding='utf-8', newline='\n').write(full)
 print('wrote local/kb/source_guide.html', len(full), 'bytes')
+
+# the same facts as JSON for agents and scripts (tools/avkit/kb_query.py reads it)
+import export  # noqa: E402
+cfg_files = {f for n in nodes.values() for f in (n.get('params') or {}).get('files', [])}
+launch_dir = os.path.join(WS, 'src', 'robot_bringup', 'launch')
+launch_files = {os.path.relpath(os.path.join(dp, f), WS) for dp, _, fs in os.walk(launch_dir) for f in fs if f.endswith('.py')}
+bridge_files = {path for ext in Lo.EXTERNAL.values() for path, _ in ext.get('bridges', [])}
+n_fn, n_t, n_fl = export.write(os.path.join(WS, 'local', 'kb', 'kb_data.json'), WS, nodes=nodes, files=files, blocks=blocks,
+                               src_nodes=src['nodes'], topic_dir=topic_dir, fields=fields, remaps=Lo.REMAPS, built=data['built'],
+                               extra_sources=cfg_files | launch_files | bridge_files | {
+                                   'local/kb/source_guide/descriptions.py', 'local/kb/architecture/layout.py', 'local/kb/index.yaml'})
+print(f'wrote local/kb/kb_data.json ({n_fn} functions, {n_t} topics, {n_fl} fields)')
 problems = ([f'node without a write-up: {n}' for n in no_meta] + [f'cycle step no longer resolves: {u}' for u in unresolved]
             + [f'function without a description: {m}' for m in missing_desc] + flow_problems + par_problems + model_problems + topic_problems)
 if problems:

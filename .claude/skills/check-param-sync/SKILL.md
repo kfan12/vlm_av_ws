@@ -1,6 +1,6 @@
 ---
 name: check-param-sync
-description: This skill should be used when the user asks to "check the extrinsics", "verify the camera/lidar mount parameters match", "move the lidar/camera", "change the sedan dimensions", or whenever a value that is duplicated by hand across the xacro, the YAML configs, node defaults or the analysis tools is edited. Last verified 2026-12-06.
+description: This skill should be used when the user asks to "check the extrinsics", "verify the camera/lidar mount parameters match", "move the lidar/camera", "change the sedan dimensions", or whenever a value that is duplicated by hand across the xacro, the YAML configs, node defaults or the analysis tools is edited. Last verified 2026-12-10.
 ---
 
 # Duplicated numbers and how they are checked

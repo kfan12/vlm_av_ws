@@ -1,6 +1,6 @@
 ---
 name: sync-knowledge-base
-description: This skill should be used at the end of any change to AEB, lidar, ACC, coordinator, launch or tooling code, or when the user asks to "update the notes", "sync the docs", "update CLAUDE.md status", "keep the knowledge base in sync", or when the stop-check hook or the session-start hook asks for it. Last verified 2026-12-06.
+description: This skill should be used at the end of any change to AEB, lidar, ACC, coordinator, launch or tooling code, or when the user asks to "update the notes", "sync the docs", "update CLAUDE.md status", "keep the knowledge base in sync", or when the stop-check hook or the session-start hook asks for it. Last verified 2026-12-10.
 ---
 
 # Keeping the knowledge base in sync with the code

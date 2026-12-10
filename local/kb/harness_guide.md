@@ -204,7 +204,7 @@ Claude relaunches through the stack with `gz_gui:=false`.
 
 | Path | Action | Reason |
 | --- | --- | --- |
-| `local/kb/architecture.html`, `local/kb/source_guide.html`, `extracted.json` | deny | generated; change the generator's input and rebuild |
+| `local/kb/architecture.html`, `local/kb/source_guide.html`, `extracted.json`, `kb_data.json` | deny | generated; change the generator's input and rebuild |
 | `docs/baselines/*/*`, `data/*` | deny | recorded sessions are evidence; record a new run or re-analyze |
 | `CHANGELOG.md` anywhere | deny | auto-generated |
 | `lane_node.cpp`, `local_planner.cpp`, `mpc_solver.cpp/.hpp` | ask | a feature is a new package, not an edit to the driving chain |

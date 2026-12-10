@@ -23,7 +23,12 @@ need_grep "'flow': \[" local/kb/source_guide/descriptions.py
 need_grep "::" local/kb/source_guide/descriptions.py
 for v in REMAPS ONLY_IN NOTES; do need_grep "^$v = " local/kb/architecture/layout.py; done
 need_grep 'functions without description' local/kb/source_guide/build.py
-skill_says "extracted.json'\)\)\['nodes'\]"
+# the queries step 1 gives must answer
+for q in "node aeb_node" "fn AebNode::tick" "callers check_corridor --depth 2" "topic /cmd_vel --setup acc" "param brake_ttc_sec" \
+         "route lane_node control_arbiter_node --setup acc" "search corridor"; do
+    python3 tools/avkit/kb_query.py $q > /dev/null 2>&1 || bad "kb_query.py $q fails"
+done
+skill_says 'tools/avkit/kb_query.py node'
 # step 1 rebuilds the map before reading it: the build must re-extract first, and extracted.json must be written before a gap exits 1
 skill_says '^bash local/kb/source_guide/build.sh +# rebuild the map first'
 need_grep '^python3 extract.py$' local/kb/source_guide/build.sh

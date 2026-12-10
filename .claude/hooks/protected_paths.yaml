@@ -9,7 +9,7 @@ rules:
     paths: [local/kb/architecture.html]
   - action: deny
     reason: generated page; change local/kb/source_guide/descriptions.py or the code, then run bash local/kb/source_guide/build.sh
-    paths: [local/kb/source_guide.html, local/kb/source_guide/extracted.json]
+    paths: [local/kb/source_guide.html, local/kb/source_guide/extracted.json, local/kb/kb_data.json]
   - action: deny
     reason: a recorded baseline session is evidence; record a new lap instead (docs/baselines/README.md is the only hand-written file there)
     paths: ["docs/baselines/*/*"]

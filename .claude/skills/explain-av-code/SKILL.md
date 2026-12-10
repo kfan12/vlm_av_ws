@@ -1,6 +1,6 @@
 ---
 name: explain-av-code
-description: This skill should be used when the user asks to "explain this code", "explain how X works", "walk me through <file/node/function>", "why is it implemented this way", "what does this parameter do", "how does lane_node / local_planner / the MPC / AEB / the lidar / ACC / the coordinator / the VLM sign chain work", or otherwise wants to understand an implementation in the vlm_av_ws stack, including the design reasoning and theory from the project's notes and plans. Last verified against the code 2026-12-06.
+description: This skill should be used when the user asks to "explain this code", "explain how X works", "walk me through <file/node/function>", "why is it implemented this way", "what does this parameter do", "how does lane_node / local_planner / the MPC / AEB / the lidar / ACC / the coordinator / the VLM sign chain work", or otherwise wants to understand an implementation in the vlm_av_ws stack, including the design reasoning and theory from the project's notes and plans. Last verified against the code 2026-12-10.
 ---
 
 # Explaining vlm_av_ws code with the knowledge base
@@ -14,17 +14,18 @@ A good explanation joins the two and says where they disagree.
 
 Two pages under `local/kb/` are generated from the code: `source_guide.html` (per node, one cycle step by step and every function) and `architecture.html` (the topics between nodes per setup).
 They are written for a person to browse; do not read the HTML.
-Read the data they are built from instead, which is smaller and exact.
-Rebuild the map first: the Stop hook regenerates it only at the end of a Claude turn, so code edited by hand since then (the usual case right after a hand-built task) is not in it yet.
+Query the data they are built from instead (`local/kb/kb_data.json`) with `tools/avkit/kb_query.py`, which answers in a few lines with `file:line` references.
+Rebuild the map first: the Stop hook regenerates it only at the end of a Claude turn, so code edited by hand since then (the usual case right after a hand-built task) is not in it yet; every query warns on stderr when a source changed after the build.
 
 ```bash
-bash local/kb/source_guide/build.sh   # rebuild the map first: re-extracts extracted.json from the code, under a second, no simulator
-# which files make up a node (its source plus the headers it includes)
-python3 -c "import json,sys; print('\n'.join(json.load(open('local/kb/source_guide/extracted.json'))['nodes'][sys.argv[1]]['files']))" <node>
-# every function of one file: name, start and end line, signature
-python3 -c "import json,sys; [print(i['line'], i.get('end'), i['kind'], i['name']) for i in json.load(open('local/kb/source_guide/extracted.json'))['files'][sys.argv[1]]['items']]" <src/.../file.cpp>
-# the written role, setups, trigger and cycle (flow) of the node (function descriptions are the comments above each function)
-grep -n -A 20 "^    '<node>': {" local/kb/source_guide/descriptions.py
+bash local/kb/source_guide/build.sh   # rebuild the map first: re-extracts the code and rewrites kb_data.json, no simulator
+python3 tools/avkit/kb_query.py node <node> [--setup S]     # role, trigger, cycle step by step, entry points, topics in and out, files
+python3 tools/avkit/kb_query.py fn <name|file:line>         # one function: comment, arguments, topics, member state, callers, callees
+python3 tools/avkit/kb_query.py callers <fn> --depth 3      # who reaches it (callees for the other direction)
+python3 tools/avkit/kb_query.py topic <topic> --setup S     # type, description, publishers and subscribers with their functions
+python3 tools/avkit/kb_query.py param <name> [--node N]     # value per setup, the file it comes from, the functions that read it
+python3 tools/avkit/kb_query.py route <node> <node> --setup S   # the topic chain between two nodes
+python3 tools/avkit/kb_query.py search <text>               # anything whose name or description mentions it
 ```
 
 Use this as a map: which files to open, which functions run in which order, where each one starts.
@@ -64,7 +65,7 @@ Check `src/` for what exists before describing a planned part as built.
 
 Treat `descriptions.py` and the function comments the same way: they are hand-written and can describe code that has since changed, while the function list and line ranges regenerate.
 If the node's `flow` or a function's description no longer matches what the code does, say so and flag it at the end.
-`bash local/kb/source_guide/build.sh` lists the functions without a description and the flow steps that no longer resolve (it rewrites the generated page, nothing else).
+`bash local/kb/source_guide/build.sh` lists the functions without a description and the flow steps that no longer resolve (it rewrites the generated page and `kb_data.json`, nothing else).
 
 ## Step 4: write the explanation
 

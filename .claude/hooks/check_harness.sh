@@ -89,6 +89,7 @@ if command -v shellcheck > /dev/null; then run "shell lint (shellcheck, .shellch
 else skip "shell lint (shellcheck, .shellcheckrc)" "shellcheck not installed: sudo apt install shellcheck"; fi
 run "architecture page builds" python3 local/kb/architecture/build.py
 run "source guide builds" bash local/kb/source_guide/build.sh
+run "knowledge-base data fresh and queryable" python3 tools/avkit/kb_query.py status
 order() {  # decisions.md: newest at the bottom
     grep -o '^- 20[0-9-]*' local/kb/decisions.md | sort -c 2>&1
 }
