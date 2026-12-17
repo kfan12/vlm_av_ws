@@ -42,6 +42,8 @@ Keyboard focus stays where it was, so typing in the terminal is not interrupted.
 
 ## Approving and reverting
 
+![Claude's changes in the model view, with the change bar](../../docs/snapshots/source_guide_changes.png)
+
 Every change can be approved or reverted from the graph, from the change bar or from the editor.
 
 - **In the model view** select a changed block: the panel under the diagram lists its changes (its own lines and, through the model, its callees) with **Approve**, **Revert** and **Withdraw approvals**.
@@ -61,6 +63,8 @@ The review state lives next to the record: `review.json` (approved change ids) a
 A change is identified by its file and its text before and after, so an approval survives an edit above it that moves its lines.
 
 ## Notes: ask, change, comment
+
+![The Notes drawer beside the model view](../../docs/snapshots/source_guide_notes.png)
 
 Right-click a block, a wire, a port, or lines selected in a function's source pane (Ctrl+right-click adds to the selection), or use **✎ Note** in the model bar for the selected block or the level shown.
 The note card offers three actions:

@@ -122,6 +122,28 @@ A Claude Code Stop hook (`.claude/hooks/hook.py`) rebuilds a page whenever any o
 When a build finds a gap, such as a topic edge with no route, a node with no position or a function with no description, the hook reports it so it gets filled in.
 To rebuild by hand: `python3 local/kb/architecture/build.py` and `bash local/kb/source_guide/build.sh`.
 
+### The source guide in VS Code: review Claude's edits, ask about the code
+
+[`tools/vscode_source_guide/`](tools/vscode_source_guide/) opens the source guide in a VS Code panel ("AV: Open Source Guide"; `bash tools/vscode_source_guide/install.sh` packs and installs it).
+File and line references open the editor, and "AV: Reveal in Source Guide" (`Ctrl+Alt+G`) shows the function under the cursor.
+
+After each Claude Code turn that changed files, the panel marks the changed blocks in the model view, at every level that holds them, and opens their lines in the editor beside it; `Ctrl+Alt+]` steps from one change to the next.
+Each change can be approved (its hunk is staged in git) or reverted (only Claude's hunk goes back to the text before the turn, your own edits stay), from the graph, the change bar or a code lens in the editor, and Claude hears what you decided at your next prompt.
+A Claude Code hook records the changes against snapshots taken at session start and at each prompt (`.claude/hooks/agent_changes.py`).
+
+![Source guide in VS Code: Claude's last turn changed two functions of control_arbiter_node; the change bar steps through them with approve and revert, the constructor block is marked as changed and the timer callback as holding a change](docs/snapshots/source_guide_changes.png)
+
+Right-clicking a block, a wire, a port or lines in a function's source (Ctrl+right-click adds more) opens a note card with three choices.
+**Ask Claude** starts a separate read-only Claude run (it can only read, search and query the knowledge base) that answers in the panel with `file:line` links, follow-ups included.
+**Ask Claude to change** sends the request to the Claude Code session in the terminal, which makes the change, replies in the thread, and shows its edits on the same blocks for approve or revert.
+**Comment** keeps a note that Claude sees once, at the next prompt.
+The Notes drawer lists the threads with their status; noted blocks carry a count badge and noted wires are dotted.
+Notes are private to your clone (`.git/source_guide_notes/`) and never committed.
+
+![Source guide notes drawer on control_arbiter_node: a change request Claude answered after fixing a comment, and a comment turned into a question with a follow-up, its wire drawn dotted in the graph](docs/snapshots/source_guide_notes.png)
+
+The panel's own README, [`tools/vscode_source_guide/README.md`](tools/vscode_source_guide/README.md), has the details.
+
 ## How it works
 
 ### System architecture
