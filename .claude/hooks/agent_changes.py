@@ -8,6 +8,14 @@ Used by hook.py:
                             is invisible to git status, so its base is taken right before the edit
   record(sid)               Stop: diff every file written since the start of the turn (and of the
                             session) against its base and write latest.json
+  review_news(sid)          UserPromptSubmit: what the user approved or reverted since the last
+                            prompt, printed for Claude
+
+The VS Code panel reviews the changes through the command line (stdin: JSON {"file", "ids"}):
+  python3 agent_changes.py approve|unapprove|refresh|reverted
+approve stages the chosen changes in the git index (a gitignored file is only marked) and marks
+them in review.json; unapprove takes them out again; reverted logs a revert the editor applied;
+each one ends by recomputing the file's entries in latest.json.
 
 Everything lives in <git dir>/claude_changes/, never tracked:
   <sid>/session.json, <sid>/turn.json   start time, HEAD at the start, the base directory
@@ -16,6 +24,8 @@ Everything lives in <git dir>/claude_changes/, never tracked:
                                         for a file that was dirty then, otherwise the file at
                                         the start's HEAD, written at Stop (empty for a new file)
   latest.json                           what the VS Code panel shows (tools/vscode_source_guide)
+  review.json                           change id -> approved (and whether it is staged)
+  review_log.jsonl                      every approve, unapprove and revert, for Claude's next turn
 
 A file is counted when its modification time is at or after the start and its text differs from
 the base, whoever wrote it (the Edit tool, a shell command, a subagent). Edits the user makes in
@@ -181,16 +191,24 @@ def _lines(b):
     return b.decode('utf-8', errors='replace').splitlines()
 
 
-def hunks(old, new):
+def hunk_id(f, old_part, new_part):
+    """A change's identity: the file and its text before and after, not its line numbers, so an
+    approval survives a change above it that moves the lines."""
+    return hashlib.sha1('\0'.join([f, '\n'.join(old_part), '\x01', '\n'.join(new_part)]).encode()).hexdigest()[:16]
+
+
+def hunks(old, new, f=''):
     """Changed ranges of the new text, 1-based and inclusive. k: add (lines only in the new
-    text), mod (lines replaced), del (lines removed after line a; a is 0 at the top)."""
+    text), mod (lines replaced), del (lines removed after line a; a is 0 at the top).
+    oa..ob is the replaced range of the old text (ob = oa - 1 when nothing was replaced)."""
     out = []
     sm = difflib.SequenceMatcher(None, old, new, autojunk=False)
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
         if tag == 'equal':
             continue
         k = {'replace': 'mod', 'insert': 'add', 'delete': 'del'}[tag]
-        h = {'k': k, 'a': j1 + 1, 'b': j2, 'n_old': i2 - i1, 'n_new': j2 - j1}
+        h = {'k': k, 'a': j1 + 1, 'b': j2, 'oa': i1 + 1, 'ob': i2, 'n_old': i2 - i1, 'n_new': j2 - j1,
+             'id': hunk_id(f, old[i1:i2], new[j1:j2])}
         if k == 'del':
             h['a'] = h['b'] = j1
         if i2 > i1:
@@ -230,23 +248,30 @@ def changes(ws, meta, base_root):
         old_b = _base_bytes(ws, meta, bdir, p)
         if new_b is None or new_b == old_b:
             continue
-        hs = hunks(_lines(old_b) if old_b is not None else [], _lines(new_b))
-        if not hs:
-            continue
         snap = os.path.join(bdir, p)
         if not os.path.isfile(snap):
             os.makedirs(os.path.dirname(snap), exist_ok=True)
             with open(snap, 'wb') as f:
                 f.write(old_b or b'')
-        files.append({
-            'f': p, 'sha1': hashlib.sha1(new_b).hexdigest(), 'new_file': old_b is None,
-            'base': os.path.relpath(snap, base_root),
-            # the page was built from this text, so its line ranges match the hunks
-            'in_page': page_mtime >= mtime,
-            'added': sum(h['n_new'] for h in hs), 'removed': sum(h['n_old'] for h in hs),
-            'truncated': len(hs) > MAX_HUNKS, 'hunks': hs[:MAX_HUNKS],
-        })
+        F = file_entry(p, new_b, old_b, os.path.relpath(snap, base_root), page_mtime >= mtime)
+        if F:
+            files.append(F)
     return files
+
+
+def file_entry(p, new_b, old_b, base_rel, in_page):
+    """One changed file of the record, or None when its text equals the base."""
+    hs = hunks(_lines(old_b) if old_b is not None else [], _lines(new_b), p)
+    if not hs:
+        return None
+    return {
+        'f': p, 'sha1': hashlib.sha1(new_b).hexdigest(), 'new_file': old_b is None,
+        'base': base_rel,
+        # the page was built from this text, so its line ranges match the hunks
+        'in_page': in_page,
+        'added': sum(h['n_new'] for h in hs), 'removed': sum(h['n_old'] for h in hs),
+        'truncated': len(hs) > MAX_HUNKS, 'hunks': hs[:MAX_HUNKS],
+    }
 
 
 def _meta(base_root, sid, kind):
@@ -283,12 +308,291 @@ def record(sid, ws):
         out['turn'] = {'id': turn['id'], 'start': turn['start'], 'files': tfiles}
     else:
         out['turn'] = latest.get('turn')
+    annotate(out, load_review(base_root))
     old = {k: v for k, v in (latest or {}).items() if k != 'written'}
     if old == out:
         return out          # unchanged: do not wake the editor
     out['written'] = time.time()
-    tmp = latest_path + '.tmp'
+    _write_latest(base_root, out)
+    return out
+
+
+def _write_latest(base_root, out):
+    path = os.path.join(base_root, 'latest.json')
+    tmp = path + '.tmp'
     with open(tmp, 'w') as f:
         json.dump(out, f)
-    os.replace(tmp, latest_path)
-    return out
+    os.replace(tmp, path)
+
+
+def _load_latest(base_root):
+    try:
+        with open(os.path.join(base_root, 'latest.json')) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+# ---------------------------------------------------------------- review: approve, unapprove, revert
+
+def load_review(base_root):
+    try:
+        with open(os.path.join(base_root, 'review.json')) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_review(base_root, review):
+    # drop marks of changes that no record names any more and that are a week old
+    live = set()
+    latest = _load_latest(base_root) or {}
+    for part in (latest.get('turn'), latest.get('session')):
+        for F in (part or {}).get('files', []):
+            live |= {h['id'] for h in F['hunks'] if 'id' in h}
+    old = time.time() - SESSION_DAYS * 86400
+    review = {k: v for k, v in review.items() if k in live or v.get('t', 0) > old}
+    tmp = os.path.join(base_root, 'review.json.tmp')
+    with open(tmp, 'w') as f:
+        json.dump(review, f)
+    os.replace(tmp, os.path.join(base_root, 'review.json'))
+
+
+def annotate(out, review):
+    """Marks each change of the record that the user approved."""
+    for part in (out.get('turn'), out.get('session')):
+        for F in (part or {}).get('files', []):
+            for h in F['hunks']:
+                h.pop('approved', None)
+                h.pop('staged', None)
+                r = review.get(h.get('id'))
+                if r and r.get('state') == 'approved':
+                    h['approved'] = True
+                    h['staged'] = bool(r.get('staged'))
+
+
+def _log(base_root, entry):
+    entry['t'] = time.time()
+    with open(os.path.join(base_root, 'review_log.jsonl'), 'a') as f:
+        f.write(json.dumps(entry) + '\n')
+
+
+def _find(latest, f, ids):
+    """The record's entries for these change ids of file f: [(scope part, file entry, hunk)],
+    the turn's first, one per id."""
+    found, seen = [], set()
+    for name in ('turn', 'session'):
+        for F in ((latest or {}).get(name) or {}).get('files', []):
+            if F['f'] != f:
+                continue
+            for h in F['hunks']:
+                if h.get('id') in ids and h['id'] not in seen:
+                    seen.add(h['id'])
+                    found.append((name, F, h))
+    return found
+
+
+def _patch(f, base, cur, h):
+    """A unified diff that applies only change h to the base text (keepends lines)."""
+    new = base[:h['oa'] - 1] + cur[h['a'] - 1:h['a'] - 1 + h['n_new']] + base[h['ob']:]
+    if h['k'] == 'del':
+        new = base[:h['oa'] - 1] + base[h['ob']:]
+    out = []
+    for ln in difflib.unified_diff(base, new, 'a/' + f, 'b/' + f, n=3):
+        out.append(ln if ln.endswith('\n') else ln + '\n\\ No newline at end of file\n')
+    return ''.join(out)
+
+
+def _git_apply(ws, patch, reverse=False):
+    args = ['git', 'apply', '--cached', '--recount', '--whitespace=nowarn'] + (['-R'] if reverse else []) + ['-']
+    r = subprocess.run(args, cwd=ws, input=patch, capture_output=True, text=True)
+    return r.returncode == 0, (r.stderr or r.stdout).strip()
+
+
+def _texts(ws, base_root, F):
+    """(base lines, current lines) with their line ends."""
+    base = _read(os.path.join(base_root, F['base'])) or b''
+    cur = _read(os.path.join(ws, F['f'])) or b''
+    dec = lambda b: b.decode('utf-8', errors='replace').splitlines(keepends=True)
+    return dec(base), dec(cur)
+
+
+def approve(ws, f, ids, notes=None):
+    """Stage the chosen changes of file f and mark them approved. A gitignored file, or a change
+    whose patch does not apply to the index (the index differs from the base there), is only
+    marked; the result says which."""
+    base_root = root(ws)
+    latest = _load_latest(base_root)
+    review = load_review(base_root)
+    ignored = subprocess.run(['git', 'check-ignore', '-q', '--', f], cwd=ws).returncode == 0
+    tracked = subprocess.run(['git', 'ls-files', '--error-unmatch', '--', f], cwd=ws, capture_output=True).returncode == 0
+    result = {'staged': [], 'marked': [], 'errors': []}
+    for name, F, h in _find(latest, f, set(ids)):
+        staged = False
+        if not ignored:
+            if not tracked and F['new_file'] and len(F['hunks']) == 1:
+                staged = subprocess.run(['git', 'add', '--', f], cwd=ws).returncode == 0
+            elif tracked:
+                base, cur = _texts(ws, base_root, F)
+                staged, err = _git_apply(ws, _patch(f, base, cur, h))
+                if not staged:
+                    result['errors'].append(f'{f} L{h["a"]}: not staged ({err.splitlines()[0] if err else "patch did not apply"})')
+        review[h['id']] = {'state': 'approved', 'staged': staged, 'f': f, 't': time.time()}
+        result['staged' if staged else 'marked'].append(h['id'])
+        _log(base_root, {'action': 'approve', 'f': f, 'k': h['k'], 'a': h['a'], 'b': h['b'],
+                         'n_old': h['n_old'], 'n_new': h['n_new'], 'staged': staged,
+                         'fn': (notes or {}).get(h['id'])})
+    _save_review(base_root, review)
+    refresh(ws, [f])
+    return result
+
+
+def unapprove(ws, f, ids, notes=None):
+    """Take approved changes back out of the index and drop their marks."""
+    base_root = root(ws)
+    latest = _load_latest(base_root)
+    review = load_review(base_root)
+    result = {'unstaged': [], 'unmarked': [], 'errors': []}
+    for name, F, h in _find(latest, f, set(ids)):
+        r = review.pop(h['id'], None)
+        if r and r.get('staged'):
+            tracked_in_head = subprocess.run(['git', 'cat-file', '-e', f'HEAD:{f}'], cwd=ws, capture_output=True).returncode == 0
+            if F['new_file'] and not tracked_in_head:
+                ok = subprocess.run(['git', 'rm', '--cached', '-q', '--', f], cwd=ws).returncode == 0
+                err = ''
+            else:
+                base, cur = _texts(ws, base_root, F)
+                ok, err = _git_apply(ws, _patch(f, base, cur, h), reverse=True)
+            if not ok:
+                result['errors'].append(f'{f} L{h["a"]}: still staged ({err.splitlines()[0] if err else "reverse patch did not apply"})')
+            result['unstaged' if ok else 'unmarked'].append(h['id'])
+        else:
+            result['unmarked'].append(h['id'])
+        _log(base_root, {'action': 'unapprove', 'f': f, 'k': h['k'], 'a': h['a'], 'b': h['b'], 'fn': (notes or {}).get(h['id'])})
+    _save_review(base_root, review)
+    refresh(ws, [f])
+    return result
+
+
+def reverted(ws, f, changes_, notes=None):
+    """The editor reverted these changes (given as the hunks it reverted): log them for Claude,
+    then recompute the file."""
+    base_root = root(ws)
+    review = load_review(base_root)
+    for h in changes_:
+        review.pop(h.get('id'), None)
+        _log(base_root, {'action': 'revert', 'f': f, 'k': h.get('k'), 'a': h.get('a'), 'b': h.get('b'),
+                         'n_old': h.get('n_old'), 'n_new': h.get('n_new'), 'old': (h.get('old') or [])[:6],
+                         'fn': (notes or {}).get(h.get('id'))})
+    _save_review(base_root, review)
+    refresh(ws, [f])
+    return {'reverted': len(changes_)}
+
+
+def refresh(ws, files):
+    """Recompute the record's entries of these files against their bases (both scopes), keeping
+    'written' so the panel keeps its place."""
+    base_root = root(ws)
+    latest = _load_latest(base_root)
+    if not latest:
+        return None
+    page = os.path.join(ws, PAGE)
+    page_mtime = os.stat(page).st_mtime if os.path.exists(page) else 0
+    for name in ('turn', 'session'):
+        part = latest.get(name)
+        if not part:
+            continue
+        kept = []
+        for F in part['files']:
+            if F['f'] not in files:
+                kept.append(F)
+                continue
+            path = os.path.join(ws, F['f'])
+            new_b = _read(path)
+            if new_b is None:
+                continue               # deleted: nothing left to show
+            old_b = None if F['new_file'] else _read(os.path.join(base_root, F['base']))
+            G = file_entry(F['f'], new_b, old_b, F['base'], page_mtime >= os.stat(path).st_mtime)
+            if G:
+                kept.append(G)
+        part['files'] = kept
+    annotate(latest, load_review(base_root))
+    _write_latest(base_root, latest)
+    return latest
+
+
+def review_news(sid, ws):
+    """The review actions since the last prompt of this session, as lines for Claude."""
+    base_root = root(ws)
+    if not base_root:
+        return []
+    mark = os.path.join(base_root, _safe_name(sid), 'review_seen')
+    try:
+        seen = float(open(mark).read().strip())
+    except (OSError, ValueError):
+        # the first prompt of a session reports what happened since the session began
+        seen = (_meta(base_root, sid, 'session') or {}).get('start', time.time())
+    news = []
+    try:
+        with open(os.path.join(base_root, 'review_log.jsonl')) as f:
+            for ln in f:
+                try:
+                    e = json.loads(ln)
+                except ValueError:
+                    continue
+                if e.get('t', 0) > seen:
+                    news.append(e)
+    except OSError:
+        pass
+    os.makedirs(os.path.dirname(mark), exist_ok=True)
+    with open(mark, 'w') as f:
+        f.write(str(time.time()))
+    lines = []
+    for e in news[-20:]:
+        where = f"{e['f']} " + (f"after L{e['a']}" if e.get('k') == 'del' else
+                                f"L{e['a']}" if e.get('a') == e.get('b') else f"L{e['a']}-{e['b']}")
+        fn = f" ({e['fn']})" if e.get('fn') else ''
+        if e['action'] == 'revert':
+            old = '; old text: ' + ' | '.join(x.strip() for x in e.get('old') or [])[:160] if e.get('old') else ''
+            lines.append(f"reverted {where}{fn}: {e.get('k')} of {e.get('n_new')} line(s) back to {e.get('n_old')} line(s){old}")
+        elif e['action'] == 'approve':
+            lines.append(f"approved {where}{fn}" + (' (staged)' if e.get('staged') else ''))
+        else:
+            lines.append(f"withdrew approval of {where}{fn}")
+    if len(news) > 20:
+        lines.insert(0, f'({len(news) - 20} earlier review actions not shown)')
+    return lines
+
+
+def main(argv):
+    """The VS Code panel's entry: approve|unapprove|refresh|reverted, JSON on stdin, JSON out."""
+    ws = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    ws = os.environ.get('VLM_AV_WS', ws)
+    cmd = argv[1] if len(argv) > 1 else ''
+    import sys
+    try:
+        req = json.loads(sys.stdin.read() or '{}')
+    except ValueError:
+        req = {}
+    f = req.get('file', '')
+    if f.startswith('/') or '..' in f.split('/'):
+        print(json.dumps({'error': 'bad file'}))
+        return 1
+    if cmd == 'approve':
+        out = approve(ws, f, req.get('ids', []), req.get('notes'))
+    elif cmd == 'unapprove':
+        out = unapprove(ws, f, req.get('ids', []), req.get('notes'))
+    elif cmd == 'reverted':
+        out = reverted(ws, f, req.get('hunks', []), req.get('notes'))
+    elif cmd == 'refresh':
+        out = {'ok': refresh(ws, req.get('files') or [f]) is not None}
+    else:
+        print(json.dumps({'error': f'unknown command {cmd!r}'}))
+        return 1
+    print(json.dumps(out))
+    return 0
+
+
+if __name__ == '__main__':
+    import sys
+    sys.exit(main(sys.argv))

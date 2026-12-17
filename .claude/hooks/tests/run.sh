@@ -314,6 +314,28 @@ sleep 0.05
 case_ 'a second turn starts'                            0 '{"session_id":"c1"}' turn-start '^$'
 echo '{"session_id":"c1"}' | python3 "$HOOK" stop-check >/dev/null 2>&1
 check 'a turn that changed nothing keeps the last turn' jq_ "d['turn']['id']=='$TURN1'"
+# review: approve stages one change, unapprove takes it out, a revert is logged for the next prompt
+AC="$(dirname "$HOOK")/agent_changes.py"
+printf 'r1\nr2\nr3\nr4\nr5\nr6\nr7\nr8\n' > src/chg/r.cpp && git add src/chg/r.cpp && git commit -qm r
+case_ 'review turn starts'                              0 '{"session_id":"c1"}' turn-start
+sleep 0.05
+printf 'R1\nr2\nr3\nr4\nr5\nr6\nr8\n' > src/chg/r.cpp; printf 'brand\nnew\n' > src/chg/n.cpp
+echo '{"session_id":"c1"}' | python3 "$HOOK" stop-check >/dev/null 2>&1
+hid() { python3 -c "import json; d=json.load(open('$LATEST')); print([h['id'] for F in d['turn']['files'] if F['f']=='$1' for h in F['hunks']][$2])"; }
+M1=$(hid src/chg/r.cpp 0); D1=$(hid src/chg/r.cpp 1); N1=$(hid src/chg/n.cpp 0)
+check 'approve stages only that change'                 bash -c "echo '{\"file\":\"src/chg/r.cpp\",\"ids\":[\"$M1\"]}' | python3 '$AC' approve | grep -q '\"staged\": \[\"$M1\"\]' && git diff --cached | grep -q '^+R1' && ! git diff --cached | grep -q '^-r7'"
+check 'the record marks it approved'                    jq_ "[h.get('approved') for F in d['turn']['files'] if F['f']=='src/chg/r.cpp' for h in F['hunks']]==[True,None]"
+check 'a removed range can be approved too'             bash -c "echo '{\"file\":\"src/chg/r.cpp\",\"ids\":[\"$D1\"]}' | python3 '$AC' approve >/dev/null && git diff --cached | grep -q '^-r7'"
+check 'unapprove unstages it again'                     bash -c "echo '{\"file\":\"src/chg/r.cpp\",\"ids\":[\"$M1\",\"$D1\"]}' | python3 '$AC' unapprove >/dev/null && [ -z \"\$(git diff --cached)\" ]"
+check 'approving a new file adds it'                    bash -c "echo '{\"file\":\"src/chg/n.cpp\",\"ids\":[\"$N1\"]}' | python3 '$AC' approve >/dev/null && git diff --cached --name-only | grep -qx src/chg/n.cpp"
+check 'unapproving it takes it out of the index'        bash -c "echo '{\"file\":\"src/chg/n.cpp\",\"ids\":[\"$N1\"]}' | python3 '$AC' unapprove >/dev/null && [ -z \"\$(git diff --cached)\" ] && [ -f src/chg/n.cpp ]"
+HD=$(python3 -c "import json; d=json.load(open('$LATEST')); print(json.dumps([h for F in d['turn']['files'] if F['f']=='src/chg/r.cpp' for h in F['hunks']][1]))")
+printf 'R1\nr2\nr3\nr4\nr5\nr6\nr7\nr8\n' > src/chg/r.cpp   # what the editor's revert writes
+check 'a logged revert leaves the other change'         bash -c "echo '{\"file\":\"src/chg/r.cpp\",\"hunks\":[$HD],\"notes\":{\"$D1\":\"f()\"}}' | python3 '$AC' reverted >/dev/null"
+check 'the record drops the reverted change'            jq_ "[h['k'] for F in d['turn']['files'] if F['f']=='src/chg/r.cpp' for h in F['hunks']]==['mod']"
+case_ 'the next prompt tells Claude about the review'   0 '{"session_id":"c1"}' turn-start 'reverted src/chg/r.cpp after L6 \(f\(\)\)'
+case_ 'and only once'                                   0 '{"session_id":"c1"}' turn-start '^$'
+check 'a path outside the repo is refused'              bash -c "echo '{\"file\":\"../x\",\"ids\":[]}' | python3 '$AC' approve | grep -q error"
 git rm -rqf src/chg && git commit -qm rm-chg
 
 # ---------------------------------------------------------------- the real workspace (read-only)

@@ -8,7 +8,11 @@
 // ranges of the last turn and of the session, .claude/hooks/agent_changes.py). A new record is sent
 // to the page, which marks the changed blocks and shows the first one; the page asks for each
 // change's lines in the editor, where they are highlighted too.
+// Review: the page and the editor's code lenses approve a change (agent_changes.py stages it in the
+// git index), withdraw an approval, or revert a change (an undoable editor edit back to the base
+// text, saved, then logged for Claude's next turn and the page rebuilt).
 const vscode = require('vscode');
+const cp = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -192,6 +196,10 @@ function decoTypes() {
   });
   deco.add = line('diffEditor.insertedLineBackground', 'editorOverviewRuler.addedForeground');
   deco.mod = line('diffEditor.insertedLineBackground', 'editorOverviewRuler.modifiedForeground');
+  deco.ok = vscode.window.createTextEditorDecorationType({
+    isWholeLine: true, borderColor: new vscode.ThemeColor('testing.iconPassed'), borderStyle: 'solid', borderWidth: '0 0 0 3px',
+    overviewRulerColor: new vscode.ThemeColor('testing.iconPassed'), overviewRulerLane: vscode.OverviewRulerLane.Left,
+  });
   deco.del = vscode.window.createTextEditorDecorationType({
     isWholeLine: true, borderColor: new vscode.ThemeColor('editorOverviewRuler.deletedForeground'),
     borderStyle: 'solid', borderWidth: '0 0 2px 0',
@@ -208,16 +216,207 @@ function decorate() {
   for (const ed of vscode.window.visibleTextEditors) {
     const rel = root && path.relative(root, ed.document.uri.fsPath).split(path.sep).join('/');
     const F = byFile.get(rel);
-    const r = { add: [], mod: [], del: [] };
+    const r = { add: [], mod: [], del: [], ok: [] };
     for (const h of (F && !ed.document.isDirty ? F.hunks : [])) {
       const md = new vscode.MarkdownString(h.k === 'del'
         ? `Claude removed ${h.n_old} line(s) below this line` + (h.old ? ':\n\n```\n' + h.old.join('\n') + '\n```' : '')
         : `Changed by Claude (${h.k === 'add' ? 'added' : `replaced ${h.n_old} line(s)`})` + (h.old && h.old.length ? ':\n\n```\n' + h.old.join('\n') + '\n```' : ''));
       const a = Math.max(0, h.a - 1), b = Math.max(a, h.b - 1);
-      r[h.k].push({ range: new vscode.Range(a, 0, h.k === 'del' ? a : b, 0), hoverMessage: md });
+      r[h.approved ? 'ok' : h.k].push({ range: new vscode.Range(a, 0, h.k === 'del' ? a : b, 0), hoverMessage: md });
     }
-    for (const k of ['add', 'mod', 'del']) ed.setDecorations(deco[k], r[k]);
+    for (const k of ['add', 'mod', 'del', 'ok']) ed.setDecorations(deco[k], r[k]);
   }
+  lenses.fire();
+}
+
+// ---------------------------------------------------------------- review: approve, withdraw, revert
+
+const lenses = new vscode.EventEmitter();
+
+// "Approve | Revert" above each change of the shown scope (or "approved, withdraw" once approved)
+const lensProvider = {
+  onDidChangeCodeLenses: lenses.event,
+  provideCodeLenses(doc) {
+    const root = findRoot();
+    const part = changes && (changes[scope] || changes.turn || changes.session);
+    const rel = root && path.relative(root, doc.uri.fsPath).split(path.sep).join('/');
+    const F = part && part.files.find(x => x.f === rel);
+    if (!F || F.stale || doc.isDirty) return [];
+    const out = [];
+    for (const h of F.hunks) {
+      const line = Math.max(0, Math.min(doc.lineCount - 1, h.k === 'del' ? h.a : h.a - 1));
+      const range = new vscode.Range(line, 0, line, 0);
+      const it = [{ f: F.f, id: h.id }];
+      const what = h.k === 'del' ? `Claude removed ${h.n_old} line(s) below` : h.k === 'add' ? `Claude added ${h.n_new} line(s)` : `Claude changed ${h.n_new} line(s)`;
+      if (h.approved) {
+        out.push(new vscode.CodeLens(range, { title: `$(check) approved${h.staged ? ' and staged' : ''}`, command: '' }));
+        out.push(new vscode.CodeLens(range, { title: 'Withdraw approval', command: 'avSourceGuide.review', arguments: ['unapprove', it] }));
+      } else {
+        out.push(new vscode.CodeLens(range, { title: what, command: '' }));
+        out.push(new vscode.CodeLens(range, { title: '$(check) Approve', command: 'avSourceGuide.review', arguments: ['approve', it] }));
+        out.push(new vscode.CodeLens(range, { title: '$(discard) Revert', command: 'avSourceGuide.review', arguments: ['revert', it] }));
+      }
+    }
+    return out;
+  },
+};
+
+// runs .claude/hooks/agent_changes.py CMD with a JSON request and resolves with its JSON answer
+function reviewCall(cmd, req) {
+  return new Promise((resolve, reject) => {
+    const root = findRoot();
+    const p = cp.spawn('python3', [path.join(root, '.claude/hooks/agent_changes.py'), cmd], { cwd: root });
+    let out = '', err = '';
+    p.stdout.on('data', (d) => { out += d; });
+    p.stderr.on('data', (d) => { err += d; });
+    p.on('error', reject);
+    p.on('close', (code) => {
+      try {
+        const j = JSON.parse(out);
+        if (j.error) reject(new Error(j.error)); else resolve(j);
+      } catch (e) { reject(new Error(err.trim().split('\n').pop() || `agent_changes.py ${cmd} exited with ${code}`)); }
+    });
+    p.stdin.end(JSON.stringify(req));
+  });
+}
+
+// the record's file entry and hunks for review items of one file, in the shown scope first
+function entryOf(file, ids) {
+  for (const sc of [scope, 'turn', 'session']) {
+    const F = changes && changes[sc] && changes[sc].files.find(x => x.f === file);
+    if (!F) continue;
+    const hs = F.hunks.filter(h => ids.includes(h.id));
+    if (hs.length) return { F, hs };
+  }
+  return null;
+}
+
+const byFile = (items) => {
+  const m = new Map();
+  for (const it of items) { if (!m.has(it.f)) m.set(it.f, []); m.get(it.f).push(it); }
+  return m;
+};
+const where = (h) => h.k === 'del' ? `after L${h.a}` : h.a === h.b ? `L${h.a}` : `L${h.a}-${h.b}`;
+
+// the base file's lines (no line ends), as Python's splitlines() counts them
+function baseLines(F) {
+  if (F.new_file) return [];
+  const t = fs.readFileSync(path.join(changes.root, F.base), 'utf8').replace(/\r\n/g, '\n');
+  const ls = t.split('\n');
+  if (ls.length && ls[ls.length - 1] === '') ls.pop();
+  return ls;
+}
+
+// puts the base text back for hunks hs of an open document: one undoable workspace edit
+function revertEdit(doc, F, hs) {
+  const old = baseLines(F);
+  const eol = doc.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n';
+  const n = doc.lineCount;   // counts the empty line after a final line end
+  const endsWithEol = doc.getText().endsWith('\n');
+  const real = endsWithEol ? n - 1 : n;  // lines as splitlines() counts them
+  const edit = new vscode.WorkspaceEdit();
+  for (const h of hs) {
+    const back = old.slice(h.oa - 1, h.ob);
+    if (h.k === 'del') {
+      if (h.a < real || endsWithEol) edit.insert(doc.uri, new vscode.Position(h.a, 0), back.map(l => l + eol).join(''));
+      else edit.insert(doc.uri, doc.lineAt(n - 1).range.end, eol + back.join(eol));
+    } else if (h.b < real || endsWithEol) {
+      edit.replace(doc.uri, new vscode.Range(h.a - 1, 0, h.b, 0), back.map(l => l + eol).join(''));
+    } else {
+      // the change reaches the last line, which has no line end
+      const start = !back.length && h.a > 1 ? doc.lineAt(h.a - 2).range.end : new vscode.Position(h.a - 1, 0);
+      edit.replace(doc.uri, new vscode.Range(start, doc.lineAt(n - 1).range.end), back.join(eol));
+    }
+  }
+  return edit;
+}
+
+let building = null, buildAgain = false;
+// rebuilds the page after a revert so its blocks match the code again (the panel reloads by itself)
+function rebuildPage() {
+  if (building) { buildAgain = true; return; }
+  const root = findRoot();
+  building = cp.spawn('bash', ['local/kb/source_guide/build.sh'], { cwd: root });
+  let err = '';
+  building.stderr.on('data', (d) => { err += d; });
+  const done = new Promise((resolve) => building.on('close', (code) => resolve(code)));
+  vscode.window.setStatusBarMessage('$(sync~spin) Source guide: rebuilding the page after the revert', done);
+  done.then((code) => {
+    building = null;
+    if (buildAgain) { buildAgain = false; rebuildPage(); return; }
+    if (code) vscode.window.showWarningMessage(`Source guide: the page build failed (${err.trim().split('\n').pop() || 'exit ' + code}); run bash local/kb/source_guide/build.sh`);
+    const files = changes ? [...new Set([...(changes.turn ? changes.turn.files : []), ...(changes.session ? changes.session.files : [])].map(F => F.f))] : [];
+    reviewCall('refresh', { files }).then(onChanges, () => onChanges());
+  });
+}
+
+// approve | unapprove | revert a list of {f, id, fn} (fn: the function's name, for Claude's log)
+async function review(action, items) {
+  if (!changes || !items || !items.length) return;
+  const groups = byFile(items);
+  const notes = (its) => Object.fromEntries(its.filter(i => i.fn).map(i => [i.id, i.fn]));
+  const errors = [];
+  if (action === 'approve' || action === 'unapprove') {
+    let staged = 0, marked = 0;
+    for (const [file, its] of groups) {
+      try {
+        const r = await reviewCall(action, { file, ids: its.map(i => i.id), notes: notes(its) });
+        staged += (r.staged || r.unstaged || []).length;
+        marked += (r.marked || r.unmarked || []).length;
+        errors.push(...(r.errors || []));
+      } catch (e) { errors.push(`${file}: ${e.message}`); }
+    }
+    const verb = action === 'approve' ? 'Approved' : 'Withdrew approval of';
+    vscode.window.setStatusBarMessage(`Source guide: ${verb} ${staged + marked} change(s)` +
+      (action === 'approve' ? ` (${staged} staged in git${marked ? `, ${marked} only marked` : ''})` : ''), 6000);
+  } else if (action === 'revert') {
+    const lines = [];
+    for (const [file, its] of groups) {
+      const e = entryOf(file, its.map(i => i.id));
+      if (e) for (const h of e.hs) lines.push(`${file} ${where(h)}${its.find(i => i.id === h.id && i.fn) ? ' (' + its.find(i => i.id === h.id).fn + ')' : ''}`);
+    }
+    if (!lines.length) return;
+    const pick = await vscode.window.showWarningMessage(`Revert ${lines.length} change(s) of Claude?`,
+      { modal: true, detail: lines.slice(0, 15).join('\n') + (lines.length > 15 ? `\n... and ${lines.length - 15} more` : '') +
+        '\n\nThe base text is put back and the file saved; Ctrl+Z in the editor undoes it. Approved changes are unstaged first.' },
+      'Revert');
+    if (pick !== 'Revert') return;
+    const root = findRoot();
+    const cpp = new Set();
+    for (const [file, its] of groups) {
+      try {
+        let e = entryOf(file, its.map(i => i.id));
+        if (!e) continue;
+        const approved = e.hs.filter(h => h.approved).map(h => h.id);
+        if (approved.length) { await reviewCall('unapprove', { file, ids: approved }); changes = readChanges(); e = entryOf(file, its.map(i => i.id)); }
+        const uri = vscode.Uri.file(path.join(root, file));
+        if (e.F.new_file && e.hs.length === e.F.hunks.length) {
+          // every line of a file Claude created: revert means delete it
+          const we = new vscode.WorkspaceEdit();
+          we.deleteFile(uri, { ignoreIfNotExists: true });
+          await vscode.workspace.applyEdit(we);
+        } else {
+          const doc = await vscode.workspace.openTextDocument(uri);
+          if (doc.isDirty) { errors.push(`${file}: has unsaved edits; save or discard them, then revert`); continue; }
+          if (crypto.createHash('sha1').update(Buffer.from(doc.getText(), 'utf8')).digest('hex') !== e.F.sha1) {
+            await reviewCall('refresh', { file });
+            errors.push(`${file}: changed since the record; the record was recomputed, try again`);
+            continue;
+          }
+          if (!(await vscode.workspace.applyEdit(revertEdit(doc, e.F, e.hs)))) { errors.push(`${file}: the editor refused the edit`); continue; }
+          await doc.save();
+        }
+        await reviewCall('reverted', { file, hunks: e.hs, notes: notes(its) });
+        const m = /^src\/([^/]+)\/.*\.(cpp|hpp|h|cc)$/.exec(file);
+        if (m) cpp.add(m[1]);
+      } catch (err) { errors.push(`${file}: ${err.message}`); }
+    }
+    if (cpp.size) vscode.window.showInformationMessage(`Source guide: reverted C++; rebuild with colcon build --symlink-install --packages-select ${[...cpp].join(' ')}`);
+    rebuildPage();
+  }
+  if (errors.length) vscode.window.showWarningMessage('Source guide: ' + errors.slice(0, 4).join('; ') + (errors.length > 4 ? ` (+${errors.length - 4})` : ''));
+  changes = readChanges();
+  onChanges();
 }
 
 // opens the change of a file (the active editor's, else the first) as a diff against its base
@@ -289,6 +488,8 @@ function setup(p) {
     } else if (m.type === 'scope') {
       scope = m.scope === 'session' ? 'session' : 'turn';
       decorate();
+    } else if (m.type === 'review') {
+      review(m.action, m.items).catch(e => vscode.window.showErrorMessage(`Source guide: ${e.message}`));
     } else if (m.type === 'diff') {
       showDiff(m.file, m.scope).catch(e => vscode.window.showErrorMessage(`Source guide: ${e.message}`));
     } else if (m.type === 'revealed' && !m.ok) {
@@ -350,6 +551,8 @@ function activate(context) {
     vscode.commands.registerCommand('avSourceGuide.prevChange', () => step(-1)),
     vscode.commands.registerCommand('avSourceGuide.showChangeDiff', () => showDiff().catch(e => vscode.window.showErrorMessage(`Source guide: ${e.message}`))),
     vscode.commands.registerCommand('avSourceGuide.clearChanges', clearChanges),
+    vscode.commands.registerCommand('avSourceGuide.review', (action, items) => review(action, items).catch(e => vscode.window.showErrorMessage(`Source guide: ${e.message}`))),
+    vscode.languages.registerCodeLensProvider({ scheme: 'file' }, lensProvider),
     vscode.window.onDidChangeVisibleTextEditors(decorate),
     // an edit moves lines: drop the marks of an unsaved file, check the record again on save
     vscode.workspace.onDidChangeTextDocument((e) => { if (e.contentChanges.length) decorate(); }),

@@ -18,7 +18,7 @@
   --accent: #0f7a63; --accent-soft: #e1f0ea; --chip: #e8eeec; --hl: #fff4c9; --code: #f6f8f7;
   --k-param: #0f7a63; --k-state: #a8620a; --k-topic: #3b5bdb; --k-trig: #6b5b95; --k-cfg: #8a9792;
   --blk-bg: #fbfcfc; --blk-head: #e6efec; --wire-dim: #c9d3cf; --scrim: rgba(16, 24, 21, .45);
-  --chg: #c2255c; --chg-soft: #fdecf2;
+  --chg: #c2255c; --chg-soft: #fdecf2; --ok: #2b8a3e;
   --c-kw: #7a3ad6; --c-str: #9a5800; --c-com: #6f7f7a; --c-num: #0e6b9e; --c-ty: #0f7a63;
   --display: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
   --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
@@ -30,7 +30,7 @@
     --accent: #3fc39f; --accent-soft: #183a30; --chip: #22302b; --hl: #3a3416; --code: #131b18; color-scheme: dark;
     --k-param: #3fc39f; --k-state: #e0a24a; --k-topic: #7f9cff; --k-trig: #b39ddb; --k-cfg: #6f7f7a;
     --blk-bg: #1b2522; --blk-head: #22332e; --wire-dim: #33433e; --scrim: rgba(0, 0, 0, .6);
-    --chg: #f06595; --chg-soft: #3a1a27;
+    --chg: #f06595; --chg-soft: #3a1a27; --ok: #69db7c;
   --c-kw: #c4a7ff; --c-str: #e6b673; --c-com: #8a9a95; --c-num: #7cc4ef; --c-ty: #5fd3b0;
   }
 }
@@ -39,7 +39,7 @@
   --accent: #3fc39f; --accent-soft: #183a30; --chip: #22302b; --hl: #3a3416; --code: #131b18; color-scheme: dark;
   --k-param: #3fc39f; --k-state: #e0a24a; --k-topic: #7f9cff; --k-trig: #b39ddb; --k-cfg: #6f7f7a;
   --blk-bg: #1b2522; --blk-head: #22332e; --wire-dim: #33433e; --scrim: rgba(0, 0, 0, .6);
-  --chg: #f06595; --chg-soft: #3a1a27;
+  --chg: #f06595; --chg-soft: #3a1a27; --ok: #69db7c;
   --c-kw: #c4a7ff; --c-str: #e6b673; --c-com: #8a9a95; --c-num: #7cc4ef; --c-ty: #5fd3b0;
 }
 body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.5; }
@@ -343,6 +343,23 @@ body.model-view .wrap { max-width: none; }
 .mdl-canvas .chgdot text { font: 700 10px var(--body); fill: var(--panel); }
 .srccode .ln.chgl { background: color-mix(in srgb, var(--chg) 12%, transparent); box-shadow: inset 3px 0 var(--chg); }
 .srccode .ln.chgdel { box-shadow: inset 0 -2px var(--chg); }
+.srccode .ln.chgok { box-shadow: inset 3px 0 var(--ok); }
+.mdl-canvas .kid.chgok .box { stroke: var(--ok); stroke-width: 2.2; }
+.mdl-canvas .kid.inok .box { stroke: var(--ok); stroke-width: 1.4; stroke-dasharray: 6 3; }
+.mdl-canvas .chgdot.ok circle { fill: var(--ok); }
+.mdl-canvas .chgdot.in.ok circle { fill: var(--panel); stroke: var(--ok); }
+.iname .chgtag.ok { color: var(--ok); }
+.chgbar .cur { display: inline-flex; gap: 4px; align-items: center; font-size: 12.5px; color: var(--muted); }
+.chgbar button.mini { padding: 0 6px; font-size: 12px; margin-left: 2px; }
+.chgbar button.ok, .rvbox button.ok { border-color: var(--ok); color: var(--ok); }
+.chgbar button.bad, .rvbox button.bad { border-color: var(--chg); color: var(--chg); }
+.chgbar li.ok button[data-chg], .rvbox li.ok button { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ok) 70%, transparent); }
+.rvbox { border: 1px solid color-mix(in srgb, var(--chg) 45%, var(--line)); background: var(--chg-soft); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; display: grid; gap: 6px; }
+.rvbox h3 { margin: 0; font-size: 14px; color: var(--chg); }
+.rvbox p { margin: 0; font-size: 13px; color: var(--muted); }
+.rvbox .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.rvbox button[data-rv] { font: 600 12.5px var(--body); background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+.rvbox ol { margin: 0; padding-left: 2em; font-size: 12.5px; }
 .iname .chgtag, .nav .chgtag { font: 600 10px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--chg); margin-left: 6px; }
 @media (prefers-reduced-motion: reduce) { .it { transition: none; } }
 </style>
@@ -442,7 +459,8 @@ function itemRow(f, it) {
   const doc = (it.d ? `<p class="idoc">${esc(it.d)}</p>` : '<p class="idoc none">No description.</p>') + (more ? `<details class="imore"><summary>Details</summary>${more}</details>` : '');
   const fid = fidOf(f, it.l);
   const name = B[fid] ? `<button type="button" class="fn" data-fid="${esc(fid)}" title="Open the function block">${esc(it.n)}</button>` : esc(it.n);
-  const tag = chgHot.get(fid) === 'chg' ? '<span class="chgtag" title="changed by Claude">changed</span>' : '';
+  const hot = hotOf(fid);
+  const tag = hot === 'chg' ? '<span class="chgtag" title="changed by Claude, not yet approved">changed</span>' : hot === 'chgok' ? '<span class="chgtag ok" title="changed by Claude, approved">approved</span>' : '';
   return `<div class="it" id="${esc(rowId(f, it.n, it.l))}"><div class="iname">${name}${tag}<small>${srcRef(f, it.l, lines)}</small></div>${doc}<code class="isig">${esc(it.s)}</code></div>`;
 }
 const rowId = (f, n, l) => 'r-' + (f + '-' + n + '-' + l).replace(/[^A-Za-z0-9]/g, '-');
@@ -868,7 +886,7 @@ function sourcePanel(fid, b) {
       line = line.replace(rx, (_, pre, name) => `${pre}<button type="button" class="cl" data-fid="${esc(cid)}" title="Open ${esc(B[cid].n)}">${name}</button>`);
     }
     const ck = chgLines.get(b.f)?.get(n);
-    return `<span class="ln${marked.has(n) ? ' hl' : ''}${calls[n] ? ' call' : ''}${ck ? (ck === 'del' ? ' chgdel' : ' chgl') : ''}" data-n="${n}"${ck ? ` title="${ck === 'del' ? 'lines removed by Claude below this line' : 'changed by Claude'}"` : ''}>${line || ' '}</span>`;
+    return `<span class="ln${marked.has(n) ? ' hl' : ''}${calls[n] ? ' call' : ''}${ck ? (ck === 'del' ? ' chgdel' : ck === 'ok' ? ' chgok' : ' chgl') : ''}" data-n="${n}"${ck ? ` title="${ck === 'del' ? 'lines removed by Claude below this line' : ck === 'ok' ? 'changed by Claude, approved' : 'changed by Claude'}"` : ''}>${line || ' '}</span>`;
   }).join('');
   const notes = [];
   if (marked.size) notes.push(`highlighted: line ${[...marked].sort((a, c) => a - c).join(', ')}`);
@@ -1118,53 +1136,93 @@ document.addEventListener('keydown', (e) => {
 // marked, and so is every model level that contains it; the bar steps through the changes and
 // opens each one in the editor beside the panel.
 let CHG = null, chgScope = 'turn', chgList = [], chgAt = -1, chgOpen = false;
-let chgHot = new Map(), chgLines = new Map();
+let chgLines = new Map(), chgMemo = new Map();
 const CHGK = { add: 'added', mod: 'changed', del: 'removed' };
 
-// the changed functions, their levels and lines, for the current scope (turn or session)
+// the changes of the current scope (turn or session), one entry per changed range: the functions
+// whose lines it touches (innermost first) and the changed lines per file
 function chgCompute() {
-  chgHot = new Map(); chgLines = new Map(); chgList = [];
+  chgLines = new Map(); chgList = []; chgMemo = new Map();
   const part = CHG && CHG[chgScope];
   if (!part) return;
-  const mark = (id, how) => { if (id && (how === 'chg' || !chgHot.has(id))) chgHot.set(id, how); };
   const byFile = {};
   for (const [fid, b] of Object.entries(B)) (byFile[b.f] = byFile[b.f] || []).push(fid);
   const span = (fid) => (B[fid].e || B[fid].l) - B[fid].l;
-  const direct = [];
   for (const F of part.files) {
     const lines = new Map();
     chgLines.set(F.f, lines);
     const fids = byFile[F.f] || [];
-    let any = false;
     for (const h of F.hunks) {
       const a = Math.max(1, h.a), z = Math.max(a, h.b);
-      if (h.k === 'del') { if (!lines.has(a)) lines.set(a, 'del'); } else for (let l = a; l <= z; l++) lines.set(l, h.k);
+      if (h.k === 'del') { if (!lines.has(a)) lines.set(a, 'del'); } else for (let l = a; l <= z; l++) lines.set(l, h.approved ? 'ok' : h.k);
       const hit = fids.filter(fid => B[fid].l <= z && a <= (B[fid].e || B[fid].l)).sort((x, y) => span(x) - span(y));
-      for (const fid of hit) { mark(fid, 'chg'); direct.push(fid); }
-      if (hit.length) { mark('@' + hit[0], 'chg'); any = true; }
-      chgList.push({ f: F.f, h, fid: hit[0] || null, stale: !!F.stale, inPage: F.in_page !== false });
+      chgList.push({ f: F.f, h, fid: hit[0] || null, fids: hit, stale: !!F.stale, inPage: F.in_page !== false });
     }
-    // a change outside every function (a declaration, a top-level statement) marks the node
-    if (!any) for (const n of D.files[F.f]?.users || []) direct.push('n:' + n);
   }
-  for (const id of direct) {
-    const nodes = id.startsWith('n:') ? [id.slice(2)] : B[id].nodes;
-    for (const n of nodes) { mark('n:' + n, 'in'); const g = groupOfNode(n); if (g) mark('g:' + g, 'in'); }
-    mark('sys', 'in');
+}
+
+// the indices of the changes a model id holds: a function its own lines and, through the model, its
+// callees; '@G' (inline code) the lines of G outside its callees; a node or group its functions
+// and changes outside every function of its files; the system all of them
+function chgUnder(id, seen) {
+  if (chgMemo.has(id)) return chgMemo.get(id);
+  seen = seen || new Set();
+  const out = new Set();
+  if (seen.has(id)) return out;      // recursion in the call graph
+  seen.add(id);
+  chgList.forEach((c, i) => {
+    if (id === 'sys') out.add(i);
+    else if (id.startsWith('@')) { if (c.fid === id.slice(1)) out.add(i); }
+    else if (id.startsWith('n:')) {
+      const n = id.slice(2);
+      if (c.fids.some(f => B[f].nodes.includes(n)) || (!c.fids.length && (D.files[c.f]?.users || []).includes(n))) out.add(i);
+    } else if (id.startsWith('g:')) {
+      const ns = (D.groups.find(([g]) => g === id.slice(2)) || [null, []])[1];
+      if (ns.some(n => chgUnder('n:' + n).has(i))) out.add(i);
+    } else if (c.fids.includes(id)) out.add(i);
+  });
+  if (M[id] && !id.startsWith('n:') && !id.startsWith('g:') && id !== 'sys') {
+    for (const k of M[id].kids) if (k.k !== 'body') for (const i of chgUnder(k.id, seen)) out.add(i);
   }
-  // every level whose kids (at any depth) hold a changed function
-  const memo = new Map();
-  const hot = (id, seen) => {
-    if (chgHot.get(id) === 'chg') return true;
-    if (memo.has(id)) return memo.get(id);
-    if (!M[id] || seen.has(id)) return false;
-    seen.add(id);
-    const r = M[id].kids.some(k => k.k !== 'body' && hot(k.id, seen));
-    seen.delete(id);
-    memo.set(id, r);
-    return r;
-  };
-  for (const id of Object.keys(M)) if (hot(id, new Set())) mark(id, 'in');
+  seen.delete(id);
+  chgMemo.set(id, out);
+  return out;
+}
+
+// how a model id is marked: chg (its own lines changed, some not approved), chgok (all approved),
+// in / inok (it only holds changed blocks), or undefined
+function hotOf(id) {
+  if (!chgList.length) return undefined;
+  const S = chgUnder(id);
+  if (!S.size) return undefined;
+  const direct = [...S].some(i => id.startsWith('@') || chgList[i].fids.includes(id));
+  const pending = [...S].some(i => !chgList[i].h.approved);
+  return direct ? (pending ? 'chg' : 'chgok') : (pending ? 'in' : 'inok');
+}
+
+// ---- review: the page asks the extension to approve, withdraw or revert; the extension answers
+// with a new record
+const chgItems = (idx) => idx.map(i => chgList[i]).map(c => ({ f: c.f, id: c.h.id, fn: c.fid ? B[c.fid].n : null }));
+function chgReview(action, idx) {
+  if (!VSC || !idx.length) return;
+  const pick = action === 'approve' ? idx.filter(i => !chgList[i].h.approved) : action === 'unapprove' ? idx.filter(i => chgList[i].h.approved) : idx;
+  if (pick.length) VSC.postMessage({ type: 'review', action, items: chgItems(pick) });
+}
+// the review strip for the changes under a model id: counts, the three actions, the list
+function chgReviewHtml(id, name) {
+  if (!VSC || !chgList.length) return '';
+  const idx = [...chgUnder(id)].sort((a, c) => a - c);
+  if (!idx.length) return '';
+  const ok = idx.filter(i => chgList[i].h.approved).length, open = idx.length - ok;
+  const rows = idx.slice(0, 12).map(i => {
+    const c = chgList[i];
+    return `<li class="${c.h.approved ? 'ok' : ''}"><button type="button" class="lnk" data-chg="${i}">${esc(c.f.split('/').pop())} ${esc(chgLinesText(c.h))} · ${esc(chgName(c))}</button>${c.h.approved ? ' <span class="st">approved</span>' : ''}</li>`;
+  }).join('') + (idx.length > 12 ? `<li class="st">and ${idx.length - 12} more</li>` : '');
+  return `<div class="rvbox" data-rv-of="${esc(id)}"><h3>Claude's changes in ${esc(name)}</h3>
+    <p>${idx.length} change${idx.length === 1 ? '' : 's'}: ${open} open, ${ok} approved. Approve stages them in git; revert puts the old text back (Ctrl+Z in the editor undoes it).</p>
+    <div class="acts">${open ? `<button type="button" class="ok" data-rv="approve">✓ Approve ${open === idx.length ? 'all' : 'the ' + open + ' open'}</button>` : ''}
+    <button type="button" class="bad" data-rv="revert">↶ Revert ${idx.length === 1 ? '' : 'all ' + idx.length}</button>
+    ${ok ? `<button type="button" data-rv="unapprove">Withdraw ${ok} approval${ok === 1 ? '' : 's'}</button>` : ''}</div><ol>${rows}</ol></div>`;
 }
 
 // the model path to the level that has this id as a block (breadth first, so the shortest)
@@ -1197,13 +1255,19 @@ function chgBar() {
   if (files.some(F => F.stale)) warns.push('a file was edited after the record; its lines may have moved');
   if (files.some(F => F.in_page === false)) warns.push('the page was built before some of these changes; rebuild it for exact blocks');
   if (files.some(F => F.truncated)) warns.push('a file has more changes than are listed');
-  const items = chgList.map((c, i) => `<li${i === chgAt ? ' aria-current="true"' : ''}><button type="button" data-chg="${i}"><span class="k">${CHGK[c.h.k]}</span>${esc(c.f)} ${esc(chgLinesText(c.h))} · ${esc(chgName(c))}</button></li>`).join('');
+  const rvb = (i) => !VSC ? '' : chgList[i].h.approved
+    ? `<button type="button" class="mini" data-rv1="unapprove" data-i="${i}" title="Withdraw the approval (unstage)">✓ approved</button>`
+    : `<button type="button" class="mini ok" data-rv1="approve" data-i="${i}" title="Approve: stage this change in git">✓</button><button type="button" class="mini bad" data-rv1="revert" data-i="${i}" title="Revert this change">↶</button>`;
+  const items = chgList.map((c, i) => `<li${i === chgAt ? ' aria-current="true"' : ''}${c.h.approved ? ' class="ok"' : ''}><button type="button" data-chg="${i}"><span class="k">${CHGK[c.h.k]}</span>${esc(c.f)} ${esc(chgLinesText(c.h))} · ${esc(chgName(c))}</button> ${rvb(i)}</li>`).join('');
+  const nOk = chgList.filter(c => c.h.approved).length;
   bar.innerHTML = `<div class="row"><span class="ttl">Claude's changes</span>
     <span role="group" aria-label="Scope"><button type="button" data-scope="turn" aria-pressed="${chgScope === 'turn'}"${CHG.turn ? '' : ' disabled'}>last turn</button> <button type="button" data-scope="session" aria-pressed="${chgScope === 'session'}"${CHG.session ? '' : ' disabled'}>this session</button></span>
     <span class="sum">${esc(sum)}</span>
     ${chgList.length ? `<button type="button" data-step="-1" title="Previous change (Ctrl+Alt+[ in the editor)">&lsaquo; Prev</button><span class="pos">${chgAt >= 0 ? chgAt + 1 : '-'} / ${chgList.length}</span><button type="button" data-step="1" title="Next change (Ctrl+Alt+] in the editor)">Next &rsaquo;</button>
     <button type="button" data-list aria-expanded="${chgOpen}">${chgOpen ? 'Hide list' : 'List'}</button>` : ''}
-    ${VSC ? '<button type="button" data-diff title="Open the change as a diff in the editor">Diff</button>' : ''}</div>
+    ${VSC ? '<button type="button" data-diff title="Open the change as a diff in the editor">Diff</button>' : ''}
+    ${VSC && chgAt >= 0 ? `<span class="cur">this change: ${rvb(chgAt)}</span>` : ''}
+    ${VSC && chgList.length ? `<span class="cur">${nOk}/${chgList.length} approved${nOk < chgList.length ? ' <button type="button" class="ok" data-rvall="approve">✓ Approve all</button>' : ''} <button type="button" class="bad" data-rvall="revert">↶ Revert all</button></span>` : ''}</div>
     ${warns.map(w => `<span class="warn">${esc(w)}</span>`).join('')}
     ${chgOpen && items ? `<ol>${items}</ol>` : ''}`;
 }
@@ -1212,7 +1276,7 @@ function chgBar() {
 function chgNav() {
   document.querySelectorAll('#nav button[data-node]').forEach(b => {
     b.querySelector('.chgtag')?.remove();
-    if (chgHot.has('n:' + b.dataset.node)) b.insertAdjacentHTML('beforeend', '<span class="chgtag" title="holds code changed by Claude">Δ</span>');
+    if (hotOf('n:' + b.dataset.node)) b.insertAdjacentHTML('beforeend', '<span class="chgtag" title="holds code changed by Claude">Δ</span>');
   });
 }
 
@@ -1271,6 +1335,10 @@ $('chgBar').addEventListener('click', (e) => {
   const st = t.closest('[data-step]');
   if (st) { chgFocus(chgAt < 0 && Number(st.dataset.step) > 0 ? 0 : chgAt + Number(st.dataset.step)); return; }
   if (t.closest('[data-list]')) { chgOpen = !chgOpen; chgBar(); return; }
+  const r1 = t.closest('[data-rv1]');
+  if (r1) { chgReview(r1.dataset.rv1, [Number(r1.dataset.i)]); return; }
+  const ra = t.closest('[data-rvall]');
+  if (ra) { chgReview(ra.dataset.rvall, chgList.map((c, i) => i)); return; }
   const it = t.closest('[data-chg]');
   if (it) { chgFocus(Number(it.dataset.chg)); return; }
   if (t.closest('[data-diff]') && VSC) {
@@ -1556,9 +1624,9 @@ function drawModel(id, L) {
   for (const k of G.kids) {
     const b = box.get(k.id);
     const drill = !!M[k.id] && k.k !== 'body';
-    const hot = chgHot.get(k.id);
+    const hot = hotOf(k.id);
     const cls = 'kid ' + (k.k === 'body' ? 'body' : k.k === 'ext' ? 'ext' : drill ? 'sub' : 'leaf') + (mSel && mSel.t === 'k' && mSel.id === k.id ? ' sel' : '') +
-      (hot === 'chg' ? ' chg' : hot ? ' inchg' : '') + (hot && chgAt >= 0 && mSel && mSel.t === 'k' && mSel.id === k.id ? ' focus' : '');
+      (hot ? ' ' + { chg: 'chg', chgok: 'chgok', in: 'inchg', inok: 'inok' }[hot] : '') + (hot && chgAt >= 0 && mSel && mSel.t === 'k' && mSel.id === k.id ? ' focus' : '');
     const what = k.k === 'body' ? 'inline code: open the function block' : k.k === 'ext' ? 'outside the scanned code' : drill ? 'open the subsystem' : 'leaf function: open its function block';
     let s = `<g class="${cls}" data-kid="${esc(k.id)}" tabindex="0" role="button" aria-label="${esc(`${k.n}: ${what}`)}" aria-describedby="mTip">`;
     if (drill) s += `<rect class="shadow" x="${b.x + 4}" y="${b.y + 4}" width="${b.w}" height="${b.h}" rx="6"/>`;
@@ -1569,7 +1637,11 @@ function drawModel(id, L) {
     const info = k.k === 'fn' && drill && B[k.id];
     const badge = drill ? `${M[k.id].kids.length} inside` : k.k === 'fn' ? 'leaf' : '';
     if (badge) s += `<text class="badge" x="${b.x + b.w - (info ? 26 : 8)}" y="${b.y + 16}" text-anchor="end">${esc(badge)}</text>`;
-    if (hot) s += `<g class="chgdot${hot === 'chg' ? '' : ' in'}"><title>${hot === 'chg' ? 'changed by Claude' : 'holds a block changed by Claude'}</title><circle cx="${b.x}" cy="${b.y}" r="7"/>${hot === 'chg' ? `<text x="${b.x}" y="${b.y + 3.5}" text-anchor="middle">Δ</text>` : ''}</g>`;
+    if (hot) {
+      const ok = hot === 'chgok' || hot === 'inok', own = hot === 'chg' || hot === 'chgok';
+      const tip = own ? (ok ? 'changed by Claude, approved' : 'changed by Claude') : ok ? 'holds blocks changed by Claude, all approved' : 'holds blocks changed by Claude';
+      s += `<g class="chgdot${own ? '' : ' in'}${ok ? ' ok' : ''}"><title>${tip}</title><circle cx="${b.x}" cy="${b.y}" r="7"/>${own ? `<text x="${b.x}" y="${b.y + 3.5}" text-anchor="middle">${ok ? '✓' : 'Δ'}</text>` : ''}</g>`;
+    }
     if (info) s += `<g class="info" data-info="${esc(k.id)}"><circle cx="${b.x + b.w - 12}" cy="${b.y + 13}" r="8"/><text x="${b.x + b.w - 12}" y="${b.y + 16.5}" text-anchor="middle">i</text></g>`;
     for (const p of b.pin) {
       const lab = trunc(G.plabel(p, 'in'), 26);
@@ -1599,6 +1671,12 @@ function drawModel(id, L) {
 }
 
 function modelPanel(L, G) {
+  // the selected block's changes, else the shown level's
+  const rvId = mSel && mSel.t === 'k' && hotOf(mSel.id) ? mSel.id : hotOf(mPath[mPath.length - 1]) ? mPath[mPath.length - 1] : null;
+  const rvName = rvId === mPath[mPath.length - 1] ? (rvId === 'sys' ? 'the whole stack' : 'this level') : (() => { const k = L.kids.find(x => x.id === rvId); return k ? kidTitle(k) : rvId; })();
+  return (rvId ? chgReviewHtml(rvId, rvName) : '') + modelPanelBody(L, G);
+}
+function modelPanelBody(L, G) {
   if (!mSel) return `<p>Click a block to open the level inside it (a stacked block is a subsystem, <b>leaf</b> marks a function that calls no other scanned function and opens its function block, the dashed <b>inline code</b> block is the function's own statements). Hover a block, a port or a wire for its card: what it does, what it calls and what calls it, or each signal's description, source and consumers. Click a wire or a port to list its signals; Backspace goes up a level.</p>`;
   const row = (s) => `<li>${esc(s[0])}${s[1] ? `<span class="st">${esc(stText(s[1]))}</span>` : ''}</li>`;
   const nm = (idk) => { const k = L.kids.find(x => x.id === idk); return k ? kidTitle(k) : idk; };
@@ -1920,7 +1998,13 @@ $('mHead').addEventListener('click', (e) => {
   const i = e.target.closest('[data-info]');
   if (i) openBlock(i.dataset.info, null, i);
 });
-$('mPanel').addEventListener('click', (e) => { const b = e.target.closest('[data-sel-e]'); if (b) { mSel = { t: 'e', i: Number(b.dataset.selE) }; renderModel(); } });
+$('mPanel').addEventListener('click', (e) => {
+  const rv = e.target.closest('[data-rv]');
+  if (rv) { chgReview(rv.dataset.rv, [...chgUnder(rv.closest('[data-rv-of]').dataset.rvOf)]); return; }
+  const c = e.target.closest('[data-chg]');
+  if (c) { chgFocus(Number(c.dataset.chg)); return; }
+  const b = e.target.closest('[data-sel-e]'); if (b) { mSel = { t: 'e', i: Number(b.dataset.selE) }; renderModel(); }
+});
 $('mCrumbs').addEventListener('click', (e) => { const c = e.target.closest('button[data-mi]'); if (c) { mPath = mPath.slice(0, Number(c.dataset.mi) + 1); mSel = null; renderModel(); } });
 const zoomTo = (z) => { mZoom = Math.min(2, Math.max(0.25, z)); renderModel(); };
 $('mZoomIn').addEventListener('click', () => zoomTo(mZoom * 1.25));

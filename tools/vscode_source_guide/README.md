@@ -40,6 +40,26 @@ Keyboard focus stays where it was, so typing in the terminal is not interrupted.
 - **AV: Clear Claude's Changes** hides the record until the next turn changes something.
 - Setting `avSourceGuide.followClaudeChanges` (default on): off keeps the marks but does not open anything by itself.
 
+## Approving and reverting
+
+Every change can be approved or reverted from the graph, from the change bar or from the editor.
+
+- **In the model view** select a changed block: the panel under the diagram lists its changes (its own lines and, through the model, its callees) with **Approve**, **Revert** and **Withdraw approvals**.
+  With no block selected the strip acts on the level shown, so a node or group level reviews everything inside it.
+- **In the change bar** the current change and each listed change have ✓ (approve) and ↶ (revert); "Approve all" and "Revert all" act on the whole scope.
+- **In the editor** a code lens above each change reads "Approve | Revert", or "approved, Withdraw approval".
+- **Approve** stages that change, and only that change, in the git index (`git apply --cached` of a patch built from the base), so `git diff --cached` is what you approved and `git diff` what is still open.
+  A gitignored file, or a change whose patch does not apply to the index, is only marked approved; the status bar says which.
+  An approved block turns green (✓), and so does a level once everything inside it is approved.
+- **Revert** asks for confirmation, unstages an approved change first, puts the base text back as one editor edit and saves the file; Ctrl+Z undoes it.
+  A file Claude created is deleted when all of it is reverted.
+  It refuses a file with unsaved edits or one that changed since the record (the record is recomputed; try again).
+  The page is rebuilt in the background so its blocks match the code again, and a reverted C++ file brings a reminder to run `colcon build` for its package.
+- At your next prompt Claude is told what you approved and reverted (the `turn-start` hook prints it), so it does not reapply a reverted change.
+
+The review state lives next to the record: `review.json` (approved change ids) and `review_log.jsonl` (every action).
+A change is identified by its file and its text before and after, so an approval survives an edit above it that moves its lines.
+
 What counts as a change: every file whose modification time is after the start of the turn (or the session) and whose text differs from its base.
 The base is a snapshot taken when the turn began (the `UserPromptSubmit` hook) for a file that differed from HEAD then, otherwise the file at that HEAD.
 So your own uncommitted edits made before the turn are not counted, edits Claude makes through the shell or a subagent are, and a commit made during the turn does not hide one.

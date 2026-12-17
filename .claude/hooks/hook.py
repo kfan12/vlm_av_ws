@@ -647,7 +647,20 @@ def changes_hook(what, *args):
 
 
 def turn_start(data):
-    changes_hook('snapshot', 'turn', data.get('session_id', 'nosession'))
+    """Snapshot for the change record, and tell Claude what the user approved or reverted in the
+    VS Code source guide since the last prompt (stdout of UserPromptSubmit reaches Claude)."""
+    sid = data.get('session_id', 'nosession')
+    changes_hook('snapshot', 'turn', sid)
+    sys.path.insert(0, HERE)
+    import agent_changes
+    try:
+        news = agent_changes.review_news(sid, WS)
+    except Exception:   # noqa: BLE001 - a broken log must never block a prompt
+        news = []
+    if news:
+        print('[hook turn-start] since your last turn the user reviewed your changes in the source guide:\n  ' +
+              '\n  '.join(news) + '\nA reverted change was deliberate: do not reapply it unless asked; '
+              'build on the code as it is now.')
 
 
 def stop_check(data):
