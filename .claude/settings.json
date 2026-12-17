@@ -66,6 +66,17 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "case \"$(uname -s)\" in Linux) cd \"$CLAUDE_PROJECT_DIR\" && CLAUDE_HOST=linux exec python3 .claude/hooks/hook.py turn-start ;; *) wsl.exe -d Ubuntu-22.04 --exec bash -c 'cd \"$(wslpath -u \"$1\" 2>/dev/null || pwd)\" && exec python3 .claude/hooks/hook.py turn-start' _ \"$CLAUDE_PROJECT_DIR\" ;; esac",
+            "timeout": 30
+          }
+        ]
+      }
     ]
   }
 }

@@ -282,13 +282,47 @@ printf '{"start": 0, "pids": ["%s"]}' "$(pgrep -f "$VLM_AV_SIM_PROCS" | head -1)
 case_ 'a process that predates the session is ignored'  0 '{"session_id":"p3"}' subagent-stop
 kill $SIM 2>/dev/null; wait $SIM 2>/dev/null
 
+# change record (agent_changes.py): what the VS Code source guide highlights
+mkdir -p src/chg && printf 'a\nb\nc\nd\n' > src/chg/x.cpp && printf 'one\n' > src/chg/y.py && git add src/chg && git commit -qm chg
+echo 'user' >> src/chg/y.py                     # dirty before the session: not Claude's
+LATEST=$(git rev-parse --absolute-git-dir)/claude_changes/latest.json
+jq_() { python3 -c "import json,sys; d=json.load(open('$LATEST')); sys.exit(0 if ($1) else 1)"; }
+case_ 'session start takes the change snapshot'         0 '{"session_id":"c1","source":"startup"}' session-start
+sleep 1
+case_ 'turn start takes the change snapshot'            0 '{"session_id":"c1"}' turn-start '^$'
+sleep 0.05
+printf 'a\nB\nc\n' > src/chg/x.cpp; echo 'claude' >> src/chg/y.py; printf 'n\n' > src/chg/z.sh
+git add src/chg/z.sh && git commit -qm mid      # committed during the turn: still the turn's change
+echo '{"session_id":"c1"}' | python3 "$HOOK" stop-check >/dev/null 2>&1
+check 'stop writes the change record'                   test -f "$LATEST"
+check 'record: a replaced line and a removed one'       jq_ "[(h['k'],h['a'],h['b']) for F in d['turn']['files'] if F['f']=='src/chg/x.cpp' for h in F['hunks']]==[('mod',2,2),('del',3,3)]"
+check 'record: the user line before the session is not counted' jq_ "[(h['k'],h['a']) for F in d['session']['files'] if F['f']=='src/chg/y.py' for h in F['hunks']]==[('add',3)]"
+check 'record: a file committed mid-turn still counts'  jq_ "any(F['f']=='src/chg/z.sh' and F['new_file'] for F in d['turn']['files'])"
+check 'record: the base for the diff view exists'       jq_ "all(open(d['root']+'/'+F['base']).read() is not None for F in d['turn']['files'])"
+printf 'note\n' > local/notes/chg.md                                 # gitignored: invisible to git status
+case_ 'turn start before an ignored-file edit'          0 '{"session_id":"c1"}' turn-start '^$'
+sleep 0.05
+case_ 'guard-edit takes the base of an ignored file'    0 "$(edit Edit "$W/local/notes/chg.md" new_string x | sed 's/^{/{"session_id":"c1",/')" guard-edit
+case_ 'and notes an ignored file that does not exist'   0 "$(edit Write "$W/local/notes/new.md" content x | sed 's/^{/{"session_id":"c1",/')" guard-edit
+printf 'note\nmore\n' > local/notes/chg.md; printf 'n\n' > local/notes/new.md
+echo '{"session_id":"c1"}' | python3 "$HOOK" stop-check >/dev/null 2>&1
+check 'record: an edited ignored file counts'           jq_ "[(F['f'],[(h['k'],h['a']) for h in F['hunks']]) for F in d['turn']['files'] if F['f']=='local/notes/chg.md']==[('local/notes/chg.md',[('add',2)])]"
+check 'record: a new ignored file counts as new'        jq_ "any(F['f']=='local/notes/new.md' and F['new_file'] for F in d['turn']['files'])"
+rm -f local/notes/chg.md local/notes/new.md
+TURN1=$(python3 -c "import json; print(json.load(open('$LATEST'))['turn']['id'])")
+sleep 0.05
+case_ 'a second turn starts'                            0 '{"session_id":"c1"}' turn-start '^$'
+echo '{"session_id":"c1"}' | python3 "$HOOK" stop-check >/dev/null 2>&1
+check 'a turn that changed nothing keeps the last turn' jq_ "d['turn']['id']=='$TURN1'"
+git rm -rqf src/chg && git commit -qm rm-chg
+
 # ---------------------------------------------------------------- the real workspace (read-only)
 check 'hook.py compiles'                                python3 -m py_compile "$HOOK"
 check 'protected_paths.yaml parses with rules'          python3 -c "import yaml,sys; r=yaml.safe_load(open('$REAL_WS/.claude/hooks/protected_paths.yaml'))['rules']; sys.exit(0 if len(r) >= 5 and all(x['action'] in ('deny','ask') and x['paths'] and x['reason'] for x in r) else 1)"
 check 'settings.json registers every entry point'       python3 -c "
 import json,sys
 s=open('$REAL_WS/.claude/settings.json').read(); json.loads(s)
-sys.exit(0 if all(e in s for e in ('post-edit','guard-edit','guard-bash','session-start','stop-check','subagent-stop')) else 1)"
+sys.exit(0 if all(e in s for e in ('post-edit','guard-edit','guard-bash','session-start','stop-check','subagent-stop','turn-start')) else 1)"
 check 'settings.json gives every hook a Linux route'    python3 -c "
 import json,sys
 cmds=[h['command'] for gs in json.load(open('$REAL_WS/.claude/settings.json'))['hooks'].values() for g in gs for h in g['hooks']]

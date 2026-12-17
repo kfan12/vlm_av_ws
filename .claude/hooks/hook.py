@@ -4,7 +4,8 @@
   python3 hook.py post-edit      PostToolUse on Edit|Write|MultiEdit: file mode, text lint,
                                  cv_bridge check, duplicated-parameter check, frontmatter
   python3 hook.py guard-edit     PreToolUse on Edit|Write|MultiEdit: protected paths
-                                 (protected_paths.yaml: deny or ask, each with its reason)
+                                 (protected_paths.yaml: deny or ask, each with its reason); the
+                                 base of a gitignored file for the change record
   python3 hook.py guard-bash     PreToolUse on Bash|PowerShell: refuse known-bad commands and a
                                  second simulator run, ask before git commands that write history
   python3 hook.py session-start  SessionStart: working tree, status tables, leftover processes,
@@ -15,6 +16,9 @@
                                  session changed (mode, lint), report simulator processes the
                                  session left behind, ask for a build and a knowledge-base sync
   python3 hook.py subagent-stop  SubagentStop: simulator processes left behind
+  python3 hook.py turn-start     UserPromptSubmit: snapshot the dirty files, the base of this
+                                 turn's change record (agent_changes.py; the Stop hook writes
+                                 the record that the VS Code source guide highlights)
 
 Reads the hook's JSON on stdin. Exit 2 with a message on stderr is what Claude sees
 (a refusal for PreToolUse, a finding for the others); exit 0 is silent. An "ask" is JSON
@@ -262,6 +266,7 @@ def guard_edit(data):
     r = rel(data.get('tool_input', {}).get('file_path', ''))
     if not r:
         return
+    changes_hook('pre_edit', data.get('session_id', 'nosession'), r)
     for rule in protected_rules():
         if any(fnmatch.fnmatch(r, pat) for pat in rule.get('paths', [])):
             msg = f'{r}: {rule.get("reason", "protected path")}'
@@ -421,6 +426,7 @@ def session_start(data):
                 json.dump({'start': time.time(), 'pids': sorted(procs)}, f)
         except OSError:
             pass
+        changes_hook('snapshot', 'session', sid)
     out = []
     code, status = run(['git', 'status', '--short'])
     lines = status.splitlines()
@@ -621,9 +627,36 @@ def unbuilt_packages(code_files):
     return sorted(stale)
 
 
+def changes_hook(what, *args):
+    """The change record never fails a hook: an error goes to claude_changes/error.log."""
+    sys.path.insert(0, HERE)
+    import agent_changes
+    try:
+        if what == 'snapshot':
+            agent_changes.snapshot(args[0], args[1], WS)
+        elif what == 'pre_edit':
+            agent_changes.pre_edit(args[0], WS, args[1])
+        else:
+            agent_changes.record(args[0], WS)
+    except Exception as e:   # noqa: BLE001 - any failure here must leave the hook's own checks running
+        d = agent_changes.root(WS)
+        if d:
+            os.makedirs(d, exist_ok=True)
+            with open(os.path.join(d, 'error.log'), 'a') as f:
+                f.write(f'{time.strftime("%Y-%m-%d %H:%M:%S")} {what}: {type(e).__name__}: {e}\n')
+
+
+def turn_start(data):
+    changes_hook('snapshot', 'turn', data.get('session_id', 'nosession'))
+
+
 def stop_check(data):
     sid = data.get('session_id', 'nosession')
-    kb_pages(sid)
+    try:
+        kb_pages(sid)
+    finally:
+        # after the rebuild, so the page the panel reloads has the line ranges the record names
+        changes_hook('record', sid)
     leftovers(data, sid, 'stop-check')
     stamp = read_stamp(sid)
     start = stamp['start'] if stamp else 0.0
@@ -675,7 +708,7 @@ def main():
     data = read_input()
     {'post-edit': post_edit, 'guard-edit': guard_edit, 'guard-bash': guard_bash,
      'session-start': session_start, 'stop-check': stop_check, 'subagent-stop': subagent_stop,
-     'mark-synced': mark_synced}.get(cmd, lambda d: None)(data)
+     'mark-synced': mark_synced, 'turn-start': turn_start}.get(cmd, lambda d: None)(data)
 
 
 if __name__ == '__main__':

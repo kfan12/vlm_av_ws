@@ -2,19 +2,60 @@
   "name": "av-source-guide",
   "displayName": "AV Source Guide",
   "description": "local/kb/source_guide.html (node pages, function blocks, the Simulink-like model view) in a VS Code panel, wired to the editor.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "local",
   "license": "UNLICENSED",
-  "engines": { "vscode": "^1.80.0" },
-  "extensionKind": ["workspace"],
-  "categories": ["Visualization"],
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "extensionKind": [
+    "workspace"
+  ],
+  "categories": [
+    "Visualization"
+  ],
   "main": "./extension.js",
-  "activationEvents": ["onWebviewPanel:avSourceGuide"],
+  "activationEvents": [
+    "onWebviewPanel:avSourceGuide",
+    "workspaceContains:local/kb/source_guide.html"
+  ],
   "contributes": {
     "commands": [
-      { "command": "avSourceGuide.open", "title": "Open Source Guide", "category": "AV" },
-      { "command": "avSourceGuide.reveal", "title": "Reveal in Source Guide", "category": "AV" },
-      { "command": "avSourceGuide.reload", "title": "Reload Source Guide", "category": "AV" }
+      {
+        "command": "avSourceGuide.open",
+        "title": "Open Source Guide",
+        "category": "AV"
+      },
+      {
+        "command": "avSourceGuide.reveal",
+        "title": "Reveal in Source Guide",
+        "category": "AV"
+      },
+      {
+        "command": "avSourceGuide.reload",
+        "title": "Reload Source Guide",
+        "category": "AV"
+      },
+      {
+        "command": "avSourceGuide.nextChange",
+        "title": "Next Change of Claude",
+        "category": "AV"
+      },
+      {
+        "command": "avSourceGuide.prevChange",
+        "title": "Previous Change of Claude",
+        "category": "AV"
+      },
+      {
+        "command": "avSourceGuide.showChangeDiff",
+        "title": "Show Claude's Change as a Diff",
+        "category": "AV"
+      },
+      {
+        "command": "avSourceGuide.clearChanges",
+        "title": "Clear Claude's Changes",
+        "category": "AV"
+      }
     ],
     "menus": {
       "editor/context": [
@@ -25,7 +66,10 @@
         }
       ],
       "commandPalette": [
-        { "command": "avSourceGuide.reveal", "when": "editorIsOpen" }
+        {
+          "command": "avSourceGuide.reveal",
+          "when": "editorIsOpen"
+        }
       ]
     },
     "keybindings": [
@@ -33,6 +77,16 @@
         "command": "avSourceGuide.reveal",
         "key": "ctrl+alt+g",
         "when": "editorTextFocus && resourceExtname =~ /^\\.(cpp|hpp|h|cc|py)$/"
+      },
+      {
+        "command": "avSourceGuide.nextChange",
+        "key": "ctrl+alt+]",
+        "when": "editorTextFocus || activeWebviewPanelId == 'avSourceGuide'"
+      },
+      {
+        "command": "avSourceGuide.prevChange",
+        "key": "ctrl+alt+[",
+        "when": "editorTextFocus || activeWebviewPanelId == 'avSourceGuide'"
       }
     ],
     "configuration": {
@@ -42,6 +96,11 @@
           "type": "string",
           "default": "",
           "description": "The workspace root that holds local/kb/source_guide.html. Empty: found from the open folders and the active file."
+        },
+        "avSourceGuide.followClaudeChanges": {
+          "type": "boolean",
+          "default": true,
+          "description": "When a turn of Claude Code changes files, open the panel and show the first changed block in the model view with its lines beside it in the editor (focus stays where it is). Off: the changes are still marked, and AV: Next Change of Claude steps through them."
         }
       }
     }

@@ -26,3 +26,4 @@ camera_info
 msg/Type
 map_origin_x/y/yaw
 av_safety_cpp/aeb_node
+.git/claude_changes/latest.json
