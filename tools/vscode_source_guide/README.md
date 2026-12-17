@@ -60,6 +60,27 @@ Every change can be approved or reverted from the graph, from the change bar or 
 The review state lives next to the record: `review.json` (approved change ids) and `review_log.jsonl` (every action).
 A change is identified by its file and its text before and after, so an approval survives an edit above it that moves its lines.
 
+## Notes: ask, change, comment
+
+Right-click a block, a wire, a port, or lines selected in a function's source pane (Ctrl+right-click adds to the selection), or use **✎ Note** in the model bar for the selected block or the level shown.
+The note card offers three actions:
+
+- **Ask Claude**: a separate read-only Claude run answers in the panel.
+  It is `claude -p` with Read, Grep, Glob and `python3 tools/avkit/kb_query.py` only, in `dontAsk` mode (anything else is denied), without hooks and without a saved session.
+  It sees the repo's `CLAUDE.md` files and the anchored source, not your terminal conversation; each question is a model call (about $0.30 and 15 s on this repo).
+  Settings: `avSourceGuide.claudePath`, `avSourceGuide.askModel`, `avSourceGuide.askTimeoutSec`.
+- **Ask Claude to change**: the request is written to a file and one line, `Do the source-guide request in .git/source_guide_notes/requests/N.md`, is typed into the terminal that runs Claude Code (picked once, or with **AV: Use This Terminal for Claude**).
+  When Claude is busy, Claude Code queues the line until its turn ends.
+  Claude answers the thread with `python3 .claude/hooks/guide_notes.py reply N "..."` (the Stop hook asks for it once), and its edits show up on the same blocks for approve or revert.
+- **Comment**: kept in the panel; Claude sees new comments once, at your next prompt, and acts on them only when asked.
+  A comment's thread can later be turned into a question or a change request.
+
+The **💬 Notes** drawer lists the threads with their status marks: 📨 sent, 👀 seen by Claude, 🛠️ files changed, ✅ answered, ⚠️ failed.
+Each anchor chip shows its block, wire or lines; Claude's `file:line` references open the editor.
+In the model a block with open notes has a 💬 count, a noted wire is dotted, a noted port label is underlined.
+Anchors follow a function by its name when its lines move; one whose function is gone is struck through.
+The threads are private: `.git/source_guide_notes/` (`threads.json`, `requests/`), never committed.
+
 What counts as a change: every file whose modification time is after the start of the turn (or the session) and whose text differs from its base.
 The base is a snapshot taken when the turn began (the `UserPromptSubmit` hook) for a file that differed from HEAD then, otherwise the file at that HEAD.
 So your own uncommitted edits made before the turn are not counted, edits Claude makes through the shell or a subagent are, and a commit made during the turn does not hide one.
@@ -72,4 +93,6 @@ The panel's marks need the page to be built from the changed text; the Stop hook
 The page carries the bridge itself (`local/kb/source_guide/template.html`, the "VS Code panel" section and `srcRef`).
 It is active only when `acquireVsCodeApi` exists, so the page in a browser is unchanged.
 `extension.js` adds a content security policy, loads the page and answers the page's messages.
+The page reloads by itself after every build, the extension only with the window: when the page needs a message the running extension does not know, it shows a "reload the window" banner.
+A change that adds a message raises `PROTOCOL` in `extension.js` and `NEED_PROTOCOL` in `template.html` together, and the version in `package.json`.
 The repo root is the `avSourceGuide.root` setting, or the first folder at or above an open workspace folder or the active file that holds the page.

@@ -11,6 +11,10 @@
 // Review: the page and the editor's code lenses approve a change (agent_changes.py stages it in the
 // git index), withdraw an approval, or revert a change (an undoable editor edit back to the base
 // text, saved, then logged for Claude's next turn and the page rebuilt).
+// Notes: the page sends a question, a change request or a comment anchored to blocks, wires, ports
+// or lines; .claude/hooks/guide_notes.py keeps the threads in <git dir>/source_guide_notes/. A
+// question is answered by a separate read-only `claude -p` run, a change request is typed into the
+// terminal that runs Claude Code, a comment is only kept.
 const vscode = require('vscode');
 const cp = require('child_process');
 const crypto = require('crypto');
@@ -18,6 +22,10 @@ const fs = require('fs');
 const path = require('path');
 
 const VIEW = 'avSourceGuide';
+// the messages this extension understands; the page shows a "reload the window" banner when it
+// needs a newer one (the page reloads by itself after a build, the extension only with the window)
+// 1: open/reveal  2: changes  3: review (approve, revert)  4: notes
+const PROTOCOL = 4;
 const PAGE = 'local/kb/source_guide.html';
 
 let panel = null;   // the one panel
@@ -465,6 +473,144 @@ function watch(root) {
   watcher.onDidCreate(later);
 }
 
+// ---------------------------------------------------------------- notes: ask, change, comment
+
+let notesFile = null;          // <git dir>/source_guide_notes/threads.json, watched
+const asking = new Map();      // thread id -> the read-only claude process answering it
+
+// runs .claude/hooks/guide_notes.py CMD with a JSON request and resolves with its JSON answer
+function notesCall(cmd, req) {
+  return new Promise((resolve, reject) => {
+    const root = findRoot();
+    const p = cp.spawn('python3', [path.join(root, '.claude/hooks/guide_notes.py'), cmd], { cwd: root });
+    let out = '', err = '';
+    p.stdout.on('data', (d) => { out += d; });
+    p.stderr.on('data', (d) => { err += d; });
+    p.on('error', reject);
+    p.on('close', (code) => {
+      try {
+        const j = JSON.parse(out);
+        if (j.error) reject(new Error(j.error)); else resolve(j);
+      } catch (e) { reject(new Error(err.trim().split('\n').pop() || `guide_notes.py ${cmd} exited with ${code}`)); }
+    });
+    p.stdin.end(JSON.stringify(req || {}));
+  });
+}
+
+async function sendThreads() {
+  if (!panel) return;
+  try {
+    const data = await notesCall('threads', {});
+    post({ type: 'threads', data, running: [...asking.keys()] });
+  } catch (e) { /* no store yet: nothing to show */ }
+}
+
+function watchNotes(root) {
+  const cf = findChangesFile(root);
+  const file = cf && path.join(path.dirname(path.dirname(cf)), 'source_guide_notes', 'threads.json');
+  if (file === notesFile) return;
+  if (notesFile) fs.unwatchFile(notesFile);
+  notesFile = file;
+  // Claude replies from the terminal by writing the store: show it as it arrives
+  if (notesFile) fs.watchFile(notesFile, { interval: 1000 }, (cur, prev) => { if (cur.mtimeMs !== prev.mtimeMs) sendThreads(); });
+}
+
+// a separate read-only Claude run answers question thread id; its answer becomes the reply
+async function runAsk(id) {
+  const root = findRoot();
+  const { prompt } = await notesCall('ask-prompt', { id });
+  await notesCall('mark', { id, mark: 'seen' });
+  const conf = vscode.workspace.getConfiguration('avSourceGuide');
+  const args = ['-p', prompt, '--output-format', 'json', '--no-session-persistence',
+    '--tools', 'Read,Grep,Glob,Bash',
+    '--allowedTools', 'Read', 'Grep', 'Glob', 'Bash(python3 tools/avkit/kb_query.py:*)',
+    // anything else is denied, not asked: nobody is there to answer a prompt
+    '--permission-mode', 'dontAsk',
+    '--settings', JSON.stringify({ disableAllHooks: true })];
+  if (conf.get('askModel')) args.push('--model', conf.get('askModel'));
+  const p = cp.spawn(conf.get('claudePath') || 'claude', args, { cwd: root, env: { ...process.env, CLAUDE_GUIDE_ASK: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  asking.set(id, p);
+  sendThreads();
+  let out = '', err = '';
+  p.stdout.on('data', (d) => { out += d; });
+  p.stderr.on('data', (d) => { err += d; });
+  const timer = setTimeout(() => p.kill('SIGTERM'), (conf.get('askTimeoutSec') || 300) * 1000);
+  const done = new Promise((resolve) => {
+    p.on('error', (e) => resolve({ code: -1, e }));
+    p.on('close', (code, signal) => resolve({ code, signal }));
+  });
+  vscode.window.setStatusBarMessage(`$(sync~spin) Source guide: Claude is answering note #${id}`, done);
+  const r = await done;
+  clearTimeout(timer);
+  const cancelled = asking.get(id) === null;
+  asking.delete(id);
+  let reply = null, error = null;
+  try {
+    const j = JSON.parse(out);
+    if (j.is_error) error = j.result || 'the run ended with an error';
+    else reply = j.result;
+    if (reply && j.total_cost_usd) reply += `\n\n_(read-only run, ${j.num_turns} turn(s), $${Number(j.total_cost_usd).toFixed(2)})_`;
+  } catch (e) {
+    error = cancelled ? 'cancelled' : r.e ? `could not start claude (${r.e.message}); set avSourceGuide.claudePath`
+      : r.signal ? `stopped after ${conf.get('askTimeoutSec') || 300} s` : (err.trim().split('\n').pop() || `claude exited with ${r.code}`);
+  }
+  if (reply) await notesCall('reply', { id, text: reply });
+  else await notesCall('mark', { id, mark: 'failed', error });
+  sendThreads();
+}
+
+// the terminal that runs Claude Code: the one picked before, else one to pick now
+async function claudeTerminal() {
+  const want = ctx && ctx.workspaceState.get('avSourceGuide.claudeTerminalPid');
+  for (const t of vscode.window.terminals) if (want && (await t.processId) === want) return t;
+  const ts = vscode.window.terminals;
+  if (!ts.length) { vscode.window.showWarningMessage('Source guide: no terminal is open; start Claude Code in a terminal first.'); return null; }
+  let t = ts.length === 1 ? ts[0] : null;
+  if (!t) {
+    const pick = await vscode.window.showQuickPick(ts.map((x, i) => ({ label: x.name, description: `terminal ${i + 1}`, t: x })),
+      { placeHolder: 'Which terminal runs Claude Code? (remembered; "AV: Use This Terminal for Claude" changes it)' });
+    if (!pick) return null;
+    t = pick.t;
+  }
+  if (ctx) ctx.workspaceState.update('avSourceGuide.claudeTerminalPid', await t.processId);
+  return t;
+}
+
+// a change request: the request file for Claude, one line typed into its terminal
+async function runModify(id) {
+  const { line } = await notesCall('request', { id });
+  const t = await claudeTerminal();
+  if (!t) { await notesCall('mark', { id, mark: 'failed', error: 'no Claude terminal chosen; the request is saved, send it again' }); return; }
+  t.show(true);
+  t.sendText(line, false);
+  // a separate Enter, so the TUI does not take the line and the newline as one paste
+  setTimeout(() => t.sendText('\r', false), 250);
+}
+
+async function onNote(m) {
+  if (m.action === 'add') {
+    const r = await notesCall('add', { kind: m.kind, anchor: m.anchor, text: m.text });
+    sendThreads();
+    if (m.kind === 'ask') await runAsk(r.thread.id);
+    else if (m.kind === 'modify') await runModify(r.thread.id);
+  } else if (m.action === 'say') {
+    await notesCall('say', { id: m.id, text: m.text, kind: m.kind });
+    sendThreads();
+    if (m.kind === 'ask') await runAsk(m.id);
+    else if (m.kind === 'modify') await runModify(m.id);
+  } else if (m.action === 'status') {
+    await notesCall('status', { id: m.id, status: m.status });
+  } else if (m.action === 'delete') {
+    const pick = await vscode.window.showWarningMessage(`Delete note #${m.id} and its replies?`, { modal: true }, 'Delete');
+    if (pick !== 'Delete') return;
+    await notesCall('delete', { id: m.id });
+  } else if (m.action === 'cancel') {
+    const p = asking.get(m.id);
+    if (p) { asking.set(m.id, null); p.kill('SIGTERM'); }
+  }
+  sendThreads();
+}
+
 // Wires a new or restored panel: options, messages, the page and the file watcher.
 function setup(p) {
   panel = p;
@@ -474,11 +620,13 @@ function setup(p) {
     if (!m || typeof m !== 'object') return;
     if (m.type === 'ready') {
       ready = true;
+      panel.webview.postMessage({ type: 'ext', protocol: PROTOCOL });
       // the record first: a queued step needs it
       const q = queue.filter(x => x.type !== 'changes');
       queue = [];
       if (!changes) changes = readChanges();
       if (changes) sendChanges();
+      sendThreads();
       for (const msg of q) panel.webview.postMessage(msg);
     } else if (m.type === 'open') {
       openSource(m.file, m.line, m.end, m.preserveFocus).catch(e => vscode.window.showErrorMessage(`Source guide: ${e.message}`));
@@ -488,6 +636,8 @@ function setup(p) {
     } else if (m.type === 'scope') {
       scope = m.scope === 'session' ? 'session' : 'turn';
       decorate();
+    } else if (m.type === 'note') {
+      onNote(m).catch(e => { vscode.window.showErrorMessage(`Source guide: ${e.message}`); sendThreads(); });
     } else if (m.type === 'review') {
       review(m.action, m.items).catch(e => vscode.window.showErrorMessage(`Source guide: ${e.message}`));
     } else if (m.type === 'diff') {
@@ -506,6 +656,7 @@ function setup(p) {
   const root = findRoot();
   watch(root);
   watchChanges(root);
+  watchNotes(root);
   load();
 }
 
@@ -551,6 +702,13 @@ function activate(context) {
     vscode.commands.registerCommand('avSourceGuide.prevChange', () => step(-1)),
     vscode.commands.registerCommand('avSourceGuide.showChangeDiff', () => showDiff().catch(e => vscode.window.showErrorMessage(`Source guide: ${e.message}`))),
     vscode.commands.registerCommand('avSourceGuide.clearChanges', clearChanges),
+    vscode.commands.registerCommand('avSourceGuide.useTerminal', async () => {
+      const t = vscode.window.activeTerminal;
+      if (!t) { vscode.window.showInformationMessage('Source guide: focus the terminal that runs Claude Code first.'); return; }
+      await ctx.workspaceState.update('avSourceGuide.claudeTerminalPid', await t.processId);
+      vscode.window.showInformationMessage(`Source guide: change requests go to the terminal "${t.name}".`);
+    }),
+    { dispose: () => { if (notesFile) fs.unwatchFile(notesFile); for (const p of asking.values()) if (p) p.kill('SIGTERM'); } },
     vscode.commands.registerCommand('avSourceGuide.review', (action, items) => review(action, items).catch(e => vscode.window.showErrorMessage(`Source guide: ${e.message}`))),
     vscode.languages.registerCodeLensProvider({ scheme: 'file' }, lensProvider),
     vscode.window.onDidChangeVisibleTextEditors(decorate),

@@ -27,3 +27,5 @@ msg/Type
 map_origin_x/y/yaw
 av_safety_cpp/aeb_node
 .git/claude_changes/latest.json
+.git/source_guide_notes/requests/N.md
+.git/source_guide_notes/

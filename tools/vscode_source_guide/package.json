@@ -2,7 +2,7 @@
   "name": "av-source-guide",
   "displayName": "AV Source Guide",
   "description": "local/kb/source_guide.html (node pages, function blocks, the Simulink-like model view) in a VS Code panel, wired to the editor.",
-  "version": "0.2.0",
+  "version": "0.3.1",
   "publisher": "local",
   "license": "UNLICENSED",
   "engines": {
@@ -55,6 +55,11 @@
         "command": "avSourceGuide.clearChanges",
         "title": "Clear Claude's Changes",
         "category": "AV"
+      },
+      {
+        "command": "avSourceGuide.useTerminal",
+        "title": "Use This Terminal for Claude",
+        "category": "AV"
       }
     ],
     "menus": {
@@ -101,6 +106,21 @@
           "type": "boolean",
           "default": true,
           "description": "When a turn of Claude Code changes files, open the panel and show the first changed block in the model view with its lines beside it in the editor (focus stays where it is). Off: the changes are still marked, and AV: Next Change of Claude steps through them."
+        },
+        "avSourceGuide.claudePath": {
+          "type": "string",
+          "default": "claude",
+          "description": "The Claude Code CLI that answers questions asked in the panel (a separate read-only run)."
+        },
+        "avSourceGuide.askModel": {
+          "type": "string",
+          "default": "",
+          "description": "Model for the read-only question runs (passed as --model); empty: the CLI's default."
+        },
+        "avSourceGuide.askTimeoutSec": {
+          "type": "number",
+          "default": 300,
+          "description": "A question run that takes longer is stopped and the thread marked failed."
         }
       }
     }

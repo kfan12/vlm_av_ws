@@ -336,6 +336,30 @@ check 'the record drops the reverted change'            jq_ "[h['k'] for F in d[
 case_ 'the next prompt tells Claude about the review'   0 '{"session_id":"c1"}' turn-start 'reverted src/chg/r.cpp after L6 \(f\(\)\)'
 case_ 'and only once'                                   0 '{"session_id":"c1"}' turn-start '^$'
 check 'a path outside the repo is refused'              bash -c "echo '{\"file\":\"../x\",\"ids\":[]}' | python3 '$AC' approve | grep -q error"
+# source-guide notes (guide_notes.py): threads, the ask prompt, change requests through the hooks
+GN="$(dirname "$HOOK")/guide_notes.py"
+gn() { printf '%s' "$2" | python3 "$GN" "$1"; }
+nq() { python3 -c "import json,sys; d=json.load(open('$(git rev-parse --absolute-git-dir)/source_guide_notes/threads.json')); sys.exit(0 if ($1) else 1)"; }
+A='{"items":[{"t":"block","id":"src/chg/r.cpp:1","name":"f","f":"src/chg/r.cpp","l":1,"e":3,"label":"f"}],"path":["System"],"setup":"all"}'
+check 'a question thread is added'                      bash -c "gn() { printf '%s' \"\$2\" | python3 '$GN' \"\$1\"; }; gn add '{\"kind\":\"ask\",\"anchor\":$A,\"text\":\"what is R1?\"}' | grep -q '\"id\": 1'"
+check 'its prompt quotes the anchored lines'            bash -c "printf '{\"id\":1}' | python3 '$GN' ask-prompt | grep -q 'R1' "
+check 'a reply marks it done'                           bash -c "python3 '$GN' reply 1 'R1 is the first line' | grep -q replied"
+check 'the thread has the reply and the done mark'      nq "d['threads'][0]['msgs'][-1]['who']=='claude' and 'done' in d['threads'][0]['marks']"
+check 'a thread without text is refused'                bash -c "printf '{\"kind\":\"ask\",\"text\":\" \"}' | python3 '$GN' add | grep -q error"
+case_ 'the session meets the note store'                0 '{"session_id":"g1","prompt":"hello"}' turn-start
+gn add "{\"kind\":\"modify\",\"anchor\":$A,\"text\":\"rename R1\"}" >/dev/null
+REQ=$(printf '{"id":2}' | python3 "$GN" request | python3 -c "import json,sys; print(json.load(sys.stdin)['request'])")
+check 'a change request writes its file'                bash -c "grep -q 'rename R1' '$REQ' && grep -q 'guide_notes.py reply 2' '$REQ'"
+gn add "{\"kind\":\"comment\",\"anchor\":$A,\"text\":\"looks odd\"}" >/dev/null
+case_ 'the prompt naming it marks it seen, lists the comment' 0 "{\"session_id\":\"g1\",\"prompt\":\"Do the source-guide request in $REQ\"}" turn-start 'looks odd'
+check 'the request is seen and bound to the session'    nq "d['threads'][1]['sid']=='g1' and 'seen' in d['threads'][1]['marks']"
+sleep 0.05; echo 'R9' >> src/chg/r.cpp
+case_ 'stop asks for the reply'                         2 '{"session_id":"g1"}' stop-check 'request 2 has no reply'
+check 'and marks it working'                            nq "'working' in d['threads'][1]['marks']"
+case_ 'the reply reminder comes once'                   0 '{"session_id":"g1"}' stop-check
+case_ 'a comment is listed only once'                   0 '{"session_id":"g1","prompt":"next"}' turn-start '^$'
+check 'a read-only question run skips every hook'       bash -c "echo '{\"session_id\":\"g2\",\"prompt\":\"x\"}' | CLAUDE_GUIDE_ASK=1 python3 '$HOOK' turn-start; [ ! -f \"\$(git rev-parse --absolute-git-dir)/claude_changes/g2/turn.json\" ]"
+git checkout -q src/chg/r.cpp 2>/dev/null || true
 git rm -rqf src/chg && git commit -qm rm-chg
 
 # ---------------------------------------------------------------- the real workspace (read-only)

@@ -646,6 +646,29 @@ def changes_hook(what, *args):
                 f.write(f'{time.strftime("%Y-%m-%d %H:%M:%S")} {what}: {type(e).__name__}: {e}\n')
 
 
+def guide_requests(sid):
+    """A source-guide change request this session is doing: mark it working when the turn changed
+    files, and ask once for the reply that closes its thread in the panel."""
+    sys.path.insert(0, HERE)
+    import agent_changes
+    import guide_notes
+    try:
+        base = agent_changes.root(WS)
+        latest = agent_changes._load_latest(base) if base else None
+        turn = agent_changes._meta(base, sid, 'turn') if base else None
+        files = []
+        if latest and turn and latest.get('sid') == sid and (latest.get('turn') or {}).get('id') == turn.get('id'):
+            files = [F['f'] for F in latest['turn']['files']]
+        pending = guide_notes.stop_news(WS, sid, files)
+    except Exception:   # noqa: BLE001 - the note store must never break the stop checks
+        return
+    if pending:
+        ids = ', '.join(str(i) for i in pending)
+        sys.stderr.write(f'[hook stop-check] source-guide request {ids} has no reply yet. Answer it so the panel shows the result: '
+                         f'python3 .claude/hooks/guide_notes.py reply {pending[0]} "what changed, or why nothing did", then stop.\n')
+        sys.exit(2)
+
+
 def turn_start(data):
     """Snapshot for the change record, and tell Claude what the user approved or reverted in the
     VS Code source guide since the last prompt (stdout of UserPromptSubmit reaches Claude)."""
@@ -653,6 +676,7 @@ def turn_start(data):
     changes_hook('snapshot', 'turn', sid)
     sys.path.insert(0, HERE)
     import agent_changes
+    import guide_notes
     try:
         news = agent_changes.review_news(sid, WS)
     except Exception:   # noqa: BLE001 - a broken log must never block a prompt
@@ -661,6 +685,12 @@ def turn_start(data):
         print('[hook turn-start] since your last turn the user reviewed your changes in the source guide:\n  ' +
               '\n  '.join(news) + '\nA reverted change was deliberate: do not reapply it unless asked; '
               'build on the code as it is now.')
+    try:
+        notes = guide_notes.prompt_news(WS, sid, data.get('prompt', ''))
+    except Exception:   # noqa: BLE001 - a broken note store must never block a prompt
+        notes = []
+    if notes:
+        print('[hook turn-start] ' + '\n'.join(notes))
 
 
 def stop_check(data):
@@ -670,6 +700,7 @@ def stop_check(data):
     finally:
         # after the rebuild, so the page the panel reloads has the line ranges the record names
         changes_hook('record', sid)
+    guide_requests(sid)
     leftovers(data, sid, 'stop-check')
     stamp = read_stamp(sid)
     start = stamp['start'] if stamp else 0.0
@@ -717,6 +748,9 @@ def subagent_stop(data):
 
 
 def main():
+    # the source guide's read-only question runs (tools/vscode_source_guide) take part in nothing
+    if os.environ.get('CLAUDE_GUIDE_ASK'):
+        return
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     data = read_input()
     {'post-edit': post_edit, 'guard-edit': guard_edit, 'guard-bash': guard_bash,
