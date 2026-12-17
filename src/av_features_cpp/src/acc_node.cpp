@@ -114,9 +114,9 @@ public:
 private:
     struct Track
     {
-        double gap = 0.0;  // bumper to the object's nearest point, along the path [m]
-        double rate = 0.0; // d(gap)/dt [m/s]
-        rclcpp::Time t;    // last measurement
+        double gap = 0.0;                     // bumper to the object's nearest point, along the path [m]
+        double rate = 0.0;                    // d(gap)/dt [m/s]
+        rclcpp::Time t;                       // last measurement
         Eigen::Vector2d pos{0, 0}, vel{0, 0}; // odom position and ground velocity
         double moving_since = -1.0;           // [s] when its speed along the path went over moving_speed_mps
         bool moved = false;                   // sustained motion along the path seen (sticky)
@@ -280,8 +280,7 @@ private:
             if (n_in == 0)
                 continue;
             const double h = av::geom::heading_at(path, s_min);
-            meas.push_back({s_min - s_ego - bumper_x_, sum / n_in, s_min > s_end, truncated,
-                            std::max(x1 - x0, y1 - y0), {std::cos(h), std::sin(h)}});
+            meas.push_back({s_min - s_ego - bumper_x_, sum / n_in, s_min > s_end, truncated, std::max(x1 - x0, y1 - y0), {std::cos(h), std::sin(h)}});
         }
         // when the track table is full, the nearest objects get the tracks
         std::sort(meas.begin(), meas.end(), [](const Meas &a, const Meas &b)

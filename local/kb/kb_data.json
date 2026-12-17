@@ -4841,22 +4841,22 @@
    "cycle": [
     {
      "step": "ControlArbiter::tick",
-     "function": "src/av_control_cpp/src/control_arbiter_node.cpp:171",
+     "function": "src/av_control_cpp/src/control_arbiter_node.cpp:172",
      "what": "A fresh, active manual e-stop wins: publish zero."
     },
     {
      "step": "ControlArbiter::tick",
-     "function": "src/av_control_cpp/src/control_arbiter_node.cpp:171",
+     "function": "src/av_control_cpp/src/control_arbiter_node.cpp:172",
      "what": "AEB emergency (fresh status with emergency_active): publish the AEB command, or zero if that command is stale."
     },
     {
      "step": "ControlArbiter::tick",
-     "function": "src/av_control_cpp/src/control_arbiter_node.cpp:171",
+     "function": "src/av_control_cpp/src/control_arbiter_node.cpp:172",
      "what": "No fresh AEB status, or AEB in FAULT: publish zero (no safety channel means no nominal driving)."
     },
     {
      "step": "ControlArbiter::tick",
-     "function": "src/av_control_cpp/src/control_arbiter_node.cpp:171",
+     "function": "src/av_control_cpp/src/control_arbiter_node.cpp:172",
      "what": "Otherwise a fresh MPC command passes through; with none fresh, publish zero."
     },
     {
@@ -6679,12 +6679,12 @@
     },
     {
      "step": "AccNode::update_tracks",
-     "function": "src/av_features_cpp/src/acc_node.cpp:300",
+     "function": "src/av_features_cpp/src/acc_node.cpp:299",
      "what": "Greedy nearest-neighbour association in odom; new objects start as standing still (the conservative guess)."
     },
     {
      "step": "AccNode::update",
-     "function": "src/av_features_cpp/src/acc_node.cpp:375",
+     "function": "src/av_features_cpp/src/acc_node.cpp:374",
      "what": "Alpha-beta filters on the gap (closing speed) and on the odom position (ground speed); mark a whole vehicle-sized object as moving after a confirm time."
     },
     {
@@ -6694,7 +6694,7 @@
     },
     {
      "step": "AccNode::publish",
-     "function": "src/av_features_cpp/src/acc_node.cpp:435",
+     "function": "src/av_features_cpp/src/acc_node.cpp:434",
      "what": "Constant-time-gap policy: cap = lead speed + gain x (gap - desired gap), 0 below the minimum gap; publish the VelocityConstraint and /feature/acc/state."
     }
    ],
@@ -6703,7 +6703,7 @@
     "src/av_features_cpp/src/acc_node.cpp:92:cb",
     "src/av_features_cpp/src/acc_node.cpp:95:cb",
     "src/av_features_cpp/src/acc_node.cpp:98:cb",
-    "src/av_features_cpp/src/acc_node.cpp:545"
+    "src/av_features_cpp/src/acc_node.cpp:544"
    ],
    "subscribes": [
     "/lidar/front/points",
@@ -6961,7 +6961,7 @@
      },
      "readers": [
       "src/av_features_cpp/src/acc_node.cpp:57",
-      "src/av_features_cpp/src/acc_node.cpp:375"
+      "src/av_features_cpp/src/acc_node.cpp:374"
      ]
     },
     {
@@ -7036,7 +7036,7 @@
      },
      "readers": [
       "src/av_features_cpp/src/acc_node.cpp:57",
-      "src/av_features_cpp/src/acc_node.cpp:435"
+      "src/av_features_cpp/src/acc_node.cpp:434"
      ]
     },
     {
@@ -7059,7 +7059,7 @@
      },
      "readers": [
       "src/av_features_cpp/src/acc_node.cpp:57",
-      "src/av_features_cpp/src/acc_node.cpp:435"
+      "src/av_features_cpp/src/acc_node.cpp:434"
      ]
     },
     {
@@ -7082,7 +7082,7 @@
      },
      "readers": [
       "src/av_features_cpp/src/acc_node.cpp:57",
-      "src/av_features_cpp/src/acc_node.cpp:435"
+      "src/av_features_cpp/src/acc_node.cpp:434"
      ]
     },
     {
@@ -7105,7 +7105,7 @@
      },
      "readers": [
       "src/av_features_cpp/src/acc_node.cpp:57",
-      "src/av_features_cpp/src/acc_node.cpp:435"
+      "src/av_features_cpp/src/acc_node.cpp:434"
      ]
     },
     {
@@ -7128,7 +7128,7 @@
      },
      "readers": [
       "src/av_features_cpp/src/acc_node.cpp:57",
-      "src/av_features_cpp/src/acc_node.cpp:375"
+      "src/av_features_cpp/src/acc_node.cpp:374"
      ]
     },
     {
@@ -7151,7 +7151,7 @@
      },
      "readers": [
       "src/av_features_cpp/src/acc_node.cpp:57",
-      "src/av_features_cpp/src/acc_node.cpp:375"
+      "src/av_features_cpp/src/acc_node.cpp:374"
      ]
     },
     {
@@ -7174,7 +7174,7 @@
      },
      "readers": [
       "src/av_features_cpp/src/acc_node.cpp:57",
-      "src/av_features_cpp/src/acc_node.cpp:375"
+      "src/av_features_cpp/src/acc_node.cpp:374"
      ]
     },
     {
@@ -7197,7 +7197,7 @@
      },
      "readers": [
       "src/av_features_cpp/src/acc_node.cpp:57",
-      "src/av_features_cpp/src/acc_node.cpp:300"
+      "src/av_features_cpp/src/acc_node.cpp:299"
      ]
     },
     {
@@ -7243,7 +7243,7 @@
      },
      "readers": [
       "src/av_features_cpp/src/acc_node.cpp:57",
-      "src/av_features_cpp/src/acc_node.cpp:375"
+      "src/av_features_cpp/src/acc_node.cpp:374"
      ]
     },
     {
@@ -7266,7 +7266,7 @@
      },
      "readers": [
       "src/av_features_cpp/src/acc_node.cpp:57",
-      "src/av_features_cpp/src/acc_node.cpp:375"
+      "src/av_features_cpp/src/acc_node.cpp:374"
      ]
     },
     {
@@ -7289,7 +7289,7 @@
      },
      "readers": [
       "src/av_features_cpp/src/acc_node.cpp:57",
-      "src/av_features_cpp/src/acc_node.cpp:300"
+      "src/av_features_cpp/src/acc_node.cpp:299"
      ]
     },
     {
@@ -7312,7 +7312,7 @@
      },
      "readers": [
       "src/av_features_cpp/src/acc_node.cpp:57",
-      "src/av_features_cpp/src/acc_node.cpp:300"
+      "src/av_features_cpp/src/acc_node.cpp:299"
      ]
     },
     {
@@ -7335,7 +7335,7 @@
      },
      "readers": [
       "src/av_features_cpp/src/acc_node.cpp:57",
-      "src/av_features_cpp/src/acc_node.cpp:435"
+      "src/av_features_cpp/src/acc_node.cpp:434"
      ]
     },
     {
@@ -13667,7 +13667,7 @@
    "owner": "src/av_control_cpp/src/control_arbiter_node.cpp:29",
    "trigger": "timer created in ControlArbiter::ControlArbiter (L74)",
    "calls": [
-    "src/av_control_cpp/src/control_arbiter_node.cpp:171"
+    "src/av_control_cpp/src/control_arbiter_node.cpp:172"
    ],
    "callers": []
   },
@@ -13745,7 +13745,7 @@
     "src/av_control_cpp/src/control_arbiter_node.cpp:81"
    ],
    "callers": [
-    "src/av_control_cpp/src/control_arbiter_node.cpp:171"
+    "src/av_control_cpp/src/control_arbiter_node.cpp:172"
    ],
    "reads": [
     "mpc_cmd_",
@@ -13772,7 +13772,7 @@
     "src/av_control_cpp/src/control_arbiter_node.cpp:81"
    ],
    "callers": [
-    "src/av_control_cpp/src/control_arbiter_node.cpp:171"
+    "src/av_control_cpp/src/control_arbiter_node.cpp:172"
    ],
    "reads": [
     "aeb_cmd_",
@@ -13797,7 +13797,7 @@
    },
    "calls": [],
    "callers": [
-    "src/av_control_cpp/src/control_arbiter_node.cpp:171"
+    "src/av_control_cpp/src/control_arbiter_node.cpp:172"
    ],
    "reads": [
     "aeb_status_t_",
@@ -13821,7 +13821,7 @@
    },
    "calls": [],
    "callers": [
-    "src/av_control_cpp/src/control_arbiter_node.cpp:171"
+    "src/av_control_cpp/src/control_arbiter_node.cpp:172"
    ],
    "reads": [
     "estop_active_",
@@ -13834,7 +13834,7 @@
    "file": "src/av_control_cpp/src/control_arbiter_node.cpp",
    "lines": [
     124,
-    167
+    168
    ],
    "class": "ControlArbiter",
    "nodes": [
@@ -13855,7 +13855,7 @@
     "src/av_control_cpp/src/control_arbiter_node.cpp:87"
    ],
    "callers": [
-    "src/av_control_cpp/src/control_arbiter_node.cpp:171"
+    "src/av_control_cpp/src/control_arbiter_node.cpp:172"
    ],
    "publishes": [
     "/cmd_vel",
@@ -13869,11 +13869,11 @@
     "last_source_"
    ]
   },
-  "src/av_control_cpp/src/control_arbiter_node.cpp:171": {
+  "src/av_control_cpp/src/control_arbiter_node.cpp:172": {
    "name": "ControlArbiter::tick",
    "file": "src/av_control_cpp/src/control_arbiter_node.cpp",
    "lines": [
-    171,
+    172,
     218
    ],
    "class": "ControlArbiter",
@@ -14168,7 +14168,7 @@
    },
    "calls": [],
    "callers": [
-    "src/av_features_cpp/src/acc_node.cpp:435"
+    "src/av_features_cpp/src/acc_node.cpp:434"
    ]
   },
   "src/av_features_cpp/src/acc_node.cpp:149": {
@@ -14193,8 +14193,8 @@
    },
    "calls": [],
    "callers": [
-    "src/av_features_cpp/src/acc_node.cpp:375",
-    "src/av_features_cpp/src/acc_node.cpp:435"
+    "src/av_features_cpp/src/acc_node.cpp:374",
+    "src/av_features_cpp/src/acc_node.cpp:434"
    ]
   },
   "src/av_features_cpp/src/acc_node.cpp:155": {
@@ -14280,7 +14280,7 @@
    },
    "calls": [],
    "callers": [
-    "src/av_features_cpp/src/acc_node.cpp:421"
+    "src/av_features_cpp/src/acc_node.cpp:420"
    ],
    "reads": [
     "require_motion_"
@@ -14291,7 +14291,7 @@
    "file": "src/av_features_cpp/src/acc_node.cpp",
    "lines": [
     224,
-    292
+    291
    ],
    "class": "AccNode",
    "nodes": [
@@ -14311,8 +14311,8 @@
     "src/av_features_cpp/src/acc_node.cpp:155",
     "src/av_common_cpp/include/av_common/projection.hpp:83",
     "src/av_common_cpp/include/av_common/geometry.hpp:183",
-    "src/av_features_cpp/src/acc_node.cpp:300",
-    "src/av_features_cpp/src/acc_node.cpp:435"
+    "src/av_features_cpp/src/acc_node.cpp:299",
+    "src/av_features_cpp/src/acc_node.cpp:434"
    ],
    "callers": [
     "src/av_features_cpp/src/acc_node.cpp:92:cb"
@@ -14332,12 +14332,12 @@
     "voxel_m_"
    ]
   },
-  "src/av_features_cpp/src/acc_node.cpp:300": {
+  "src/av_features_cpp/src/acc_node.cpp:299": {
    "name": "AccNode::update_tracks",
    "file": "src/av_features_cpp/src/acc_node.cpp",
    "lines": [
-    300,
-    362
+    299,
+    361
    ],
    "class": "AccNode",
    "nodes": [
@@ -14359,8 +14359,8 @@
     }
    },
    "calls": [
-    "src/av_features_cpp/src/acc_node.cpp:365",
-    "src/av_features_cpp/src/acc_node.cpp:375"
+    "src/av_features_cpp/src/acc_node.cpp:364",
+    "src/av_features_cpp/src/acc_node.cpp:374"
    ],
    "callers": [
     "src/av_features_cpp/src/acc_node.cpp:224"
@@ -14375,12 +14375,12 @@
     "tracks_"
    ]
   },
-  "src/av_features_cpp/src/acc_node.cpp:365": {
+  "src/av_features_cpp/src/acc_node.cpp:364": {
    "name": "AccNode::predicted",
    "file": "src/av_features_cpp/src/acc_node.cpp",
    "lines": [
-    365,
-    368
+    364,
+    367
    ],
    "class": "AccNode",
    "nodes": [
@@ -14400,15 +14400,15 @@
    },
    "calls": [],
    "callers": [
-    "src/av_features_cpp/src/acc_node.cpp:300"
+    "src/av_features_cpp/src/acc_node.cpp:299"
    ]
   },
-  "src/av_features_cpp/src/acc_node.cpp:375": {
+  "src/av_features_cpp/src/acc_node.cpp:374": {
    "name": "AccNode::update",
    "file": "src/av_features_cpp/src/acc_node.cpp",
    "lines": [
-    375,
-    417
+    374,
+    416
    ],
    "class": "AccNode",
    "nodes": [
@@ -14437,7 +14437,7 @@
     "src/av_features_cpp/src/acc_node.cpp:149"
    ],
    "callers": [
-    "src/av_features_cpp/src/acc_node.cpp:300"
+    "src/av_features_cpp/src/acc_node.cpp:299"
    ],
    "reads": [
     "alpha_",
@@ -14448,12 +14448,12 @@
     "moving_speed_"
    ]
   },
-  "src/av_features_cpp/src/acc_node.cpp:421": {
+  "src/av_features_cpp/src/acc_node.cpp:420": {
    "name": "AccNode::nearest",
    "file": "src/av_features_cpp/src/acc_node.cpp",
    "lines": [
-    421,
-    428
+    420,
+    427
    ],
    "class": "AccNode",
    "nodes": [
@@ -14473,18 +14473,18 @@
     "src/av_features_cpp/src/acc_node.cpp:218"
    ],
    "callers": [
-    "src/av_features_cpp/src/acc_node.cpp:435"
+    "src/av_features_cpp/src/acc_node.cpp:434"
    ],
    "reads": [
     "tracks_"
    ]
   },
-  "src/av_features_cpp/src/acc_node.cpp:435": {
+  "src/av_features_cpp/src/acc_node.cpp:434": {
    "name": "AccNode::publish",
    "file": "src/av_features_cpp/src/acc_node.cpp",
    "lines": [
-    435,
-    477
+    434,
+    476
    ],
    "class": "AccNode",
    "nodes": [
@@ -14502,10 +14502,10 @@
     }
    },
    "calls": [
-    "src/av_features_cpp/src/acc_node.cpp:421",
+    "src/av_features_cpp/src/acc_node.cpp:420",
     "src/av_features_cpp/src/acc_node.cpp:149",
     "src/av_features_cpp/src/acc_node.cpp:143",
-    "src/av_features_cpp/src/acc_node.cpp:481"
+    "src/av_features_cpp/src/acc_node.cpp:480"
    ],
    "callers": [
     "src/av_features_cpp/src/acc_node.cpp:224"
@@ -14523,12 +14523,12 @@
     "validity_"
    ]
   },
-  "src/av_features_cpp/src/acc_node.cpp:481": {
+  "src/av_features_cpp/src/acc_node.cpp:480": {
    "name": "AccNode::publish_markers",
    "file": "src/av_features_cpp/src/acc_node.cpp",
    "lines": [
-    481,
-    518
+    480,
+    517
    ],
    "class": "AccNode",
    "nodes": [
@@ -14548,7 +14548,7 @@
    },
    "calls": [],
    "callers": [
-    "src/av_features_cpp/src/acc_node.cpp:435"
+    "src/av_features_cpp/src/acc_node.cpp:434"
    ],
    "publishes": [
     "/feature/acc/debug_markers"
@@ -14558,12 +14558,12 @@
     "tracks_"
    ]
   },
-  "src/av_features_cpp/src/acc_node.cpp:545": {
+  "src/av_features_cpp/src/acc_node.cpp:544": {
    "name": "main",
    "file": "src/av_features_cpp/src/acc_node.cpp",
    "lines": [
-    545,
-    551
+    544,
+    550
    ],
    "class": null,
    "nodes": [
@@ -22547,7 +22547,7 @@
       "overtake"
      ],
      "functions": [
-      "src/av_features_cpp/src/acc_node.cpp:435"
+      "src/av_features_cpp/src/acc_node.cpp:434"
      ]
     }
    ],
@@ -22575,7 +22575,7 @@
       "overtake"
      ],
      "functions": [
-      "src/av_features_cpp/src/acc_node.cpp:481"
+      "src/av_features_cpp/src/acc_node.cpp:480"
      ]
     }
    ],
@@ -22592,7 +22592,7 @@
       "overtake"
      ],
      "functions": [
-      "src/av_features_cpp/src/acc_node.cpp:435"
+      "src/av_features_cpp/src/acc_node.cpp:434"
      ]
     }
    ],
@@ -23933,7 +23933,7 @@
     "src/av_features_cpp/src/acc_node.cpp:57"
    ],
    "readers": [
-    "src/av_features_cpp/src/acc_node.cpp:375"
+    "src/av_features_cpp/src/acc_node.cpp:374"
    ],
    "parameters": [
     {
@@ -23950,7 +23950,7 @@
     "src/av_features_cpp/src/acc_node.cpp:57"
    ],
    "readers": [
-    "src/av_features_cpp/src/acc_node.cpp:300"
+    "src/av_features_cpp/src/acc_node.cpp:299"
    ],
    "parameters": [
     {
@@ -23967,7 +23967,7 @@
     "src/av_features_cpp/src/acc_node.cpp:57"
    ],
    "readers": [
-    "src/av_features_cpp/src/acc_node.cpp:375"
+    "src/av_features_cpp/src/acc_node.cpp:374"
    ],
    "parameters": [
     {
@@ -24035,7 +24035,7 @@
     "src/av_features_cpp/src/acc_node.cpp:57"
    ],
    "readers": [
-    "src/av_features_cpp/src/acc_node.cpp:435"
+    "src/av_features_cpp/src/acc_node.cpp:434"
    ],
    "parameters": [
     {
@@ -24052,7 +24052,7 @@
     "src/av_features_cpp/src/acc_node.cpp:57"
    ],
    "readers": [
-    "src/av_features_cpp/src/acc_node.cpp:375"
+    "src/av_features_cpp/src/acc_node.cpp:374"
    ],
    "parameters": [
     {
@@ -24103,7 +24103,7 @@
     "src/av_features_cpp/src/acc_node.cpp:57"
    ],
    "readers": [
-    "src/av_features_cpp/src/acc_node.cpp:300"
+    "src/av_features_cpp/src/acc_node.cpp:299"
    ],
    "parameters": [
     {
@@ -24120,7 +24120,7 @@
     "src/av_features_cpp/src/acc_node.cpp:57"
    ],
    "readers": [
-    "src/av_features_cpp/src/acc_node.cpp:300"
+    "src/av_features_cpp/src/acc_node.cpp:299"
    ],
    "parameters": [
     {
@@ -24137,7 +24137,7 @@
     "src/av_features_cpp/src/acc_node.cpp:57"
    ],
    "readers": [
-    "src/av_features_cpp/src/acc_node.cpp:375"
+    "src/av_features_cpp/src/acc_node.cpp:374"
    ],
    "parameters": [
     {
@@ -24154,7 +24154,7 @@
     "src/av_features_cpp/src/acc_node.cpp:57"
    ],
    "readers": [
-    "src/av_features_cpp/src/acc_node.cpp:435"
+    "src/av_features_cpp/src/acc_node.cpp:434"
    ],
    "parameters": [
     {
@@ -24222,7 +24222,7 @@
     "src/av_features_cpp/src/acc_node.cpp:57"
    ],
    "readers": [
-    "src/av_features_cpp/src/acc_node.cpp:375"
+    "src/av_features_cpp/src/acc_node.cpp:374"
    ],
    "parameters": [
     {
@@ -24239,7 +24239,7 @@
     "src/av_features_cpp/src/acc_node.cpp:57"
    ],
    "readers": [
-    "src/av_features_cpp/src/acc_node.cpp:375"
+    "src/av_features_cpp/src/acc_node.cpp:374"
    ],
    "parameters": [
     {
@@ -24257,7 +24257,7 @@
    ],
    "readers": [
     "src/av_features_cpp/src/acc_node.cpp:224",
-    "src/av_features_cpp/src/acc_node.cpp:481"
+    "src/av_features_cpp/src/acc_node.cpp:480"
    ]
   },
   "AccNode::odom_t_": {
@@ -24319,7 +24319,7 @@
     "src/av_features_cpp/src/acc_node.cpp:57"
    ],
    "readers": [
-    "src/av_features_cpp/src/acc_node.cpp:435"
+    "src/av_features_cpp/src/acc_node.cpp:434"
    ],
    "parameters": [
     {
@@ -24336,7 +24336,7 @@
     "src/av_features_cpp/src/acc_node.cpp:57"
    ],
    "readers": [
-    "src/av_features_cpp/src/acc_node.cpp:435"
+    "src/av_features_cpp/src/acc_node.cpp:434"
    ],
    "parameters": [
     {
@@ -24350,13 +24350,13 @@
    "kind": "state",
    "doc": "",
    "writers": [
-    "src/av_features_cpp/src/acc_node.cpp:300"
+    "src/av_features_cpp/src/acc_node.cpp:299"
    ],
    "readers": [
-    "src/av_features_cpp/src/acc_node.cpp:300",
-    "src/av_features_cpp/src/acc_node.cpp:421",
-    "src/av_features_cpp/src/acc_node.cpp:435",
-    "src/av_features_cpp/src/acc_node.cpp:481"
+    "src/av_features_cpp/src/acc_node.cpp:299",
+    "src/av_features_cpp/src/acc_node.cpp:420",
+    "src/av_features_cpp/src/acc_node.cpp:434",
+    "src/av_features_cpp/src/acc_node.cpp:480"
    ]
   },
   "AccNode::validity_": {
@@ -24367,7 +24367,7 @@
     "src/av_features_cpp/src/acc_node.cpp:57"
    ],
    "readers": [
-    "src/av_features_cpp/src/acc_node.cpp:435"
+    "src/av_features_cpp/src/acc_node.cpp:434"
    ],
    "parameters": [
     {
@@ -25103,7 +25103,7 @@
    ],
    "readers": [
     "src/av_control_cpp/src/control_arbiter_node.cpp:101",
-    "src/av_control_cpp/src/control_arbiter_node.cpp:171"
+    "src/av_control_cpp/src/control_arbiter_node.cpp:172"
    ]
   },
   "ControlArbiter::aeb_cmd_t_": {
@@ -25142,7 +25142,7 @@
     "src/av_control_cpp/src/control_arbiter_node.cpp:60:cb"
    ],
    "readers": [
-    "src/av_control_cpp/src/control_arbiter_node.cpp:171"
+    "src/av_control_cpp/src/control_arbiter_node.cpp:172"
    ]
   },
   "ControlArbiter::aeb_status_t_": {
@@ -25265,7 +25265,7 @@
     "src/av_control_cpp/src/control_arbiter_node.cpp:44:cb"
    ],
    "readers": [
-    "src/av_control_cpp/src/control_arbiter_node.cpp:171",
+    "src/av_control_cpp/src/control_arbiter_node.cpp:172",
     "src/av_control_cpp/src/control_arbiter_node.cpp:95"
    ]
   },
@@ -30410,9 +30410,9 @@
   "src/av_common_cpp/include/av_common/point_cloud.hpp": "f70b0062ecc2",
   "src/av_common_cpp/include/av_common/projection.hpp": "1ba9937fd9fc",
   "src/av_control_cpp/config/control_arbiter_params.yaml": "9f03ad52f56a",
-  "src/av_control_cpp/src/control_arbiter_node.cpp": "73d57d4616d0",
+  "src/av_control_cpp/src/control_arbiter_node.cpp": "b373cdcddb1c",
   "src/av_features_cpp/config/acc_params.yaml": "a95bdae09933",
-  "src/av_features_cpp/src/acc_node.cpp": "43ec80056f2f",
+  "src/av_features_cpp/src/acc_node.cpp": "cb5d991f8712",
   "src/av_overtake_cpp/config/overtake_monitor_params.yaml": "fcc3394fd0a2",
   "src/av_overtake_cpp/config/overtake_params.yaml": "e273f091caff",
   "src/av_overtake_cpp/include/av_overtake_cpp/lateral_shift.hpp": "2a299f08a5cd",

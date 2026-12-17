@@ -159,6 +159,7 @@ private:
         mk.text = "ctrl: " + source;
         pub_source_marker_->publish(mk);
 
+        // log transitions only: at 40 Hz a per-tick log would drown the console
         if (source != last_source_)
         {
             RCLCPP_INFO(get_logger(), "control source: %s -> %s", last_source_.c_str(), source.c_str());
@@ -177,10 +178,9 @@ private:
             return;
         }
 
-        // 2. AEB emergency: requires BOTH a fresh status claiming emergency_active
-        // AND a fresh command - if either channel goes stale while the other
-        // claims BRAKING, worth treating as a fault (fail toward stop, never toward "drive normally").
-
+        // 2. AEB emergency: needs BOTH a fresh status claiming emergency_active AND a fresh
+        //    command. A status that demands braking with a stale command is a fault: fail
+        //    toward stop, never toward "drive normally".
         bool aeb_emergency = aeb_status_fresh() && aeb_status_.emergency_active;
         if (aeb_emergency)
         {
