@@ -1,0 +1,49 @@
+{
+  "name": "av-source-guide",
+  "displayName": "AV Source Guide",
+  "description": "local/kb/source_guide.html (node pages, function blocks, the Simulink-like model view) in a VS Code panel, wired to the editor.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "license": "UNLICENSED",
+  "engines": { "vscode": "^1.80.0" },
+  "extensionKind": ["workspace"],
+  "categories": ["Visualization"],
+  "main": "./extension.js",
+  "activationEvents": ["onWebviewPanel:avSourceGuide"],
+  "contributes": {
+    "commands": [
+      { "command": "avSourceGuide.open", "title": "Open Source Guide", "category": "AV" },
+      { "command": "avSourceGuide.reveal", "title": "Reveal in Source Guide", "category": "AV" },
+      { "command": "avSourceGuide.reload", "title": "Reload Source Guide", "category": "AV" }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "avSourceGuide.reveal",
+          "when": "resourceExtname =~ /^\\.(cpp|hpp|h|cc|py)$/",
+          "group": "navigation@90"
+        }
+      ],
+      "commandPalette": [
+        { "command": "avSourceGuide.reveal", "when": "editorIsOpen" }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "avSourceGuide.reveal",
+        "key": "ctrl+alt+g",
+        "when": "editorTextFocus && resourceExtname =~ /^\\.(cpp|hpp|h|cc|py)$/"
+      }
+    ],
+    "configuration": {
+      "title": "AV Source Guide",
+      "properties": {
+        "avSourceGuide.root": {
+          "type": "string",
+          "default": "",
+          "description": "The workspace root that holds local/kb/source_guide.html. Empty: found from the open folders and the active file."
+        }
+      }
+    }
+  }
+}

@@ -218,6 +218,8 @@ footer { color: var(--muted); font-size: 13px; }
 .srccode .ln { display: block; padding-right: 14px; white-space: pre; }
 .srccode .ln::before { content: attr(data-n); display: inline-block; width: 3.4em; padding-right: .8em; margin-right: .8em; text-align: right; color: var(--muted); border-right: 1px solid var(--line); user-select: none; }
 .srccode .ln.hl { background: var(--hl); }
+a.srcref { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; cursor: pointer; }
+a.srcref:hover, a.srcref:focus-visible { color: var(--accent); text-decoration-style: solid; }
 .srccode .ln.call::before { color: var(--accent); }
 .srccode .kw { color: var(--c-kw); } .srccode .st { color: var(--c-str); } .srccode .cm { color: var(--c-com); font-style: italic; }
 .srccode .nu { color: var(--c-num); } .srccode .ty { color: var(--c-ty); }
@@ -358,6 +360,10 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<':
 const slug = (n) => 'node-' + n.replace(/_/g, '-');
 const unslug = (h) => h.startsWith('node-') ? h.slice(5).replace(/-/g, '_') : null;
 let current = 'lane_node';
+// inside the VS Code extension (tools/vscode_source_guide) the page runs in a webview: a file and line
+// reference opens the file in the editor there; in a browser it stays plain text
+const VSC = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : null;
+const srcRef = (f, l, text) => VSC ? `<a href="#" class="srcref" data-src="${esc(f)}" data-line="${l}" title="Open ${esc(f)} at line ${l} in the editor">${esc(text)}</a>` : esc(text);
 
 // nav + picker
 const nav = $('nav'), picker = $('picker');
@@ -376,7 +382,7 @@ picker.addEventListener('change', () => go(picker.value));
 function go(n, fnTarget) {
   current = n;
   $('q').value = '';
-  try { history.replaceState(null, '', '#' + slug(n)); } catch (e) { location.hash = slug(n); }
+  setHash(slug(n));
   render(fnTarget);
 }
 
@@ -394,7 +400,7 @@ function itemRow(f, it) {
   const doc = (it.d ? `<p class="idoc">${esc(it.d)}</p>` : '<p class="idoc none">No description.</p>') + (more ? `<details class="imore"><summary>Details</summary>${more}</details>` : '');
   const fid = fidOf(f, it.l);
   const name = B[fid] ? `<button type="button" class="fn" data-fid="${esc(fid)}" title="Open the function block">${esc(it.n)}</button>` : esc(it.n);
-  return `<div class="it" id="${esc(rowId(f, it.n, it.l))}"><div class="iname">${name}<small>${lines}</small></div>${doc}<code class="isig">${esc(it.s)}</code></div>`;
+  return `<div class="it" id="${esc(rowId(f, it.n, it.l))}"><div class="iname">${name}<small>${srcRef(f, it.l, lines)}</small></div>${doc}<code class="isig">${esc(it.s)}</code></div>`;
 }
 const rowId = (f, n, l) => 'r-' + (f + '-' + n + '-' + l).replace(/[^A-Za-z0-9]/g, '-');
 
@@ -408,9 +414,9 @@ function render(fnTarget) {
     const fns = F.items.filter(i => i.k === 'fn');
     const types = F.items.filter(i => i.k !== 'fn');
     const others = F.users.filter(u => u !== current);
-    const typeHtml = types.length ? `<div class="types">Types: ${types.map(t => `<code title="${esc(t.d)}">${esc(t.n)}</code> <span>(L${t.l})</span>`).join(', ')}</div>` : '';
+    const typeHtml = types.length ? `<div class="types">Types: ${types.map(t => `<code title="${esc(t.d)}">${esc(t.n)}</code> <span>(${srcRef(f, t.l, 'L' + t.l)})</span>`).join(', ')}</div>` : '';
     return `<section class="file">
-      <div class="fhead"><span class="fpath">${esc(f)}</span><span class="flines">${F.loc} lines, ${fns.length} functions</span></div>
+      <div class="fhead"><span class="fpath">${srcRef(f, 1, f)}</span><span class="flines">${F.loc} lines, ${fns.length} functions</span></div>
       ${others.length ? `<div class="chips"><span class="flines">also in:</span>${others.map(o => `<button type="button" class="chip" data-node="${o}">${esc(o)}</button>`).join('')}</div>` : ''}
       ${F.role ? `<p class="frole">${esc(F.role)}</p>` : ''}
       ${typeHtml}
@@ -460,7 +466,7 @@ function paramsCard(N) {
     return `<tr data-q="${esc((r.n + ' ' + r.note + ' ' + (r.field || '')).toLowerCase())}" data-ovr="${ovr ? 1 : 0}">
       <td><span class="pn">${esc(r.n)}</span>${sync}${note}</td>
       ${cols.map(c => cell(r, c)).join('')}
-      <td class="pdef">${def}<small style="display:block">${esc(r.f.split('/').pop())} L${r.l}${into ? ' · ' + esc(into) : ''}</small></td>
+      <td class="pdef">${def}<small style="display:block">${srcRef(r.f, r.l, `${r.f.split('/').pop()} L${r.l}`)}${into ? ' · ' + esc(into) : ''}</small></td>
       <td><div class="chips">${readers.map(f => `<button type="button" class="chip" data-fid="${esc(f)}" title="${esc(B[f].n)}">${esc(shortName(B[f].n, 30))}</button>`).join('') || '<span class="flines">used where it is declared</span>'}</div></td></tr>`;
   }).join('');
   const nOvr = P.params.filter(r => cols.some(c => (r.v[c === 'value' ? setups[0] : c] || [])[2])).length;
@@ -525,7 +531,7 @@ $('q').addEventListener('input', () => {
   }
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', 'false'));
   $('main').innerHTML = `<section class="card"><h2>${out.length} function${out.length === 1 ? '' : 's'} matching "${esc(q)}"</h2><div class="res">${out.slice(0, 120).map(r =>
-    `<div class="it" data-node="${r.node}" data-f="${esc(r.f)}" data-n="${esc(r.it.n)}" data-l="${r.it.l}"><div class="iname">${B[fidOf(r.f, r.it.l)] ? `<button type="button" class="fn" data-fid="${esc(fidOf(r.f, r.it.l))}" title="Open the function block">${esc(r.it.n)}</button>` : esc(r.it.n)}<small>${esc(r.f.split('/').pop())} L${r.it.l}</small></div><p class="idoc">${esc(r.it.d || 'No description.')}</p></div>`).join('') || '<p class="empty">Nothing found.</p>'}</div></section>`;
+    `<div class="it" data-node="${r.node}" data-f="${esc(r.f)}" data-n="${esc(r.it.n)}" data-l="${r.it.l}"><div class="iname">${B[fidOf(r.f, r.it.l)] ? `<button type="button" class="fn" data-fid="${esc(fidOf(r.f, r.it.l))}" title="Open the function block">${esc(r.it.n)}</button>` : esc(r.it.n)}<small>${srcRef(r.f, r.it.l, `${r.f.split('/').pop()} L${r.it.l}`)}</small></div><p class="idoc">${esc(r.it.d || 'No description.')}</p></div>`).join('') || '<p class="empty">Nothing found.</p>'}</div></section>`;
 });
 
 const total = Object.values(D.files).reduce((a, F) => a + F.items.filter(i => i.k === 'fn').length, 0);
@@ -547,7 +553,10 @@ const EXPLAIN = {
 const MAXE = 4, RH = 36, GAP = 10, EW = 236, WG = 96, CW = 7.3;
 let hist = [], hpos = -1, selPin = null, cfgOpen = false, moreOpen = new Set(), opener = null;
 
-function setHash(h) { try { history.replaceState(null, '', '#' + h); } catch (e) { location.hash = h; } }
+function setHash(h) {
+  if (VSC) VSC.setState({ h });   // the webview reopens where it was
+  try { history.replaceState(null, '', '#' + h); } catch (e) { location.hash = h; }
+}
 const trunc = (t, n) => (t = String(t ?? '')).length > n ? t.slice(0, n - 1) + '…' : t;
 const shortName = (n, max) => n.length <= max ? n : trunc(n.includes('::') ? n.split('::').slice(-1)[0] : n, max);
 const sharesNode = (a, b) => a.nodes.some(n => b.nodes.includes(n));
@@ -819,7 +828,8 @@ function sourcePanel(fid, b) {
   const notes = [];
   if (marked.size) notes.push(`highlighted: line ${[...marked].sort((a, c) => a - c).join(', ')}`);
   if (b.calls.length) notes.push('underlined names open the called block');
-  return `<section class="srcbox"><div class="srchead"><h3>Source</h3><span>${esc(b.f)} L${from}-${to}</span>${notes.map(t => `<span>${esc(t)}</span>`).join('')}</div><pre class="srccode"><code>${rows}</code></pre></section>`;
+  if (VSC) notes.push('double-click a line to open it in the editor');
+  return `<section class="srcbox"><div class="srchead"><h3>Source</h3><span>${srcRef(b.f, from, `${b.f} L${from}-${to}`)}</span>${notes.map(t => `<span>${esc(t)}</span>`).join('')}</div><pre class="srccode" data-f="${esc(b.f)}"><code>${rows}</code></pre></section>`;
 }
 
 // ---------------------------------------------------------------- signal view: the from and to blocks of one selected pin
@@ -985,7 +995,7 @@ function drawBlock() {
   $('blkBody').innerHTML = `
     <div class="blk-head">
       <h2 class="blk-title" id="blkTitle">${esc(b.n)}</h2>
-      <div class="blk-meta"><span>${esc(b.f)} ${lines}</span>${b.nodes.map(n => `<span class="chip${n === current ? ' here' : ''}">${esc(n)}</span>`).join('')}</div>
+      <div class="blk-meta"><span>${srcRef(b.f, b.l, `${b.f} ${lines}`)}</span>${b.nodes.map(n => `<span class="chip${n === current ? ' here' : ''}">${esc(n)}</span>`).join('')}</div>
       ${desc ? `<p class="blk-doc">${esc(desc)}</p>` : ''}${b.d ? '' : docMore(item)}
       ${item?.s ? `<code class="blk-sig">${esc(item.s)}</code>` : ''}
     </div>
@@ -1647,6 +1657,7 @@ function renderModel() {
   const acts = [];
   if (L.kind === 'node') acts.push(`<button type="button" data-goto-node="${esc(L.title)}">Node page: cycle, parameters, functions</button>`);
   if (L.kind === 'fn' && B[id]) acts.push(`<button type="button" data-info="${esc(id)}">Function block and source</button>`);
+  if (L.kind === 'fn' && B[id] && VSC) acts.push(`<button type="button" class="srcref" data-src="${esc(B[id].f)}" data-line="${B[id].l}">Open in the editor</button>`);
   $('mHead').innerHTML = `<div class="row"><span class="mdl-kind">${kindName}</span><h2 class="mdl-title">${esc(L.title)}</h2><span class="mdl-sub">${esc(L.sub || '')}</span></div>
     <p class="mdl-doc">${esc(levelDoc(id, L))}</p>${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}`;
   $('mLegend').innerHTML = '<span class="k-topic">topic</span><span class="k-param">argument / return</span><span class="k-state">member state</span><span class="k-cfg">configuration</span><span class="k-trig">timer</span><span>thick wire: several signals (a bus)</span>';
@@ -1718,7 +1729,7 @@ document.addEventListener('keydown', (e) => {
 
 let pendingFn = null, pendingModel = null;
 function fromHash() {
-  const raw = (location.hash || '').slice(1);
+  const raw = (location.hash || '').slice(1) || (VSC && VSC.getState()?.h) || '';
   if (raw.startsWith('model=')) { pendingModel = raw.slice(6).split('~').map(decodeURIComponent); return; }
   const h = decodeURIComponent(raw);
   if (h.startsWith('fn=')) {
@@ -1741,4 +1752,62 @@ fromHash();
 render();
 if (pendingModel) { const p = pendingModel; pendingModel = null; openModel(p); }
 if (pendingFn) { const f = pendingFn; pendingFn = null; openBlock(f); }
+
+// ---------------------------------------------------------------- VS Code panel
+// The innermost function whose lines hold the given line of a repo-relative file, shown in the
+// current view: its level in the model view when it has one, otherwise its function block with the
+// line marked. A line outside every function shows the file's node.
+// @return whether the file is in the guide
+function revealSource(file, line) {
+  const span = (b) => (b.e || b.l) - b.l;
+  let best = null;
+  for (const [fid, b] of Object.entries(B)) {
+    if (b.f === file && b.l <= line && line <= (b.e || b.l) && (!best || span(b) < span(B[best]))) best = fid;
+  }
+  if (best) {
+    if (mView === 'model' && M[best]) {
+      if ($('blk').classList.contains('open')) closeBlock();
+      openModel(pathTo(best));
+    } else openBlock(best, null, null, line);
+    return true;
+  }
+  const F = D.files[file];
+  if (!F) return false;
+  if ($('blk').classList.contains('open')) closeBlock();
+  const n = F.users[0];
+  if (mView === 'model' && M['n:' + n]) openModel(pathTo('n:' + n));
+  else {
+    if (mView === 'model') setView('nodes');
+    const it = F.items.find(i => i.l <= line && line <= (i.e || i.l));
+    go(n, it ? { f: file, n: it.n, l: it.l } : null);
+  }
+  return true;
+}
+if (VSC) {
+  const openSrc = (f, l) => VSC.postMessage({ type: 'open', file: f, line: Number(l) || 1 });
+  // capture phase: a reference inside a clickable row opens the editor instead of the row's action
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('.srcref');
+    if (!a) return;
+    e.preventDefault(); e.stopPropagation();
+    openSrc(a.dataset.src, a.dataset.line);
+  }, true);
+  document.addEventListener('dblclick', (e) => {
+    const ln = e.target.closest('.srccode .ln');
+    if (ln && !e.target.closest('button')) openSrc(ln.closest('.srccode').dataset.f, ln.dataset.n);
+  });
+  // follow the editor's colour theme (VS Code sets these classes on the body, also when it changes)
+  const theme = () => {
+    const c = document.body.classList;
+    if (c.contains('vscode-light') || c.contains('vscode-high-contrast-light')) document.documentElement.dataset.theme = 'light';
+    else if (c.contains('vscode-dark') || c.contains('vscode-high-contrast')) document.documentElement.dataset.theme = 'dark';
+  };
+  theme();
+  new MutationObserver(theme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('message', (e) => {
+    const m = e.data;
+    if (m && m.type === 'reveal') VSC.postMessage({ type: 'revealed', ok: revealSource(m.file, m.line), file: m.file, line: m.line });
+  });
+  VSC.postMessage({ type: 'ready' });
+}
 </script>
