@@ -2,6 +2,7 @@
 
 A ROS2 (Humble) + Gazebo (Fortress) autonomous-driving simulation: a full-size sedan drives a generated urban road course with vision-based lane perception, a curvature-aware local planner and an OSQP model-predictive controller.
 On top of that core, five demo modes show different features: a vision-language model that reads road signs, automatic emergency braking (AEB) on the depth camera or on a front lidar, lidar adaptive cruise control (ACC) behind a moving lead truck, and overtaking a slower truck through the left lane.
+Alongside the stack, the repo carries a generated knowledge base and a [VS Code source guide](#the-source-guide-in-vs-code-review-claudes-edits-ask-about-the-code) that draws the code as a Simulink-style model and lets you review Claude Code's edits block by block.
 
 This project is a continuation of [kfan12/vlm_robot_public](https://github.com/kfan12/vlm_robot_public), rebuilt around a full-size sedan (Ackermann steering, RGB-D front camera) and a more realistic generated road world.
 
@@ -35,7 +36,7 @@ Each sign becomes a speed cap or a stop, so the car slows for the turns and the 
 A barrier blocks the lane ahead.
 The lane-following chain does not know about it and keeps asking for speed, so stopping is entirely up to the AEB node, which watches the car's predicted path, and a control arbiter, which decides which command reaches the car.
 
-![Gazebo: the sedan approaching the barrier in its lane](docs/snapshots/gazebo_roadbllock.png)
+![Gazebo: the sedan approaching the barrier in its lane](docs/snapshots/gazebo_roadblock.png)
 
 The AEB debug image (in RViz) shows the predicted path's corridor, the safe braking distance (yellow line) and the obstacles, with the state in the banner:
 

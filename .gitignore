@@ -13,10 +13,12 @@ docs/reports/
 docs/baselines/
 .vscode/
 # the Claude Code harness (skills, agents, hooks, settings.json) is tracked;
-# per-machine state is not
+# settings.json runs the hooks directly on Linux and through wsl.exe on Windows,
+# where the distro name Ubuntu-22.04 is the one machine-specific value;
+# per-machine state is not tracked
 .claude/scheduled_tasks.lock
 .claude/settings.local.json
-# the hook wiring calls wsl.exe and /home/kefan/vlm_av_ws: machine-specific
+# worktrees of agent runs are per-machine scratch
 .claude/worktrees/
 # the plan skills drive the private plans under local/plans/: they stay local
 .claude/skills/write-plan-step/
@@ -25,3 +27,5 @@ docs/baselines/
 .claude/agents/plan-reviewer.md
 # Claude Code instructions stay on this machine
 CLAUDE.md
+# Windows download marks copied in from the Windows side
+*:Zone.Identifier
