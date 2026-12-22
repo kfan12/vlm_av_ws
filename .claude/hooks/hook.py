@@ -19,6 +19,7 @@
   python3 hook.py turn-start     UserPromptSubmit: snapshot the dirty files, the base of this
                                  turn's change record (agent_changes.py; the Stop hook writes
                                  the record that the VS Code source guide highlights)
+  (stop-check also records the session's token usage per task: usage.py, never fails the hook)
 
 Reads the hook's JSON on stdin. Exit 2 with a message on stderr is what Claude sees
 (a refusal for PreToolUse, a finding for the others); exit 0 is silent. An "ask" is JSON
@@ -693,8 +694,23 @@ def turn_start(data):
         print('[hook turn-start] ' + '\n'.join(notes))
 
 
+def usage_record(data):
+    """Token usage per task for `usage.py report`; any failure goes to claude_usage/error.log."""
+    sys.path.insert(0, HERE)
+    try:
+        import usage
+        usage.record(data)
+    except Exception as e:   # noqa: BLE001 - bookkeeping must never fail the stop checks
+        try:
+            with open(os.path.join(WS, '.git', 'claude_usage', 'error.log'), 'a') as f:
+                f.write(f'{time.strftime("%Y-%m-%d %H:%M:%S")} record: {type(e).__name__}: {e}\n')
+        except OSError:
+            pass
+
+
 def stop_check(data):
     sid = data.get('session_id', 'nosession')
+    usage_record(data)
     try:
         kb_pages(sid)
     finally:

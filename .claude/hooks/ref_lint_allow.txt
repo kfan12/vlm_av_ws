@@ -29,3 +29,4 @@ av_safety_cpp/aeb_node
 .git/claude_changes/latest.json
 .git/source_guide_notes/requests/N.md
 .git/source_guide_notes/
+.git/claude_usage/

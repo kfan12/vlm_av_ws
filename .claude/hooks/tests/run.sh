@@ -362,6 +362,36 @@ check 'a read-only question run skips every hook'       bash -c "echo '{\"sessio
 git checkout -q src/chg/r.cpp 2>/dev/null || true
 git rm -rqf src/chg && git commit -qm rm-chg
 
+# ---------------------------------------------------------------- token usage (usage.py)
+USAGE="$(dirname "$HOOK")/usage.py"
+U="$T/usage"; mkdir -p "$U/s1/subagents"
+asst() {  # asst ID TIME IN CACHE_READ OUT [SIDECHAIN]
+    printf '{"type":"assistant","timestamp":"2026-12-01T10:%s:00Z","isSidechain":%s,"message":{"id":"%s","usage":{"input_tokens":%s,"cache_creation_input_tokens":0,"cache_read_input_tokens":%s,"output_tokens":%s}}}\n' "$2" "${6:-false}" "$1" "$3" "$4" "$5"
+}
+user() { printf '{"type":"user","uuid":"%s","timestamp":"2026-12-01T10:%s:00Z","message":{"content":%s}}\n' "$1" "$2" "$3"; }
+{
+    user p1 00 '"first task"'
+    asst m1 01 10 1000 5; asst m1 01 10 1000 5    # one call, logged once per content block
+    user r1 02 '[{"type":"tool_result","content":"x"}]'
+    asst m2 03 20 2000 7
+    user c1 04 '"<command-name>/context</command-name>"'
+    user c2 04 '"<local-command-stdout>ctx</local-command-stdout>"'
+    user p2 05 '"second task"'
+    asst m3 06 30 3000 9
+} > "$U/s1.jsonl"
+asst a1 07 100 0 50 true > "$U/s1/subagents/agent-x.jsonl"
+asst a0 01 999 0 999 true >> "$U/s1/subagents/agent-x.jsonl"
+check 'usage: calls once per message id, local commands start no task, agents by time' python3 -c "
+import sys; sys.path.insert(0, '$(dirname "$HOOK")'); import usage
+t = usage.tasks('$U/s1.jsonl')
+assert [x['prompt'] for x in t] == ['first task', 'second task'], t
+assert t[0]['main']['calls'] == 2 and t[0]['main']['cache_read_input_tokens'] == 3000 and t[0]['main']['output_tokens'] == 12, t[0]
+assert t[1]['main']['calls'] == 1 and t[1]['ctx'] == 3030, t[1]
+assert t[0]['sub']['input_tokens'] == 999 and t[1]['sub']['input_tokens'] == 100, t"
+check 'usage: the status line shows context, task, cost, plan limits, cache' bash -c "echo '{\"transcript_path\":\"$U/s1.jsonl\",\"context_window\":{\"context_window_size\":1000000,\"used_percentage\":2},\"cost\":{\"total_cost_usd\":0.5},\"rate_limits\":{\"five_hour\":{\"used_percentage\":2,\"resets_at\":4102444800},\"seven_day\":{\"used_percentage\":16}},\"prompt_cache\":{\"warm\":true,\"expires_at\":4102444800}}' | python3 '$USAGE' statusline | grep -qE 'ctx 3.0k \(2% used\) \| task 1 calls, in 3.0k \(99% cached\), out 9, agents 1 calls 150 \| session 2 tasks.*\\\$0\.50 \| plan 5h 2% \(resets [0-9:]+\), 7d 16% \| cache warm [0-9]+m'"
+check 'usage: the Stop hook records the session'        bash -c "echo '{\"session_id\":\"s1\",\"transcript_path\":\"$U/s1.jsonl\"}' | python3 '$HOOK' stop-check >/dev/null 2>&1; grep -q 'second task' \"\$(git rev-parse --absolute-git-dir)/claude_usage/sessions/s1.json\""
+check 'usage: the report reads a recorded session'      bash -c "CLAUDE_CONFIG_DIR='$U/none' python3 '$USAGE' report | grep -q '2 tasks: 5 calls'"
+
 # ---------------------------------------------------------------- the real workspace (read-only)
 check 'hook.py compiles'                                python3 -m py_compile "$HOOK"
 check 'protected_paths.yaml parses with rules'          python3 -c "import yaml,sys; r=yaml.safe_load(open('$REAL_WS/.claude/hooks/protected_paths.yaml'))['rules']; sys.exit(0 if len(r) >= 5 and all(x['action'] in ('deny','ask') and x['paths'] and x['reason'] for x in r) else 1)"
