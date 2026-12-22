@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "built": "2026-12-18",
+ "built": "2026-12-23",
  "generated_by": "local/kb/source_guide/build.sh (export.py); query with tools/avkit/kb_query.py",
  "setups": [
   "vlm",
